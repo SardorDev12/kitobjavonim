@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { computePeriodStats, computeReadingStats, shiftPeriod } from './readingStats';
+import { computePeriodStats, computeReadingStats, percentChange, shiftPeriod } from './readingStats';
 import type { LibraryEntry } from '@/types/database';
 
 let nextId = 0;
@@ -245,5 +245,19 @@ describe('pages chart', () => {
     expect(result.chart[0].pages).toBe(21);
     expect(result.chart[2].pages).toBe(5);
     expect(result.chart.reduce((sum, b) => sum + b.pages, 0)).toBe(result.pagesRead);
+  });
+});
+
+describe('percentChange', () => {
+  it('is the whole-percent change against the previous value', () => {
+    expect(percentChange(150, 100)).toBe(50);
+    expect(percentChange(50, 100)).toBe(-50);
+    expect(percentChange(100, 100)).toBe(0);
+    expect(percentChange(133, 100)).toBe(33);
+  });
+
+  it('is null when there is nothing to compare against', () => {
+    expect(percentChange(40, 0)).toBeNull();
+    expect(percentChange(0, 0)).toBeNull();
   });
 });

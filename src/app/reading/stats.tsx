@@ -1,9 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, Share, View } from 'react-native';
 
-import { BookCover, COVER_ASPECT } from '@/components/BookCover';
+import { BookCover } from '@/components/BookCover';
 import {
   BackHeader,
   Card,
@@ -22,28 +22,36 @@ import { useLibraryCategoryCounts } from '@/lib/queries/categories';
 import { useLibrary } from '@/lib/queries/library';
 import { useReadingActivity, useReadingPagesLog } from '@/lib/queries/readingActivity';
 import { useCategoryOptions } from '@/lib/queries/reference';
-import { computePeriodStats, computeReadingStats, computeStreak, shiftPeriod, type BookCard, type PeriodType } from '@/lib/readingStats';
-import { useTheme } from '@/theme';
+import {
+  computePeriodStats,
+  computeReadingStats,
+  computeStreak,
+  percentChange,
+  shiftPeriod,
+  type BookCard,
+  type PeriodType,
+} from '@/lib/readingStats';
+import { shadow, useTheme } from '@/theme';
 import type { LibraryEntry } from '@/types/database';
 
 const PERIODS: PeriodType[] = ['day', 'week', 'month', 'year'];
 
-// A grid tile's approximate height (a fixed-width cover at COVER_ASPECT, plus
-// its title line and the gap between rows) — used only to cap the finished-
-// books grid at roughly 3 rows before it scrolls within its own bounded
-// pane, same reasoning as the list view this replaced.
-const GRID_TILE_WIDTH = 84;
-const GRID_ROW_HEIGHT = GRID_TILE_WIDTH / COVER_ASPECT + 40;
-const GRID_VISIBLE_ROWS = 3;
+const CHART_HEIGHT = 132;
+const FINISHED_TILE_WIDTH = 92;
+
+/** 5240 -> "5 240": a thin grouping that reads the same in uz, ru and en. */
+function formatCount(value: number): string {
+  return String(Math.round(value)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+}
 
 /**
  * The full reading-stats page — browsable by period (day/week/month/year,
- * any past date) rather than a single fixed snapshot: a hero count, a bar
- * chart, the annual goal (year view only), quick-glance tiles, a best-reads
- * shortlist, longest/shortest book of the period, and a finished-books
- * grid, all scoped to whichever period is selected — plus the library's
- * whole-collection totals, rating distribution and category breakdown
- * below, which aren't period-scoped by nature.
+ * any past date) rather than a single fixed snapshot: a hero number with its
+ * change against the previous period, a tappable bar chart, quick-glance
+ * tiles (streak included), best-reads shortlist, longest/shortest book and a
+ * finished-books carousel, all scoped to whichever period is selected — plus
+ * the library's whole-collection breakdown, rating distribution and category
+ * ranking below, which aren't period-scoped by nature.
  */
 export default function ReadingStatsScreen() {
   const theme = useTheme();
@@ -63,6 +71,15 @@ export default function ReadingStatsScreen() {
     () => computePeriodStats(library ?? [], period, refDate, pagesLog ?? []),
     [library, period, refDate, pagesLog]
   );
+  const previousPages = useMemo(
+    () => computePeriodStats(library ?? [], period, shiftPeriod(period, refDate, -1), pagesLog ?? []).pagesRead,
+    [library, period, refDate, pagesLog]
+  );
+  const pagesChange = percentChange(periodStats.pagesRead, previousPages);
+
+  // The bar the reader tapped on the chart; cleared whenever the period moves.
+  const [selectedBucket, setSelectedBucket] = useState<number | null>(null);
+  useEffect(() => setSelectedBucket(null), [period, refDate]);
 
   function selectPeriod(next: PeriodType) {
     setPeriod(next);
@@ -70,10 +87,10 @@ export default function ReadingStatsScreen() {
   }
 
   const now = new Date();
-  // Everything built from finished books (the count card, best reads,
-  // longest/shortest book and the list) is a month/year-sized view — for a day
-  // or a week it would almost always be empty — so it only shows for those two.
-  // The chart is pages, so it stays for week/month/year.
+  // Everything built from finished books (best reads, longest/shortest book
+  // and the carousel) is a month/year-sized view — for a day or a week it
+  // would almost always be empty — so it only shows for those two. The chart
+  // is pages, so it stays for week/month/year.
   const showFinished = period === 'month' || period === 'year';
   const isAtLatestPeriod = now >= periodStats.start && now <= periodStats.end;
 
@@ -99,10 +116,7 @@ export default function ReadingStatsScreen() {
   const [monthPickerOpen, setMonthPickerOpen] = useState(false);
   const [bestReadsOpen, setBestReadsOpen] = useState(false);
 
-  // Every stat still actually shown on this page gets a line here — nothing
-  // more (no favorite-author line: that detail was dropped from the page
-  // itself, so it stopped belonging in what gets shared too; no goal line
-  // either, now that the reading-goal feature itself is gone). Always the
+  // Every stat still actually shown on this page gets a line here. Always the
   // current calendar year, regardless of which period is being browsed —
   // "share my year" means the year, not whatever's on screen.
   function shareYear() {
@@ -146,16 +160,28 @@ export default function ReadingStatsScreen() {
     return String(bucketStart.getDate());
   }
 
+  // The longer name of a bucket, shown above the chart while it is tapped.
+  function bucketTitle(bucketStart: Date): string {
+    if (period === 'year') return formatMonthYear(bucketStart, locale);
+    if (period === 'week') return formatDate(bucketStart, locale);
+    const weekEnd = new Date(Math.min(bucketStart.getTime() + 6 * 86_400_000, periodStats.end.getTime()));
+    return formatWeekRange(bucketStart, weekEnd, locale);
+  }
+
   // Year shows how many books were finished each month; week and month show
   // pages, since a week rarely finishes more than one book.
   const chartValue = (bucket: { pages: number; books: number }) => (period === 'year' ? bucket.books : bucket.pages);
-  const maxChartValue = Math.max(1, ...periodStats.chart.map(chartValue));
+  const chartValues = periodStats.chart.map(chartValue);
+  const chartTotal = chartValues.reduce((sum, value) => sum + value, 0);
+  const selected = selectedBucket != null ? periodStats.chart[selectedBucket] : undefined;
   const maxRatingCount = Math.max(1, ...stats.ratingDistribution);
   const categoryEntries = categoryOptions
     .map((option) => ({ ...option, count: categoryCounts?.[option.value] ?? 0 }))
     .filter((option) => option.count > 0)
     .sort((a, b) => b.count - a.count);
   const maxCategoryCount = Math.max(1, ...categoryEntries.map((c) => c.count));
+
+  const panel = { borderRadius: theme.radius.xl } as const;
 
   return (
     <View style={{ flex: 1 }}>
@@ -169,119 +195,97 @@ export default function ReadingStatsScreen() {
                 {t('reading.statsSubtitle')}
               </Text>
             </View>
-            <Pressable
-              onPress={shareYear}
-              hitSlop={12}
-              accessibilityRole="button"
-              accessibilityLabel={t('reading.statsShare')}
-              style={{ padding: theme.spacing.xs }}
-            >
-              <Ionicons name="share-social-outline" size={22} color={theme.colors.text} />
-            </Pressable>
+            <IconButton icon="share-social-outline" label={t('reading.statsShare')} onPress={shareYear} />
           </View>
 
           <View style={{ gap: theme.spacing.md }}>
             <PeriodTabs period={period} onSelect={selectPeriod} />
 
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm }}>
-              <Pressable
+              <IconButton
+                icon="chevron-back"
+                label={t('reading.statsPrevPeriod')}
                 onPress={() => setRefDate((d) => shiftPeriod(period, d, -1))}
-                hitSlop={8}
-                accessibilityRole="button"
-                accessibilityLabel={t('reading.statsPrevPeriod')}
-                style={{ padding: theme.spacing.xs }}
-              >
-                <Ionicons name="chevron-back" size={20} color={theme.colors.text} />
-              </Pressable>
+              />
 
               <Pressable
                 onPress={period === 'year' ? () => setYearPickerOpen(true) : period === 'month' ? () => setMonthPickerOpen(true) : undefined}
                 disabled={period !== 'year' && period !== 'month'}
                 accessibilityRole="button"
-                style={{
-                  flex: 1,
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: 6,
-                  backgroundColor: theme.colors.surfaceSunken,
-                  borderRadius: theme.radius.pill,
-                  paddingVertical: theme.spacing.sm,
-                }}
+                style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 40 }}
               >
-                <Ionicons name="calendar-outline" size={16} color={theme.colors.textMuted} />
-                <Text variant="bodyStrong">{navLabel()}</Text>
+                <Text variant="bodyStrong" numberOfLines={1}>
+                  {navLabel()}
+                </Text>
                 {period === 'year' || period === 'month' ? (
                   <Ionicons name="chevron-down" size={14} color={theme.colors.textMuted} />
                 ) : null}
               </Pressable>
 
-              <Pressable
+              <IconButton
+                icon="chevron-forward"
+                label={t('reading.statsNextPeriod')}
                 onPress={() => setRefDate((d) => shiftPeriod(period, d, 1))}
                 disabled={isAtLatestPeriod}
-                hitSlop={8}
-                accessibilityRole="button"
-                accessibilityLabel={t('reading.statsNextPeriod')}
-                style={{ padding: theme.spacing.xs }}
-              >
-                <Ionicons name="chevron-forward" size={20} color={isAtLatestPeriod ? theme.colors.textSubtle : theme.colors.text} />
-              </Pressable>
+              />
             </View>
           </View>
 
-          {showFinished ? (
-            <Card>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md }}>
-                <View style={{ flex: 1 }}>
-                  <Text variant="display">{t('reading.statsBooksCount', { count: periodStats.booksFinished })}</Text>
-                  <Text variant="body" color="textMuted">
-                    {t('reading.statsFinishedBooks')}
-                  </Text>
-                </View>
-                <View
-                  style={{
-                    width: 56,
-                    height: 56,
-                    borderRadius: theme.radius.pill,
-                    backgroundColor: theme.colors.primarySoft,
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                  }}
-                >
-                  <Ionicons name="book" size={26} color={theme.colors.primaryOnSoft} />
-                </View>
-              </View>
-            </Card>
-          ) : null}
+          <HeroCard
+            pages={periodStats.pagesRead}
+            books={periodStats.booksFinished}
+            change={pagesChange}
+            label={t('reading.statsPagesTile')}
+            booksLabel={t('reading.statsBooksCount', { count: periodStats.booksFinished })}
+            vsLabel={t('reading.statsVsPrev')}
+          />
 
           {period !== 'day' ? (
-            <Card>
-              <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: theme.spacing.xs, height: 100 }}>
-                {periodStats.chart.map((bucket, index) => (
-                  <View key={index} style={{ flex: 1, alignItems: 'center', gap: 6 }}>
-                    <Text variant="micro" color="textMuted">
-                      {chartValue(bucket) > 0 ? chartValue(bucket) : ''}
-                    </Text>
-                    <View
-                      style={{
-                        width: '100%',
-                        height: Math.max(4, (chartValue(bucket) / maxChartValue) * 64),
-                        borderRadius: theme.radius.sm,
-                        backgroundColor: chartValue(bucket) > 0 ? theme.colors.primary : theme.colors.surfaceSunken,
-                      }}
-                    />
-                    <Text variant="micro" color="textSubtle">
-                      {chartLabel(bucket.bucketStart)}
-                    </Text>
-                  </View>
-                ))}
+            <Card style={panel}>
+              <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: theme.spacing.md }}>
+                <View style={{ flex: 1 }}>
+                  <Text variant="label" color="textMuted" numberOfLines={1}>
+                    {selected ? bucketTitle(selected.bucketStart) : period === 'year' ? t('reading.statsFinishedBooks') : t('reading.statsPagesTile')}
+                  </Text>
+                </View>
+                <Text variant="title">{formatCount(selected ? chartValue(selected) : chartTotal)}</Text>
               </View>
+
+              {chartTotal === 0 ? (
+                <View style={{ height: CHART_HEIGHT, alignItems: 'center', justifyContent: 'center' }}>
+                  <Text variant="caption" color="textSubtle">
+                    {t('reading.statsChartEmpty')}
+                  </Text>
+                </View>
+              ) : (
+                <BarChart
+                  buckets={periodStats.chart}
+                  values={chartValues}
+                  selected={selectedBucket}
+                  onSelect={(index) => setSelectedBucket((current) => (current === index ? null : index))}
+                  labelFor={chartLabel}
+                  titleFor={bucketTitle}
+                />
+              )}
             </Card>
           ) : null}
 
           <View style={{ flexDirection: 'row', gap: theme.spacing.sm }}>
-            <MiniTile icon="document-text-outline" value={String(periodStats.pagesRead)} label={t('reading.statsPagesTile')} />
-            <MiniTile icon="library-outline" value={String(stats.finished.year)} label={t('reading.statsBooksYearTile')} />
+            <StatTile
+              icon="flame"
+              tone="warning"
+              value={formatCount(streak.current)}
+              label={t('reading.statsStreakTile')}
+              note={streak.longest > streak.current ? t('reading.statsBestStreak', { count: streak.longest }) : undefined}
+            />
+            <StatTile icon="library" tone="primary" value={formatCount(stats.finished.year)} label={t('reading.statsBooksYearTile')} />
+            <StatTile
+              icon="document-text"
+              tone="accent"
+              value={formatCount(stats.pagesRead)}
+              label={t('reading.statsPagesTile')}
+              note={t('reading.statsTotal')}
+            />
           </View>
 
           {showFinished && periodStats.finishedBooks.some((entry) => entry.rating != null) ? (
@@ -292,105 +296,135 @@ export default function ReadingStatsScreen() {
                 {
                   flexDirection: 'row',
                   alignItems: 'center',
-                  gap: theme.spacing.sm,
-                  backgroundColor: theme.colors.primary,
-                  borderRadius: theme.radius.lg,
-                  padding: theme.spacing.lg,
+                  gap: theme.spacing.md,
+                  backgroundColor: theme.colors.primarySoft,
+                  borderRadius: theme.radius.xl,
+                  paddingVertical: theme.spacing.md,
+                  paddingHorizontal: theme.spacing.lg,
                 },
-                pressed && { opacity: 0.85 },
+                pressed && { opacity: 0.8 },
               ]}
             >
-              <Ionicons name="star" size={20} color={theme.colors.textInverted} />
-              <Text variant="bodyStrong" style={{ flex: 1, color: theme.colors.textInverted }}>
+              <View
+                style={{
+                  width: 36,
+                  height: 36,
+                  borderRadius: theme.radius.pill,
+                  backgroundColor: theme.colors.primary,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
+                <Ionicons name="star" size={18} color={theme.colors.textInverted} />
+              </View>
+              <Text variant="bodyStrong" style={{ flex: 1, color: theme.colors.primaryOnSoft }}>
                 {t('reading.statsBestReads')}
               </Text>
-              <Ionicons name="chevron-forward" size={18} color={theme.colors.textInverted} />
+              <Ionicons name="chevron-forward" size={18} color={theme.colors.primaryOnSoft} />
             </Pressable>
           ) : null}
 
           {showFinished && (periodStats.longestBook || periodStats.shortestBook) ? (
-            <View style={{ flexDirection: 'row', gap: theme.spacing.sm }}>
-              {periodStats.longestBook ? (
-                <BookHighlightCard
-                  title={t('reading.statsLongestBookTitle')}
-                  book={periodStats.longestBook}
-                  onPress={() => router.push(`/book/${periodStats.longestBook!.id}`)}
-                />
-              ) : null}
-              {periodStats.shortestBook ? (
-                <BookHighlightCard
-                  title={t('reading.statsShortestBookTitle')}
-                  book={periodStats.shortestBook}
-                  onPress={() => router.push(`/book/${periodStats.shortestBook!.id}`)}
-                />
-              ) : null}
+            <View style={{ gap: theme.spacing.sm }}>
+              <SectionHeader title={t('reading.statsHighlights')} />
+              <Card padded={false} style={panel}>
+                {periodStats.longestBook ? (
+                  <HighlightRow
+                    title={t('reading.statsLongestBookTitle')}
+                    book={periodStats.longestBook}
+                    icon="trending-up"
+                    onPress={() => router.push(`/book/${periodStats.longestBook!.id}`)}
+                  />
+                ) : null}
+                {periodStats.longestBook && periodStats.shortestBook ? <Divider inset={theme.spacing.lg} /> : null}
+                {periodStats.shortestBook ? (
+                  <HighlightRow
+                    title={t('reading.statsShortestBookTitle')}
+                    book={periodStats.shortestBook}
+                    icon="trending-down"
+                    onPress={() => router.push(`/book/${periodStats.shortestBook!.id}`)}
+                  />
+                ) : null}
+              </Card>
             </View>
           ) : null}
 
           {showFinished ? (
             <View style={{ gap: theme.spacing.sm }}>
-              <SectionHeader title={t('reading.statsFinishedBooks')} icon="checkmark-done-outline" />
+              <SectionHeader title={t('reading.statsFinishedBooks')} />
               {periodStats.finishedBooks.length === 0 ? (
                 <EmptyState icon="checkmark-done-outline" title={t('reading.statsPeriodEmpty')} body={t('reading.statsPeriodEmptyBody')} />
               ) : (
-                // Capped rather than left to grow with the period's whole shelf —
-                // past ~3 rows this scrolls within its own bounded pane instead
-                // of ballooning the page height for a big month/year.
-                <ScrollView style={{ maxHeight: GRID_VISIBLE_ROWS * GRID_ROW_HEIGHT }} nestedScrollEnabled showsVerticalScrollIndicator={false}>
-                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm }}>
-                    {periodStats.finishedBooks.map((entry) => (
-                      <FinishedGridTile key={entry.id} entry={entry} onPress={() => router.push(`/book/${entry.id}`)} />
-                    ))}
-                  </View>
+                // A sideways carousel rather than a grid that grows with the
+                // period's whole shelf (or scrolls inside the page's own
+                // scroll): swiping it never fights the page scroll.
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={{ gap: theme.spacing.md, paddingRight: theme.spacing.lg }}
+                >
+                  {periodStats.finishedBooks.map((entry) => (
+                    <FinishedTile key={entry.id} entry={entry} onPress={() => router.push(`/book/${entry.id}`)} />
+                  ))}
                 </ScrollView>
               )}
             </View>
           ) : null}
 
           <View style={{ gap: theme.spacing.sm }}>
-            <SectionHeader title={t('reading.statsLibrary')} icon="library-outline" />
-            <Card padded={false}>
-              <StatRow icon="library-outline" label={t('reading.statsTotalBooks')} value={String(stats.totals.library)} />
-              <Divider inset={theme.spacing.lg} />
-              <StatRow icon="book-outline" label={t('reading.statInProgress')} value={String(stats.totals.reading)} />
-              <Divider inset={theme.spacing.lg} />
-              <StatRow icon="bookmark-outline" label={t('library.filter.want_to_read')} value={String(stats.totals.wantToRead)} />
-              <Divider inset={theme.spacing.lg} />
-              <StatRow icon="checkmark-done-outline" label={t('reading.statsFinishedBooks')} value={String(stats.totals.finished)} />
+            <SectionHeader title={t('reading.statsLibrary')} />
+            <Card style={panel}>
+              <LibraryBreakdown
+                total={stats.totals.library}
+                totalLabel={t('reading.statsTotalBooks')}
+                segments={[
+                  { key: 'finished', label: t('status.finished'), count: stats.totals.finished, color: theme.colors.primary },
+                  { key: 'reading', label: t('status.reading'), count: stats.totals.reading, color: theme.colors.accent },
+                  { key: 'want', label: t('status.want_to_read'), count: stats.totals.wantToRead, color: theme.colors.borderStrong },
+                ]}
+              />
             </Card>
           </View>
 
           {stats.ratedCount > 0 ? (
             <View style={{ gap: theme.spacing.sm }}>
-              <SectionHeader title={t('reading.statsRatingDistribution')} icon="star-outline" />
-              <Card>
-                <View style={{ gap: theme.spacing.sm }}>
-                  {[5, 4, 3, 2, 1].map((star) => {
-                    const count = stats.ratingDistribution[star - 1];
-                    return (
-                      <View key={star} style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm }}>
-                        <View style={{ flexDirection: 'row', width: 44 }}>
-                          <Text variant="caption" color="textMuted">
+              <SectionHeader title={t('reading.statsRatingDistribution')} />
+              <Card style={panel}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.xl }}>
+                  <View style={{ alignItems: 'center', gap: 2 }}>
+                    <Text variant="display" style={{ fontSize: 40, lineHeight: 46 }}>
+                      {stats.avgRating != null ? stats.avgRating.toFixed(1) : '–'}
+                    </Text>
+                    <Ionicons name="star" size={16} color={theme.colors.accent} />
+                    <Text variant="micro" color="textMuted">
+                      {t('reading.statsRatedBooks', { count: stats.ratedCount })}
+                    </Text>
+                  </View>
+                  <View style={{ flex: 1, gap: 6 }}>
+                    {[5, 4, 3, 2, 1].map((star) => {
+                      const count = stats.ratingDistribution[star - 1];
+                      return (
+                        <View key={star} style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm }}>
+                          <Text variant="micro" color="textMuted" style={{ width: 10 }}>
                             {star}
                           </Text>
-                          <Ionicons name="star" size={12} color={theme.colors.accent} style={{ marginLeft: 2 }} />
+                          <View style={{ flex: 1, height: 8, borderRadius: 4, backgroundColor: theme.colors.surfaceSunken, overflow: 'hidden' }}>
+                            <View
+                              style={{
+                                height: '100%',
+                                width: `${(count / maxRatingCount) * 100}%`,
+                                borderRadius: 4,
+                                backgroundColor: theme.colors.accent,
+                              }}
+                            />
+                          </View>
+                          <Text variant="micro" color="textMuted" style={{ width: 20, textAlign: 'right' }}>
+                            {count}
+                          </Text>
                         </View>
-                        <View style={{ flex: 1, height: 8, borderRadius: 4, backgroundColor: theme.colors.surfaceSunken, overflow: 'hidden' }}>
-                          <View
-                            style={{
-                              height: '100%',
-                              width: `${(count / maxRatingCount) * 100}%`,
-                              borderRadius: 4,
-                              backgroundColor: theme.colors.primary,
-                            }}
-                          />
-                        </View>
-                        <Text variant="caption" color="textMuted" style={{ width: 20, textAlign: 'right' }}>
-                          {count}
-                        </Text>
-                      </View>
-                    );
-                  })}
+                      );
+                    })}
+                  </View>
                 </View>
               </Card>
             </View>
@@ -398,16 +432,16 @@ export default function ReadingStatsScreen() {
 
           {categoryEntries.length > 0 ? (
             <View style={{ gap: theme.spacing.sm }}>
-              <SectionHeader title={t('reading.statsCategories')} icon="pricetag-outline" />
-              <Card>
-                <View style={{ gap: theme.spacing.sm }}>
-                  {categoryEntries.map((category) => (
-                    <View key={category.value} style={{ gap: 4 }}>
-                      <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                        <Text variant="caption" color="textMuted">
+              <SectionHeader title={t('reading.statsCategories')} />
+              <Card style={panel}>
+                <View style={{ gap: theme.spacing.md }}>
+                  {categoryEntries.map((category, index) => (
+                    <View key={category.value} style={{ gap: 6 }}>
+                      <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: theme.spacing.md }}>
+                        <Text variant={index === 0 ? 'label' : 'caption'} color={index === 0 ? 'text' : 'textMuted'} numberOfLines={1} style={{ flex: 1 }}>
                           {category.label}
                         </Text>
-                        <Text variant="caption" color="textMuted">
+                        <Text variant="label" color={index === 0 ? 'text' : 'textMuted'}>
                           {category.count}
                         </Text>
                       </View>
@@ -417,7 +451,8 @@ export default function ReadingStatsScreen() {
                             height: '100%',
                             width: `${(category.count / maxCategoryCount) * 100}%`,
                             borderRadius: 4,
-                            backgroundColor: theme.colors.accent,
+                            backgroundColor: theme.colors.primary,
+                            opacity: index === 0 ? 1 : 0.55,
                           }}
                         />
                       </View>
@@ -459,6 +494,46 @@ export default function ReadingStatsScreen() {
   );
 }
 
+/** A round, tinted icon button — share, and the previous/next period arrows. */
+function IconButton({
+  icon,
+  label,
+  onPress,
+  disabled = false,
+}: {
+  icon: keyof typeof Ionicons.glyphMap;
+  label: string;
+  onPress: () => void;
+  disabled?: boolean;
+}) {
+  const theme = useTheme();
+
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={disabled}
+      hitSlop={6}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      style={({ pressed }) => [
+        {
+          width: 40,
+          height: 40,
+          borderRadius: theme.radius.pill,
+          backgroundColor: theme.colors.surfaceSunken,
+          alignItems: 'center',
+          justifyContent: 'center',
+          opacity: disabled ? 0.4 : 1,
+        },
+        pressed && { opacity: 0.7 },
+      ]}
+    >
+      <Ionicons name={icon} size={20} color={theme.colors.text} />
+    </Pressable>
+  );
+}
+
+/** Day / Week / Month / Year as a pill-shaped segmented control. */
 function PeriodTabs({ period, onSelect }: { period: PeriodType; onSelect: (period: PeriodType) => void }) {
   const theme = useTheme();
   const { t } = useI18n();
@@ -471,17 +546,36 @@ function PeriodTabs({ period, onSelect }: { period: PeriodType; onSelect: (perio
   };
 
   return (
-    <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+    <View
+      style={{
+        flexDirection: 'row',
+        backgroundColor: theme.colors.surfaceSunken,
+        borderRadius: theme.radius.pill,
+        padding: 4,
+      }}
+    >
       {PERIODS.map((p) => {
         const active = p === period;
         return (
-          <Pressable key={p} onPress={() => onSelect(p)} accessibilityRole="button" accessibilityState={{ selected: active }}>
-            <View style={{ gap: 6, paddingBottom: 6 }}>
-              <Text variant={active ? 'bodyStrong' : 'body'} color={active ? 'text' : 'textMuted'}>
-                {labels[p]}
-              </Text>
-              <View style={{ height: 2, backgroundColor: active ? theme.colors.text : 'transparent', borderRadius: 1 }} />
-            </View>
+          <Pressable
+            key={p}
+            onPress={() => onSelect(p)}
+            accessibilityRole="button"
+            accessibilityState={{ selected: active }}
+            style={[
+              {
+                flex: 1,
+                alignItems: 'center',
+                justifyContent: 'center',
+                paddingVertical: theme.spacing.sm,
+                borderRadius: theme.radius.pill,
+              },
+              active && { backgroundColor: theme.colors.surfaceRaised, ...shadow.card },
+            ]}
+          >
+            <Text variant="label" color={active ? 'text' : 'textMuted'} style={{ fontWeight: active ? '700' : '500' }}>
+              {labels[p]}
+            </Text>
           </Pressable>
         );
       })}
@@ -489,95 +583,343 @@ function PeriodTabs({ period, onSelect }: { period: PeriodType; onSelect: (perio
   );
 }
 
-function MiniTile({ icon, value, label }: { icon: keyof typeof Ionicons.glyphMap; value: string; label: string }) {
+/**
+ * The headline number for the period — pages read — with how many books were
+ * finished and how it compares to the period before. Solid brand color, so it
+ * is the one thing on the page the eye lands on first.
+ */
+function HeroCard({
+  pages,
+  books,
+  change,
+  label,
+  booksLabel,
+  vsLabel,
+}: {
+  pages: number;
+  books: number;
+  change: number | null;
+  label: string;
+  booksLabel: string;
+  vsLabel: string;
+}) {
   const theme = useTheme();
+  const ink = theme.colors.textInverted;
+  const chipBackground = `${ink}2E`;
 
   return (
-    <Card style={{ flex: 1, alignItems: 'center', gap: 4 }}>
+    <View
+      style={{
+        backgroundColor: theme.colors.primary,
+        borderRadius: theme.radius.xl,
+        padding: theme.spacing.xl,
+        gap: theme.spacing.lg,
+        overflow: 'hidden',
+        ...shadow.raised,
+      }}
+    >
+      {/* Two soft circles — quiet depth without an image or gradient dependency. */}
+      <View
+        pointerEvents="none"
+        style={{ position: 'absolute', right: -50, top: -60, width: 190, height: 190, borderRadius: 95, backgroundColor: `${ink}14` }}
+      />
+      <View
+        pointerEvents="none"
+        style={{ position: 'absolute', right: 50, bottom: -70, width: 140, height: 140, borderRadius: 70, backgroundColor: `${ink}0F` }}
+      />
+
+      <View style={{ gap: 2 }}>
+        <Text variant="label" style={{ color: ink, opacity: 0.8 }}>
+          {label}
+        </Text>
+        <Text variant="display" style={{ color: ink, fontSize: 52, lineHeight: 58, fontWeight: '800' }}>
+          {formatCount(pages)}
+        </Text>
+      </View>
+
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: theme.spacing.sm }}>
+        {books > 0 ? (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: chipBackground, borderRadius: theme.radius.pill, paddingVertical: 6, paddingHorizontal: 12 }}>
+            <Ionicons name="checkmark-done" size={15} color={ink} />
+            <Text variant="label" style={{ color: ink }}>
+              {booksLabel}
+            </Text>
+          </View>
+        ) : null}
+        {change != null ? (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: chipBackground, borderRadius: theme.radius.pill, paddingVertical: 6, paddingHorizontal: 12 }}>
+            <Ionicons name={change > 0 ? 'trending-up' : change < 0 ? 'trending-down' : 'remove'} size={15} color={ink} />
+            <Text variant="label" style={{ color: ink }}>
+              {`${change > 0 ? '+' : ''}${change}% ${vsLabel}`}
+            </Text>
+          </View>
+        ) : null}
+      </View>
+    </View>
+  );
+}
+
+/**
+ * Bars you can tap: the tallest one is drawn solid and the rest softer, a
+ * tapped one takes over the solid color, and faint gridlines sit behind them
+ * so heights read against a scale.
+ */
+function BarChart({
+  buckets,
+  values,
+  selected,
+  onSelect,
+  labelFor,
+  titleFor,
+}: {
+  buckets: { bucketStart: Date }[];
+  values: number[];
+  selected: number | null;
+  onSelect: (index: number) => void;
+  labelFor: (bucketStart: Date) => string;
+  titleFor: (bucketStart: Date) => string;
+}) {
+  const theme = useTheme();
+  const max = Math.max(1, ...values);
+  const peak = values.indexOf(Math.max(...values));
+  const solidIndex = selected ?? peak;
+
+  return (
+    <View style={{ marginTop: theme.spacing.lg }}>
+      <View style={{ height: CHART_HEIGHT }}>
+        {[0, 0.5, 1].map((fraction) => (
+          <View
+            key={fraction}
+            pointerEvents="none"
+            style={{ position: 'absolute', left: 0, right: 0, bottom: fraction * (CHART_HEIGHT - 1), height: 1, backgroundColor: theme.colors.border }}
+          />
+        ))}
+        <View style={{ flexDirection: 'row', alignItems: 'flex-end', height: CHART_HEIGHT, gap: 6 }}>
+          {buckets.map((bucket, index) => {
+            const value = values[index];
+            const isSolid = index === solidIndex && value > 0;
+            return (
+              <Pressable
+                key={index}
+                onPress={() => onSelect(index)}
+                accessibilityRole="button"
+                accessibilityLabel={`${titleFor(bucket.bucketStart)}: ${value}`}
+                accessibilityState={{ selected: selected === index }}
+                style={{ flex: 1, height: CHART_HEIGHT, justifyContent: 'flex-end', alignItems: 'center' }}
+              >
+                <View
+                  style={{
+                    width: '78%',
+                    maxWidth: 34,
+                    height: value > 0 ? Math.max(8, (value / max) * (CHART_HEIGHT - 4)) : 4,
+                    borderTopLeftRadius: 8,
+                    borderTopRightRadius: 8,
+                    borderBottomLeftRadius: 3,
+                    borderBottomRightRadius: 3,
+                    backgroundColor: value > 0 ? theme.colors.primary : theme.colors.surfaceSunken,
+                    opacity: value > 0 ? (isSolid ? 1 : 0.4) : 1,
+                  }}
+                />
+              </Pressable>
+            );
+          })}
+        </View>
+      </View>
+      <View style={{ flexDirection: 'row', gap: 6, marginTop: theme.spacing.sm }}>
+        {buckets.map((bucket, index) => (
+          <View key={index} style={{ flex: 1, alignItems: 'center' }}>
+            <Text variant="micro" color={index === solidIndex && values[index] > 0 ? 'text' : 'textSubtle'}>
+              {labelFor(bucket.bucketStart)}
+            </Text>
+          </View>
+        ))}
+      </View>
+    </View>
+  );
+}
+
+function StatTile({
+  icon,
+  tone,
+  value,
+  label,
+  note,
+}: {
+  icon: keyof typeof Ionicons.glyphMap;
+  tone: 'primary' | 'accent' | 'warning';
+  value: string;
+  label: string;
+  note?: string;
+}) {
+  const theme = useTheme();
+  const colors = {
+    primary: { bg: theme.colors.primarySoft, fg: theme.colors.primaryOnSoft },
+    accent: { bg: theme.colors.accentSoft, fg: theme.colors.accent },
+    warning: { bg: theme.colors.warningSoft, fg: theme.colors.warning },
+  }[tone];
+
+  return (
+    <Card style={{ flex: 1, borderRadius: theme.radius.xl, gap: theme.spacing.md, padding: theme.spacing.md }}>
       <View
         style={{
           width: 36,
           height: 36,
           borderRadius: theme.radius.pill,
-          backgroundColor: theme.colors.accentSoft,
+          backgroundColor: colors.bg,
           alignItems: 'center',
           justifyContent: 'center',
-          marginBottom: 2,
         }}
       >
-        <Ionicons name={icon} size={17} color={theme.colors.accent} />
+        <Ionicons name={icon} size={18} color={colors.fg} />
       </View>
-      <Text variant="bodyStrong">{value}</Text>
-      <Text variant="micro" color="textMuted" align="center">
-        {label}
-      </Text>
+      <View style={{ gap: 2 }}>
+        <Text variant="title" numberOfLines={1} style={{ fontSize: 24, lineHeight: 30 }}>
+          {value}
+        </Text>
+        <Text variant="caption" color="textMuted" numberOfLines={2}>
+          {label}
+        </Text>
+        {note ? (
+          <Text variant="micro" color="textSubtle" numberOfLines={1}>
+            {note}
+          </Text>
+        ) : null}
+      </View>
     </Card>
   );
 }
 
-function BookHighlightCard({ title, book, onPress }: { title: string; book: BookCard; onPress: () => void }) {
+function HighlightRow({
+  title,
+  book,
+  icon,
+  onPress,
+}: {
+  title: string;
+  book: BookCard;
+  icon: keyof typeof Ionicons.glyphMap;
+  onPress: () => void;
+}) {
   const theme = useTheme();
   const { t } = useI18n();
 
   return (
-    <Card onPress={onPress} style={{ flex: 1, gap: theme.spacing.sm }}>
-      <Text variant="micro" color="textMuted">
-        {title}
-      </Text>
-      <BookCover uri={book.coverUrl} title={book.title} width={56} radius={theme.radius.sm} />
-      <View
-        style={{
-          alignSelf: 'flex-start',
-          backgroundColor: theme.colors.surfaceSunken,
-          borderRadius: theme.radius.pill,
-          paddingHorizontal: 8,
-          paddingVertical: 2,
-        }}
-      >
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      style={({ pressed }) => [
+        { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md, padding: theme.spacing.lg },
+        pressed && { backgroundColor: theme.colors.surfaceSunken },
+      ]}
+    >
+      <BookCover uri={book.coverUrl} title={book.title} width={44} radius={theme.radius.sm} />
+      <View style={{ flex: 1, gap: 2 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+          <Ionicons name={icon} size={13} color={theme.colors.textMuted} />
+          <Text variant="micro" color="textMuted">
+            {title}
+          </Text>
+        </View>
+        <Text variant="bodyStrong" numberOfLines={1}>
+          {book.title}
+        </Text>
+        {book.authors.length > 0 ? (
+          <Text variant="caption" color="textMuted" numberOfLines={1}>
+            {formatAuthors(book.authors)}
+          </Text>
+        ) : null}
+      </View>
+      <View style={{ backgroundColor: theme.colors.surfaceSunken, borderRadius: theme.radius.pill, paddingHorizontal: 10, paddingVertical: 4 }}>
         <Text variant="micro" color="textMuted">
           {t('reading.statsPagesCount', { count: book.pages })}
         </Text>
       </View>
-      <Text variant="label" numberOfLines={2}>
-        {book.title}
-      </Text>
-      {book.authors.length > 0 ? (
-        <Text variant="caption" color="textMuted" numberOfLines={1}>
-          {formatAuthors(book.authors)}
-        </Text>
-      ) : null}
-    </Card>
+    </Pressable>
   );
 }
 
-function FinishedGridTile({ entry, onPress }: { entry: LibraryEntry; onPress: () => void }) {
+function FinishedTile({ entry, onPress }: { entry: LibraryEntry; onPress: () => void }) {
   const theme = useTheme();
   const { t } = useI18n();
 
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" style={({ pressed }) => [{ width: GRID_TILE_WIDTH }, pressed && { opacity: 0.6 }]}>
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      style={({ pressed }) => [{ width: FINISHED_TILE_WIDTH }, pressed && { opacity: 0.6 }]}
+    >
       <View>
-        <BookCover uri={entry.cover_url} title={entry.title} width={GRID_TILE_WIDTH} radius={theme.radius.sm} />
+        <BookCover uri={entry.cover_url} title={entry.title} width={FINISHED_TILE_WIDTH} radius={theme.radius.md} />
         <View
+          accessibilityLabel={t('reading.statsFinishedBadge')}
           style={{
             position: 'absolute',
-            top: 4,
-            left: 4,
-            backgroundColor: theme.colors.danger,
-            borderRadius: theme.radius.sm,
-            paddingHorizontal: 5,
-            paddingVertical: 2,
+            top: 6,
+            right: 6,
+            width: 22,
+            height: 22,
+            borderRadius: 11,
+            backgroundColor: theme.colors.success,
+            alignItems: 'center',
+            justifyContent: 'center',
           }}
         >
-          <Text variant="micro" style={{ color: theme.colors.textInverted, textTransform: 'uppercase' }}>
-            {t('reading.statsFinishedBadge')}
-          </Text>
+          <Ionicons name="checkmark" size={14} color={theme.colors.textInverted} />
         </View>
       </View>
-      <Text variant="caption" numberOfLines={2} style={{ marginTop: 4 }}>
+      <Text variant="caption" numberOfLines={2} style={{ marginTop: 6 }}>
         {entry.title}
       </Text>
     </Pressable>
+  );
+}
+
+/** One stacked bar for the whole collection, with a legend that says what each color is. */
+function LibraryBreakdown({
+  total,
+  totalLabel,
+  segments,
+}: {
+  total: number;
+  totalLabel: string;
+  segments: { key: string; label: string; count: number; color: string }[];
+}) {
+  const theme = useTheme();
+
+  return (
+    <View style={{ gap: theme.spacing.lg }}>
+      <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: theme.spacing.sm }}>
+        <Text variant="display" style={{ fontSize: 36, lineHeight: 42 }}>
+          {formatCount(total)}
+        </Text>
+        <Text variant="body" color="textMuted">
+          {totalLabel}
+        </Text>
+      </View>
+
+      <View style={{ flexDirection: 'row', height: 12, borderRadius: 6, overflow: 'hidden', backgroundColor: theme.colors.surfaceSunken, gap: 2 }}>
+        {segments
+          .filter((segment) => segment.count > 0)
+          .map((segment) => (
+            <View key={segment.key} style={{ flex: segment.count, backgroundColor: segment.color }} />
+          ))}
+      </View>
+
+      <View style={{ gap: theme.spacing.sm }}>
+        {segments.map((segment) => (
+          <View key={segment.key} style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm }}>
+            <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: segment.color }} />
+            <Text variant="body" color="textMuted" style={{ flex: 1 }} numberOfLines={1}>
+              {segment.label}
+            </Text>
+            <Text variant="bodyStrong">{segment.count}</Text>
+            <Text variant="caption" color="textSubtle" style={{ width: 40, textAlign: 'right' }}>
+              {total > 0 ? `${Math.round((segment.count / total) * 100)}%` : '0%'}
+            </Text>
+          </View>
+        ))}
+      </View>
+    </View>
   );
 }
 
@@ -752,41 +1094,3 @@ function BestReadsSheet({ visible, onClose, books }: { visible: boolean; onClose
     </Sheet>
   );
 }
-
-/** A left-aligned icon+label row with a right-aligned value — used for every
- *  numeric stat on this page (Library). */
-function StatRow({
-  icon,
-  label,
-  value,
-}: {
-  icon: keyof typeof Ionicons.glyphMap;
-  label: string;
-  value: string;
-}) {
-  const theme = useTheme();
-
-  return (
-    <View
-      style={{
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        paddingHorizontal: theme.spacing.lg,
-        paddingVertical: theme.spacing.md,
-        gap: theme.spacing.md,
-      }}
-    >
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm, flex: 1 }}>
-        <Ionicons name={icon} size={18} color={theme.colors.primary} />
-        <Text variant="body" color="textMuted" numberOfLines={1} style={{ flex: 1 }}>
-          {label}
-        </Text>
-      </View>
-      <Text variant="bodyStrong" numberOfLines={1} style={{ flexShrink: 1, textAlign: 'right' }}>
-        {value}
-      </Text>
-    </View>
-  );
-}
-

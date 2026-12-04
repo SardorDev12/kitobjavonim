@@ -318,3 +318,14 @@ export function computeStreak(activityDates: string[]): Streak {
 
   return { current, longest };
 }
+
+/**
+ * How much `current` moved against `previous`, as a whole percent — the
+ * "+12% vs previous period" chip on the stats page. Null when there is
+ * nothing to compare against (previous is 0), rather than a meaningless
+ * infinite percentage.
+ */
+export function percentChange(current: number, previous: number): number | null {
+  if (previous <= 0) return null;
+  return Math.round(((current - previous) / previous) * 100);
+}
