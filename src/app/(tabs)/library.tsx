@@ -90,14 +90,13 @@ export default function LibraryScreen() {
 
   const [search, setSearch] = useState('');
   // The filter and sort come back after a refresh or restart.
-  const [filter, setFilter, filterLoaded] = usePersistedState<LibraryFilter>('settings.libraryFilter', 'all', (stored) =>
+  const [filter, setFilter] = usePersistedState<LibraryFilter>('settings.libraryFilter', 'all', (stored) =>
     ALL_FILTERS.includes(stored as LibraryFilter) ? (stored as LibraryFilter) : null
   );
-  const [sort, setSort, sortLoaded] = usePersistedState<LibrarySort>('settings.librarySort', 'recent', (stored) =>
+  const [sort, setSort] = usePersistedState<LibrarySort>('settings.librarySort', 'recent', (stored) =>
     SORTS.includes(stored as LibrarySort) ? (stored as LibrarySort) : null
   );
   const [viewMode, setViewModeState] = useState<ViewMode>('list');
-  const [viewModeLoaded, setViewModeLoaded] = useState(false);
   const [compactField, setCompactFieldState] = useState<CompactField>('pages');
   const [viewMenuOpen, setViewMenuOpen] = useState(false);
   const [filterOrder, setFilterOrder] = useState<LibraryFilter[]>(REORDERABLE_FILTERS);
@@ -192,10 +191,7 @@ export default function LibraryScreen() {
         if (VIEW_MODES.includes(storedMode as ViewMode)) setViewModeState(storedMode as ViewMode);
         if (COMPACT_FIELDS.includes(storedField as CompactField)) setCompactFieldState(storedField as CompactField);
       })
-      .catch(() => {})
-      .finally(() => {
-        if (!cancelled) setViewModeLoaded(true);
-      });
+      .catch(() => {});
     return () => {
       cancelled = true;
     };
