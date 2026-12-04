@@ -80,18 +80,10 @@ export default function ReadingTrackerScreen() {
           </View>
           <Pressable
             onPress={() => router.push('/reading/stats')}
-            // Zero hitSlop on the right, plus a real margin there — this
-            // sits at the top-right corner, right where (tabs)/_layout.tsx's
-            // edge-swipe zone lives (its own right-edge strip, full height,
-            // for switching tabs). Extending the tappable area rightward
-            // into that zone is exactly what made this "hardly clickable":
-            // react-native-gesture-handler's own touch arbitration there
-            // was intermittently winning the touch before this plain
-            // Pressable ever saw it.
-            hitSlop={{ top: 14, bottom: 14, left: 16, right: 0 }}
+            hitSlop={14}
             accessibilityRole="button"
             accessibilityLabel={t('reading.statsTitle')}
-            style={{ padding: theme.spacing.xs, marginRight: theme.spacing.lg }}
+            style={{ padding: theme.spacing.xs }}
           >
             <Ionicons name="stats-chart-outline" size={22} color={theme.colors.text} />
           </Pressable>
