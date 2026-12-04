@@ -1,10 +1,8 @@
 import { useSegments } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect, useRef, useState } from 'react';
-import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import PagerView from 'react-native-pager-view';
-import { StyleSheet, View } from 'react-native';
-import { runOnJS } from 'react-native-reanimated';
+import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AddBookDialog } from '@/components/AddBookDialog';
@@ -21,19 +19,13 @@ import ReadingTrackerScreen from './index';
 import LibraryScreen from './library';
 import ProfileScreen from './profile';
 
-// The pager's own full-width swipe made ordinary vertical scrolling or
-// button taps in the middle of a tab misfire as a page change — swiping
-// between tabs now only works from a thin strip at each screen edge,
-// matching the iOS edge-swipe-back convention, with the pager's native
-// gesture (scrollEnabled below) turned off entirely.
+// Tabs change only by tapping the bottom bar: the pager's own swipe is off
+// (scrollEnabled below) and there are no edge-swipe zones.
 const LAST_TAB_STORAGE_KEY = 'settings.lastTab';
-const EDGE_ZONE_WIDTH = 16;
-const EDGE_SWIPE_THRESHOLD = 48;
-
 /**
- * Swipeable tabs, replacing Expo Router's <Tabs> — its bottom-tabs navigator
+ * Tabs hosted in a PagerView, replacing Expo Router's <Tabs> — its bottom-tabs navigator
  * has no pager underneath it (confirmed by reading the vendored package
- * directly), so true finger-tracked swipe between all 5 tabs means hosting
+ * directly), so hosting
  * them as PagerView pages instead of separate routes, with a hand-rolled
  * bottom bar kept in sync via features/tabs/activeTab.ts.
  *
@@ -100,23 +92,6 @@ export default function TabsLayout() {
     AsyncStorage.setItem(LAST_TAB_STORAGE_KEY, TAB_ROUTES[activeIndex]).catch(() => {});
   }, [activeIndex]);
 
-  function goToIndex(index: number) {
-    goToTab(TAB_ROUTES[Math.max(0, Math.min(TAB_ROUTES.length - 1, index))]);
-  }
-
-  // .onEnd runs as a worklet (reanimated is installed), so the actual page
-  // change — a call into the native pager through goToTab() — has to hop
-  // back to the JS thread via runOnJS. Recreated each render, which is the
-  // normal/cheap way to use Gesture.Pan(); it just means these always close
-  // over the activeIndex this render saw, which is exactly the one that
-  // matters at release time.
-  const leftEdgeSwipe = Gesture.Pan().onEnd((e) => {
-    if (e.translationX > EDGE_SWIPE_THRESHOLD) runOnJS(goToIndex)(activeIndex - 1);
-  });
-  const rightEdgeSwipe = Gesture.Pan().onEnd((e) => {
-    if (e.translationX < -EDGE_SWIPE_THRESHOLD) runOnJS(goToIndex)(activeIndex + 1);
-  });
-
   function labelFor(route: TabRoute): string {
     switch (route) {
       case 'index':
@@ -173,13 +148,6 @@ export default function TabsLayout() {
             <ProfileScreen />
           </View>
         </PagerView>
-
-        <GestureDetector gesture={leftEdgeSwipe}>
-          <View style={styles.edgeZoneLeft} />
-        </GestureDetector>
-        <GestureDetector gesture={rightEdgeSwipe}>
-          <View style={styles.edgeZoneRight} />
-        </GestureDetector>
       </View>
 
       <MobileTabBar bottomInset={insets.bottom} items={barItems} />
@@ -189,8 +157,3 @@ export default function TabsLayout() {
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  edgeZoneLeft: { position: 'absolute', left: 0, top: 0, bottom: 0, width: EDGE_ZONE_WIDTH },
-  edgeZoneRight: { position: 'absolute', right: 0, top: 0, bottom: 0, width: EDGE_ZONE_WIDTH },
-});
