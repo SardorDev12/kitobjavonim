@@ -101,11 +101,15 @@ export default function AddScreen() {
       <View style={[styles.header, { paddingHorizontal: embedded ? 20 : theme.spacing.lg, paddingTop: theme.spacing.md }]}>
         {/* In the dialog, its own header already says "Add a book". */}
         {embedded ? null : <Text variant="display">{t('add.title')}</Text>}
-        <Text variant="body" color="textMuted">
-          {t('add.subtitle')}
-        </Text>
+        {embedded ? null : (
+          <Text variant="body" color="textMuted">
+            {t('add.subtitle')}
+          </Text>
+        )}
 
         <TextField
+          // In the sheet the keyboard opens straight away: searching is the whole point.
+          autoFocus={embedded}
           placeholder={t('add.searchPlaceholder')}
           value={input}
           onChangeText={setInput}
@@ -122,6 +126,10 @@ export default function AddScreen() {
             )
           }
         />
+
+        {/* In the sheet the "enter it yourself" option is always one tap away right
+            here, instead of in an empty-state block further down. */}
+        {embedded ? <Button title={t('add.manual')} variant="ghost" size="sm" onPress={enterManually} /> : null}
       </View>
 
       <FlatList
@@ -154,7 +162,7 @@ export default function AddScreen() {
         ]}
         renderItem={({ item }) => <CandidateRow candidate={item} onPress={() => choose(item)} />}
         ListFooterComponent={
-          results.length > 0 ? (
+          results.length > 0 && !embedded ? (
             <View style={{ padding: theme.spacing.lg, alignItems: 'center' }}>
               <Button
                 title={t('add.manual')}
@@ -176,10 +184,10 @@ export default function AddScreen() {
               icon="search-outline"
               title={t('add.noResults', { query })}
               body={t('add.noResultsBody')}
-              actionLabel={t('add.manual')}
-              onAction={enterManually}
+              actionLabel={embedded ? undefined : t('add.manual')}
+              onAction={embedded ? undefined : enterManually}
             />
-          ) : (
+          ) : embedded ? null : (
             <EmptyState
               icon="book-outline"
               title={t('add.title')}
