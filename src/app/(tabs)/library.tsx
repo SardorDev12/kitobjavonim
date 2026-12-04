@@ -9,7 +9,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BookCard } from '@/components/BookCard';
 import { BookCompactRow, COMPACT_FIELDS, type CompactField } from '@/components/BookCompactRow';
 import { BookGridCard } from '@/components/BookGridCard';
-import { GALLERY_TILE_WIDTH } from '@/components/BookCover';
+import { GALLERY_TILE_WIDTH, GALLERY_TILE_WIDTH_WIDE } from '@/components/BookCover';
+import { BookTableHeader, BookTableRow } from '@/components/BookTableRow';
 import { PullToRefreshIndicator } from '@/components/PullToRefreshIndicator';
 import { Chip, Divider, EmptyState, ListRow, LoadingState, Sheet, Text, TextField } from '@/components/ui';
 import { useAuth } from '@/features/auth/AuthProvider';
@@ -72,7 +73,7 @@ function sanitizeFilterOrder(stored: unknown): LibraryFilter[] {
 
 export default function LibraryScreen() {
   const theme = useTheme();
-  const { maxContentWidth } = useLayout();
+  const { maxContentWidth, isWide, pagePadding } = useLayout();
   const { t } = useI18n();
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -221,11 +222,15 @@ export default function LibraryScreen() {
   // fits more columns of it, rather than a fixed column count rendering
   // visibly larger tiles.
   const gutter = theme.spacing.md;
-  const horizontalPadding = theme.spacing.lg;
+  const horizontalPadding = isWide ? pagePadding : theme.spacing.lg;
+  const tileWidth = isWide ? GALLERY_TILE_WIDTH_WIDE : GALLERY_TILE_WIDTH;
+  // On wide screens the list view is a table (cover, title, status, shelf,
+  // rating, date in columns) instead of phone-style cards.
+  const useTable = isWide && viewMode === 'list';
   const [listWidth, setListWidth] = useState(0);
   const galleryColumns =
     listWidth > 0
-      ? Math.max(2, Math.floor((listWidth - horizontalPadding * 2 + gutter) / (GALLERY_TILE_WIDTH + gutter)))
+      ? Math.max(2, Math.floor((listWidth - horizontalPadding * 2 + gutter) / (tileWidth + gutter)))
       : 0;
   // Widened past the base gutter to close the slack Math.floor leaves
   // behind, so a full row's tiles reach the row's actual right edge exactly
@@ -237,7 +242,7 @@ export default function LibraryScreen() {
   // packing it to the left.)
   const galleryRowGap =
     galleryColumns > 1
-      ? Math.max(gutter, (listWidth - horizontalPadding * 2 - galleryColumns * GALLERY_TILE_WIDTH) / (galleryColumns - 1))
+      ? Math.max(gutter, (listWidth - horizontalPadding * 2 - galleryColumns * tileWidth) / (galleryColumns - 1))
       : gutter;
 
   // Scroll position: saved (debounced) as the list moves and put back after a
@@ -397,7 +402,7 @@ export default function LibraryScreen() {
   return (
     <View style={[styles.fill, styles.center, { backgroundColor: theme.colors.background, paddingTop: insets.top }]}>
     <View style={[styles.fill, { width: '100%', maxWidth: maxContentWidth }]}>
-      <View style={[styles.header, { paddingHorizontal: theme.spacing.lg, paddingTop: theme.spacing.md }]}>
+      <View style={[styles.header, { paddingHorizontal: horizontalPadding, paddingTop: theme.spacing.md }]}>
         {selectMode ? (
           <View style={styles.selectBar}>
             <Pressable
@@ -490,6 +495,7 @@ export default function LibraryScreen() {
           </View>
         )}
 
+        <View style={isWide ? { maxWidth: 420 } : undefined}>
         <TextField
           placeholder={t('library.searchPlaceholder')}
           value={search}
@@ -507,6 +513,7 @@ export default function LibraryScreen() {
             )
           }
         />
+        </View>
       </View>
 
       <View
@@ -514,7 +521,7 @@ export default function LibraryScreen() {
           flexDirection: 'row',
           alignItems: 'center',
           paddingVertical: theme.spacing.md,
-          paddingLeft: theme.spacing.lg,
+          paddingLeft: horizontalPadding,
           gap: theme.spacing.sm,
         }}
       >
@@ -549,6 +556,7 @@ export default function LibraryScreen() {
         onScrollBeginDrag={settleRestore}
         key={viewMode === 'gallery' ? `gallery-${galleryColumns}` : 'list'}
         data={entries}
+        ListHeaderComponent={useTable && entries.length > 0 ? <BookTableHeader sort={sort} onSort={setSort} /> : null}
         keyExtractor={(entry) => entry.id}
         numColumns={viewMode === 'gallery' ? Math.max(galleryColumns, 1) : 1}
         // galleryRowGap (not the base gutter) — see its own comment above
@@ -567,7 +575,7 @@ export default function LibraryScreen() {
             galleryColumns > 0 ? (
               <BookGridCard
                 entry={item}
-                width={GALLERY_TILE_WIDTH}
+                width={tileWidth}
                 onPress={handleCardPress}
                 onLongPress={handleCardLongPress}
                 selectable={selectMode}
@@ -578,6 +586,14 @@ export default function LibraryScreen() {
             <BookCompactRow
               entry={item}
               field={compactField}
+              onPress={handleCardPress}
+              onLongPress={handleCardLongPress}
+              selectable={selectMode}
+              selected={selectedIds.has(item.id)}
+            />
+          ) : useTable ? (
+            <BookTableRow
+              entry={item}
               onPress={handleCardPress}
               onLongPress={handleCardLongPress}
               selectable={selectMode}

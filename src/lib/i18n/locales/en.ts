@@ -109,6 +109,11 @@ export const en = {
   'library.sort.title': 'Title',
   'library.sort.author': 'Author',
   'library.sort.finished': 'Recently finished',
+  'library.col.title': 'Title',
+  'library.col.status': 'Status',
+  'library.col.shelf': 'Shelf',
+  'library.col.rating': 'Rating',
+  'library.col.added': 'Added',
   // Plural sets declare a base key as well as the suffixed forms. The base is
   // what callers pass to `t()` and what `translate()` falls back to; the
   // suffixed entries are chosen by Intl.PluralRules and never referenced by name.

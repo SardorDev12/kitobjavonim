@@ -96,6 +96,7 @@ export default function ListingDetailScreen() {
 
   const header = (
     <BackHeader
+      size="detail"
       onBack={goBack}
       right={
         listing ? (
@@ -111,7 +112,7 @@ export default function ListingDetailScreen() {
     return (
       <View style={styles.flex}>
         {header}
-        <Screen>
+        <Screen size="detail">
           <LoadingState />
         </Screen>
       </View>
@@ -122,7 +123,7 @@ export default function ListingDetailScreen() {
     return (
       <View style={styles.flex}>
         {header}
-        <Screen>
+        <Screen size="detail">
           <EmptyState tone="error" title={t('error.notFound')} />
         </Screen>
       </View>
@@ -139,7 +140,7 @@ export default function ListingDetailScreen() {
     <View style={styles.flex}>
       {header}
 
-      <Screen scroll onRefresh={refetch} refreshing={isRefetching}>
+      <Screen size="detail" scroll onRefresh={refetch} refreshing={isRefetching}>
       <View style={{ gap: theme.spacing.xl, paddingBottom: theme.spacing.lg }}>
         <View style={[styles.hero, { gap: theme.spacing.lg }]}>
           <BookCover uri={listing.cover_url} title={listing.title} width={120} radius={theme.radius.md} />

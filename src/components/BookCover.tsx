@@ -18,6 +18,9 @@ export const COVER_ASPECT = 2 / 3;
  */
 export const GALLERY_TILE_WIDTH = 100;
 
+/** Larger covers from tablet width up — on a big monitor 100 px tiles look tiny. */
+export const GALLERY_TILE_WIDTH_WIDE = 150;
+
 // Cloth-binding colours for covers that have no art: deep, slightly muted tones
 // that read as real book bindings on both the light and dark backgrounds.
 const BINDING_COLORS = [

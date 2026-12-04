@@ -47,6 +47,7 @@ import { READING_STATUSES, type ReadingStatus } from '@/types/database';
 
 export default function BookDetailScreen() {
   const theme = useTheme();
+  const { isWide } = useLayout();
   const { t, locale } = useI18n();
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -147,12 +148,16 @@ export default function BookDetailScreen() {
 
   const header = (
     <BackHeader
+      size="detail"
       onBack={goBack}
       right={
         entry ? (
-          <Pressable onPress={() => setMenuOpen(true)} hitSlop={12} accessibilityRole="button" accessibilityLabel={t('common.more')}>
-            <Ionicons name="ellipsis-horizontal" size={22} color={theme.colors.text} />
-          </Pressable>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md }}>
+            {isWide ? <Button title={t('common.edit')} variant="secondary" size="sm" onPress={() => setEditBookOpen(true)} /> : null}
+            <Pressable onPress={() => setMenuOpen(true)} hitSlop={12} accessibilityRole="button" accessibilityLabel={t('common.more')}>
+              <Ionicons name="ellipsis-horizontal" size={22} color={theme.colors.text} />
+            </Pressable>
+          </View>
         ) : null
       }
     />
@@ -162,7 +167,7 @@ export default function BookDetailScreen() {
     return (
       <View style={styles.fill}>
         {header}
-        <Screen>
+        <Screen size="detail">
           <LoadingState />
         </Screen>
       </View>
@@ -173,7 +178,7 @@ export default function BookDetailScreen() {
     return (
       <View style={styles.fill}>
         {header}
-        <Screen>
+        <Screen size="detail">
           <EmptyState tone="error" title={t('error.notFound')} />
         </Screen>
       </View>
@@ -256,15 +261,17 @@ export default function BookDetailScreen() {
     ]);
   }
 
-  return (
-    <View style={styles.fill}>
-      {header}
-
-      <Screen scroll onRefresh={refetch} refreshing={isRefetching}>
-      <View style={{ gap: theme.spacing.xl, paddingBottom: theme.spacing.xl }}>
+  const identity = (
+    <>
         {/* ---------------------------------------------------------------- */}
-        <View style={[styles.hero, { gap: theme.spacing.lg }]}>
-          <BookCover uri={entry.cover_url} title={entry.title} authors={entry.authors} width={110} radius={theme.radius.md} />
+        <View style={[styles.hero, { gap: theme.spacing.lg }, isWide && { flexDirection: 'column' }]}>
+          <BookCover
+            uri={entry.cover_url}
+            title={entry.title}
+            authors={entry.authors}
+            width={isWide ? 200 : 110}
+            radius={theme.radius.md}
+          />
 
           <View style={styles.heroText}>
             <Text variant="title">{entry.title}</Text>
@@ -330,7 +337,11 @@ export default function BookDetailScreen() {
             </Text>
           ) : null}
         </View>
+    </>
+  );
 
+  const details = (
+    <>
         {/* Review — only once there's something to review; see changeStatus()
             above for why leaving "finished" always clears rating/review too. */}
         {entry.reading_status === 'finished' ? (
@@ -450,6 +461,38 @@ export default function BookDetailScreen() {
             }
           />
         </Card>
+    </>
+  );
+
+  return (
+    <View style={styles.fill}>
+      {header}
+
+      <Screen scroll size="detail" onRefresh={refetch} refreshing={isRefetching}>
+      {/* Phones: one stack. Wide windows: the book's identity (cover, title,
+          status) in a column of its own that stays in view, and the detail
+          cards beside it. The same two blocks are used for both. */}
+      <View
+        style={
+          isWide
+            ? { flexDirection: 'row', alignItems: 'flex-start', gap: theme.spacing['2xl'], paddingTop: theme.spacing.md, paddingBottom: theme.spacing.xl }
+            : { gap: theme.spacing.xl, paddingBottom: theme.spacing.xl }
+        }
+      >
+        {isWide ? (
+          <View
+            style={[
+              { width: 300, gap: theme.spacing.xl },
+              // Sticky is a web-only style; tablets simply scroll it with the page.
+              Platform.OS === 'web' ? ({ position: 'sticky', top: theme.spacing.lg } as object) : null,
+            ]}
+          >
+            {identity}
+          </View>
+        ) : (
+          identity
+        )}
+        {isWide ? <View style={{ flex: 1, minWidth: 0, gap: theme.spacing.xl }}>{details}</View> : details}
       </View>
 
       {/* Both sheets seed their form state from the entry on mount, so they are

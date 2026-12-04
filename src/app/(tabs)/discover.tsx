@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { GALLERY_TILE_WIDTH } from '@/components/BookCover';
+import { GALLERY_TILE_WIDTH, GALLERY_TILE_WIDTH_WIDE } from '@/components/BookCover';
 import { ListingCard } from '@/components/ListingCard';
 import { ListingRow } from '@/components/ListingRow';
 import { PullToRefreshIndicator } from '@/components/PullToRefreshIndicator';
@@ -27,7 +27,7 @@ type ViewMode = 'list' | 'gallery';
 
 export default function DiscoverScreen() {
   const theme = useTheme();
-  const { maxContentWidth } = useLayout();
+  const { maxContentWidth, isWide, pagePadding } = useLayout();
   const { t } = useI18n();
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -75,18 +75,19 @@ export default function DiscoverScreen() {
   // fits more columns of it, rather than a fixed column count rendering
   // visibly larger tiles.
   const gutter = theme.spacing.md;
-  const horizontalPadding = theme.spacing.lg;
+  const horizontalPadding = isWide ? pagePadding : theme.spacing.lg;
+  const tileWidth = isWide ? GALLERY_TILE_WIDTH_WIDE : GALLERY_TILE_WIDTH;
   const [listWidth, setListWidth] = useState(0);
   const galleryColumns =
     listWidth > 0
-      ? Math.max(2, Math.floor((listWidth - horizontalPadding * 2 + gutter) / (GALLERY_TILE_WIDTH + gutter)))
+      ? Math.max(2, Math.floor((listWidth - horizontalPadding * 2 + gutter) / (tileWidth + gutter)))
       : 0;
   // See Library's identical calculation — widened past the base gutter so a
   // full row's tiles reach the row's right edge exactly, while a partial
   // last row keeps that same spacing and stays packed to the left.
   const galleryRowGap =
     galleryColumns > 1
-      ? Math.max(gutter, (listWidth - horizontalPadding * 2 - galleryColumns * GALLERY_TILE_WIDTH) / (galleryColumns - 1))
+      ? Math.max(gutter, (listWidth - horizontalPadding * 2 - galleryColumns * tileWidth) / (galleryColumns - 1))
       : gutter;
 
   return (
@@ -225,7 +226,7 @@ export default function DiscoverScreen() {
                 galleryColumns > 0 ? (
                   <ListingCard
                     listing={item}
-                    width={GALLERY_TILE_WIDTH}
+                    width={tileWidth}
                     locationLabel={locations.describe(item.owner_district_id, item.owner_region_id)}
                     onPress={openListing}
                   />
