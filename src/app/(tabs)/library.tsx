@@ -541,7 +541,9 @@ export default function LibraryScreen() {
         onScroll={handleScroll}
         refreshControl={
           <RefreshControl
-            refreshing={isRefetching}
+            // Always false: the spinner badge (PullToRefreshIndicator) already shows
+            // the refresh, and the native one on top of it made two spinners.
+            refreshing={false}
             onRefresh={refetch}
             tintColor={theme.colors.primary}
           />

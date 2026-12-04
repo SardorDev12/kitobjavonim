@@ -219,7 +219,7 @@ export default function DiscoverScreen() {
             scrollEventThrottle={16}
             {...pullHandlers}
             refreshControl={
-              <RefreshControl refreshing={isRefetching} onRefresh={refetch} tintColor={theme.colors.primary} />
+              <RefreshControl refreshing={false} onRefresh={refetch} tintColor={theme.colors.primary} />
             }
             renderItem={({ item }) =>
               viewMode === 'gallery' ? (

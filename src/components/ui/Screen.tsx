@@ -120,7 +120,7 @@ export function Screen({
           {...(onRefresh ? pullHandlers : null)}
           refreshControl={
             onRefresh ? (
-              <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={theme.colors.primary} />
+              <RefreshControl refreshing={false} onRefresh={onRefresh} tintColor={theme.colors.primary} />
             ) : undefined
           }
         >
