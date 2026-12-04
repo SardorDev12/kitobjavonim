@@ -1,6 +1,5 @@
 import { useSegments } from 'expo-router';
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import PagerView from 'react-native-pager-view';
 import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -9,8 +8,7 @@ import { AddBookDialog } from '@/components/AddBookDialog';
 import { FinishCelebration } from '@/components/FinishCelebration';
 import { MobileTabBar, TAB_ICONS, type TabBarItem } from '@/components/MobileTabBar';
 import { openAddBook } from '@/features/add/addFlow';
-import { resumedRecently } from '@/features/tabs/resumeWindow';
-import { goToTab, registerTabsPager, restoreTabIndex, setActiveTabIndex, TAB_ROUTES, useActiveTabIndex, type TabRoute } from '@/features/tabs/activeTab';
+import { goToTab, registerTabsPager, setActiveTabIndex, TAB_ROUTES, useActiveTabIndex, type TabRoute } from '@/features/tabs/activeTab';
 import { useI18n } from '@/lib/i18n';
 import { useTheme } from '@/theme';
 
@@ -21,7 +19,7 @@ import ProfileScreen from './profile';
 
 // Tabs change only by tapping the bottom bar: the pager's own swipe is off
 // (scrollEnabled below) and there are no edge-swipe zones.
-const LAST_TAB_STORAGE_KEY = 'settings.lastTab';
+
 /**
  * Tabs hosted in a PagerView, replacing Expo Router's <Tabs> — its bottom-tabs navigator
  * has no pager underneath it (confirmed by reading the vendored package
@@ -64,33 +62,6 @@ export default function TabsLayout() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const activeIndex = useActiveTabIndex();
-
-  // Reopen on the tab that was open last, unless something asked for a specific
-  // one (a deep link). Nothing is written until that read has finished, so the
-  // default first tab can't overwrite the saved one.
-  const lastTabReadRef = useRef(false);
-  useEffect(() => {
-    if (segments[1]) {
-      lastTabReadRef.current = true;
-      return;
-    }
-    // Only reopen on the last tab if the user was here within the last five
-    // minutes (see features/tabs/resumeWindow.ts); otherwise start on Reading.
-    Promise.all([AsyncStorage.getItem(LAST_TAB_STORAGE_KEY), resumedRecently])
-      .then(([raw, recent]) => {
-        const index = TAB_ROUTES.indexOf(raw as TabRoute);
-        if (recent && index > 0) restoreTabIndex(index);
-      })
-      .catch(() => {})
-      .finally(() => {
-        lastTabReadRef.current = true;
-      });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-  useEffect(() => {
-    if (!lastTabReadRef.current) return;
-    AsyncStorage.setItem(LAST_TAB_STORAGE_KEY, TAB_ROUTES[activeIndex]).catch(() => {});
-  }, [activeIndex]);
 
   function labelFor(route: TabRoute): string {
     switch (route) {

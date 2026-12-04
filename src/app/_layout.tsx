@@ -19,9 +19,7 @@ import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-cont
 import stagingFaviconAsset from '@/assets/images/favicon-staging.png';
 import { ErrorBoundary, installGlobalErrorReporting, reportError } from '@/components/ErrorBoundary';
 import { InstallAppPrompt } from '@/components/InstallAppPrompt';
-import { restoreTabIndex } from '@/features/tabs/activeTab';
 import { startBackgroundUpdateCheck } from '@/features/updates/backgroundUpdate';
-import { markActive, RESUME_WINDOW_MS } from '@/features/tabs/resumeWindow';
 import { OfflineBanner } from '@/components/OfflineBanner';
 import { EmptyState, Screen, ScreenSkeleton } from '@/components/ui';
 import { TopProgressBar } from '@/components/TopProgressBar';
@@ -121,29 +119,8 @@ const persister = createAsyncStoragePersister({
 
 // React Query's default focus tracking is web-only; this is what lets a phone
 // returning from the background refetch instead of showing stale shelves.
-let backgroundedAt: number | null = null;
-
 function onAppStateChange(status: AppStateStatus) {
   focusManager.setFocused(status === 'active');
-  if (Platform.OS === 'web') return;
-
-  if (status === 'background') {
-    backgroundedAt = Date.now();
-    markActive();
-    return;
-  }
-
-  // Back after a long time away: start over from the Reading tab instead of
-  // wherever the user happened to leave off (shorter absences resume as-is).
-  if (status === 'active') {
-    const awayFor = backgroundedAt === null ? 0 : Date.now() - backgroundedAt;
-    backgroundedAt = null;
-    markActive();
-    if (awayFor >= RESUME_WINDOW_MS) {
-      if (router.canDismiss()) router.dismissAll();
-      restoreTabIndex(0);
-    }
-  }
 }
 
 export default function RootLayout() {
@@ -158,17 +135,6 @@ export default function RootLayout() {
   useEffect(() => {
     const subscription = AppState.addEventListener('change', onAppStateChange);
     return () => subscription.remove();
-  }, []);
-
-  // Keeps "the user was here a moment ago" fresh while the app is open, so a
-  // force-close (which sends no background event) still reads as recent.
-  useEffect(() => {
-    if (Platform.OS === 'web') return;
-    markActive();
-    const timer = setInterval(() => {
-      if (AppState.currentState === 'active') markActive();
-    }, 30_000);
-    return () => clearInterval(timer);
   }, []);
 
   // Every drop zone in the app only guards its own bounds. Without a

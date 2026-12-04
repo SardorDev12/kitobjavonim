@@ -16,7 +16,6 @@ import { Chip, Divider, EmptyState, ListRow, ScreenSkeleton, Sheet, Text, TextFi
 import { useAuth } from '@/features/auth/AuthProvider';
 import { openAddBook } from '@/features/add/addFlow';
 import { TAB_ROUTES, useActiveTabIndex } from '@/features/tabs/activeTab';
-import { resumedRecently } from '@/features/tabs/resumeWindow';
 import { useI18n } from '@/lib/i18n';
 import { useKeyboardHeight } from '@/lib/useKeyboardHeight';
 import { useHousehold } from '@/lib/queries/household';
@@ -55,7 +54,6 @@ const COMPACT_FIELD_STORAGE_KEY = 'settings.libraryCompactField';
 // are the ones the user can reorder.
 const REORDERABLE_FILTERS: LibraryFilter[] = ['want_to_read', 'reading', 'finished', 'exchange', 'sale'];
 const FILTER_ORDER_STORAGE_KEY = 'settings.libraryFilterOrder';
-const SCROLL_STORAGE_KEY = 'settings.libraryScroll';
 
 /**
  * Drops anything no longer a real filter and appends any filter missing from
@@ -245,85 +243,19 @@ export default function LibraryScreen() {
       ? Math.max(gutter, (listWidth - horizontalPadding * 2 - galleryColumns * tileWidth) / (galleryColumns - 1))
       : gutter;
 
-  // Scroll position: saved (debounced) as the list moves and put back after a
-  // refresh or restart. It's only restored when the view, filter and sort are
-  // the same as when it was saved — an offset in a different list means
-  // nothing — and only once the list is long enough to scroll that far.
   const listRef = useRef<FlatList<LibraryEntry>>(null);
-  const listHeightRef = useRef(0);
-  const scrollOffsetRef = useRef(0);
-  const scrollSaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const pendingRestoreRef = useRef<number | null>(null);
-  const restoreSettledRef = useRef(false);
-  const [storedScroll, setStoredScroll] = useState<{ offset: number; signature: string } | null | undefined>(undefined);
-  const scrollSignature = `${viewMode}|${filter}|${sort}`;
-
-  useEffect(() => {
-    // The saved position only counts if the user was here within the last five
-    // minutes (features/tabs/resumeWindow.ts); after longer away, start at the top.
-    Promise.all([AsyncStorage.getItem(SCROLL_STORAGE_KEY), resumedRecently])
-      .then(([raw, recent]) => {
-        try {
-          const parsed = recent && raw ? JSON.parse(raw) : null;
-          setStoredScroll(
-            parsed && typeof parsed.offset === 'number' && typeof parsed.signature === 'string' ? parsed : null
-          );
-        } catch {
-          setStoredScroll(null);
-        }
-      })
-      .catch(() => setStoredScroll(null));
-  }, []);
-
-  const settleRestore = useCallback(() => {
-    pendingRestoreRef.current = null;
-    restoreSettledRef.current = true;
-  }, []);
-
-  const tryRestoreScroll = useCallback(
-    (contentHeight: number) => {
-      const target = pendingRestoreRef.current;
-      if (target === null) return;
-      const maxOffset = Math.max(0, contentHeight - listHeightRef.current);
-      listRef.current?.scrollToOffset({ offset: Math.min(target, maxOffset), animated: false });
-      if (maxOffset >= target) settleRestore();
-    },
-    [settleRestore]
-  );
 
   const entries = useMemo(
     () => selectLibrary(data ?? [], { filter, sort, search }),
     [data, filter, sort, search]
   );
 
-  useEffect(() => {
-    if (restoreSettledRef.current || pendingRestoreRef.current !== null) return;
-    if (!(filterLoaded && sortLoaded && viewModeLoaded) || storedScroll === undefined || entries.length === 0) return;
-    if (!storedScroll || storedScroll.signature !== scrollSignature || storedScroll.offset <= 0) {
-      settleRestore();
-      return;
-    }
-    pendingRestoreRef.current = storedScroll.offset;
-    // Give up after a few seconds so a list that never gets long enough
-    // can't hold the restore open for good.
-    setTimeout(settleRestore, 5000);
-  }, [filterLoaded, sortLoaded, viewModeLoaded, storedScroll, entries.length, scrollSignature, settleRestore]);
-
   const handleScroll = useCallback(
     (event: NativeSyntheticEvent<NativeScrollEvent>) => {
       pullHandlers.onScroll?.(event as never);
-      scrollOffsetRef.current = event.nativeEvent.contentOffset.y;
-      if (!restoreSettledRef.current) return;
-      if (scrollSaveTimer.current) clearTimeout(scrollSaveTimer.current);
-      scrollSaveTimer.current = setTimeout(() => {
-        AsyncStorage.setItem(
-          SCROLL_STORAGE_KEY,
-          JSON.stringify({ offset: scrollOffsetRef.current, signature: scrollSignature })
-        ).catch(() => {});
-      }, 400);
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [scrollSignature]
+    []
   );
 
   const isFiltered = filter !== 'all' || search.trim().length > 0;
@@ -540,14 +472,11 @@ export default function LibraryScreen() {
         style={styles.fill}
         onLayout={(event) => {
           setListWidth(event.nativeEvent.layout.width);
-          listHeightRef.current = event.nativeEvent.layout.height;
         }}
       >
       <PullToRefreshIndicator pullDistance={pullDistance} refreshing={isRefetching} />
       <FlatList
         ref={listRef}
-        onContentSizeChange={(_w, h) => tryRestoreScroll(h)}
-        onScrollBeginDrag={settleRestore}
         key={viewMode === 'gallery' ? `gallery-${galleryColumns}` : 'list'}
         data={entries}
         ListHeaderComponent={useTable && entries.length > 0 ? <BookTableHeader sort={sort} onSort={setSort} /> : null}
