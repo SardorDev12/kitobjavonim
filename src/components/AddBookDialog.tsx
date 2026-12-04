@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Modal, PanResponder, Pressable, StyleSheet, View } from 'react-native';
+import { Animated, Easing, Modal, PanResponder, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import ConfigureScreen from '@/app/add/configure';
@@ -34,10 +34,34 @@ export function AddBookDialog() {
   // Phones: drag the sheet down to close it. The title bar always drags; the
   // body drags too, but only on the search step and only while its list is
   // scrolled to the top (otherwise the same gesture is scrolling the list).
-  const translateY = useRef(new Animated.Value(0)).current;
+  //
+  // The slide in/out and the dimming behind the sheet are driven by this one
+  // value (the Modal itself has no animation on phones). Letting the Modal slide
+  // as well, on top of this, left its dimmed backdrop hanging on screen after
+  // the sheet had been swiped away.
+  const heightRef = useRef(height);
+  heightRef.current = height;
+  const isWideRef = useRef(isWide);
+  isWideRef.current = isWide;
+  const translateY = useRef(new Animated.Value(height)).current;
   const listAtTop = useRef(true);
   const stepRef = useRef<AddStep>('search');
   stepRef.current = step;
+
+  // Closes the dialog: on phones the sheet slides down (taking the dimming with
+  // it) and only then is the Modal hidden.
+  function dismiss() {
+    if (isWideRef.current) {
+      closeAddBook();
+      return;
+    }
+    Animated.timing(translateY, {
+      toValue: heightRef.current,
+      duration: 200,
+      easing: Easing.in(Easing.cubic),
+      useNativeDriver: true,
+    }).start(() => closeAddBook());
+  }
 
   function makeDragResponder(allowed: () => boolean) {
     const settle = () => Animated.spring(translateY, { toValue: 0, useNativeDriver: true, bounciness: 0 }).start();
@@ -47,9 +71,7 @@ export function AddBookDialog() {
       onPanResponderMove: (_event, gesture) => translateY.setValue(Math.max(0, gesture.dy)),
       onPanResponderRelease: (_event, gesture) => {
         if (gesture.dy > 110 || gesture.vy > 0.9) {
-          Animated.timing(translateY, { toValue: height, duration: 180, useNativeDriver: true }).start(() => {
-            closeAddBook();
-          });
+          dismiss();
         } else {
           settle();
         }
@@ -63,12 +85,22 @@ export function AddBookDialog() {
 
   // Start from the search step every time it opens.
   useEffect(() => {
+    listAtTop.current = true;
+
     if (!visible) {
       setStep('search');
       setParams({});
+      // Parked below the screen, ready for the next time it slides up.
+      translateY.setValue(heightRef.current);
+      return;
     }
-    translateY.setValue(0);
-    listAtTop.current = true;
+
+    if (isWideRef.current) {
+      translateY.setValue(0);
+      return;
+    }
+    translateY.setValue(heightRef.current);
+    Animated.timing(translateY, { toValue: 0, duration: 240, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
   }, [visible, translateY]);
 
   const flow = useMemo<AddFlow>(
@@ -87,13 +119,30 @@ export function AddBookDialog() {
 
   const title = step === 'manual' ? t('manual.title') : t('add.title');
 
+  // The dimming fades out as the sheet is dragged or slides away.
+  const backdropOpacity = translateY.interpolate({
+    inputRange: [0, Math.max(height, 1)],
+    outputRange: [1, 0],
+    extrapolate: 'clamp',
+  });
+
   return (
-    <Modal visible={visible} transparent animationType={isWide ? 'fade' : 'slide'} onRequestClose={closeAddBook}>
+    <Modal visible={visible} transparent animationType={isWide ? 'fade' : 'none'} onRequestClose={dismiss}>
       <Pressable
-        style={[styles.backdrop, isWide ? styles.backdropCentered : styles.backdropBottom, { backgroundColor: theme.colors.overlay }]}
-        onPress={closeAddBook}
+        style={[
+          styles.backdrop,
+          isWide ? styles.backdropCentered : styles.backdropBottom,
+          { backgroundColor: isWide ? theme.colors.overlay : 'transparent' },
+        ]}
+        onPress={dismiss}
         accessibilityLabel={t('common.close')}
       >
+        {isWide ? null : (
+          <Animated.View
+            pointerEvents="none"
+            style={[StyleSheet.absoluteFill, { backgroundColor: theme.colors.overlay, opacity: backdropOpacity }]}
+          />
+        )}
         <Animated.View
           style={isWide ? undefined : { width: '100%', transform: [{ translateY }] }}
           {...(isWide ? null : bodyDrag.panHandlers)}
@@ -143,7 +192,7 @@ export function AddBookDialog() {
               {title}
             </Text>
             <Pressable
-              onPress={closeAddBook}
+              onPress={dismiss}
               hitSlop={8}
               accessibilityRole="button"
               accessibilityLabel={t('common.close')}
