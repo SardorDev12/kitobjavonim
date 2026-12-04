@@ -1,8 +1,8 @@
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@/components/Ionicons';
 import { Image } from 'expo-image';
 import { StyleSheet, Text, View } from 'react-native';
 
-import appIconAsset from '@/assets/images/icon.png';
+import appIconAsset from '@/assets/images/brand-mark.png';
 import { useI18n } from '@/lib/i18n';
 
 // The brand's own colors rather than the active theme's: this panel is the

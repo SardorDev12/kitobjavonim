@@ -16,7 +16,7 @@ import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-cont
 // every web build regardless of which one actually ends up using it, since
 // production and staging are built by two separate Cloudflare Workers this
 // repo has no control over the build env vars of.
-import stagingFaviconAsset from '@/assets/images/favicon-preview.png';
+import stagingFaviconAsset from '@/assets/images/favicon-staging.png';
 import { ErrorBoundary, installGlobalErrorReporting, reportError } from '@/components/ErrorBoundary';
 import { InstallAppPrompt } from '@/components/InstallAppPrompt';
 import { restoreTabIndex } from '@/features/tabs/activeTab';

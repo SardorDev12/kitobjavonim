@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import appIconAsset from '@/assets/images/icon.png';
+import appIconAsset from '@/assets/images/brand-mark.png';
 import { AddBookDialog } from '@/components/AddBookDialog';
 import { MobileTabBar, TAB_ICONS } from '@/components/MobileTabBar';
 import { Text } from '@/components/ui';

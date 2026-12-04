@@ -1,5 +1,11 @@
-import { format, parseISO } from 'date-fns';
-import { enUS, ru as ruDate, uz as uzDate } from 'date-fns/locale';
+// One import per function (and per locale): the "date-fns" package root pulls in
+// the whole library (about 1.5 MB of source) because the web bundler can't
+// drop what isn't used, whereas these bring in only what this app calls.
+import { format } from 'date-fns/format';
+import { enUS } from 'date-fns/locale/en-US';
+import { ru as ruDate } from 'date-fns/locale/ru';
+import { uz as uzDate } from 'date-fns/locale/uz';
+import { parseISO } from 'date-fns/parseISO';
 
 import type { Locale } from './i18n';
 

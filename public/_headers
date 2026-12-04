@@ -19,3 +19,15 @@
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: geolocation=(), microphone=(), payment=(), usb=()
   Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data: blob:; font-src 'self' data:; connect-src 'self' https://*.supabase.co https://www.googleapis.com https://openlibrary.org https://covers.openlibrary.org; base-uri 'self'; form-action 'self'; object-src 'none'
+
+# Files under /_expo/static and /assets have a content hash in their name, so a
+# given URL never changes: browsers (and Cloudflare) may keep them for a year
+# without asking again. Without this, every visit re-validated the 5 MB app
+# bundle with the server. The HTML pages are NOT cached this way — they must
+# always be re-checked so a new deploy is picked up straight away.
+/_expo/static/*
+  Cache-Control: public, max-age=31536000, immutable
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+/icons/*
+  Cache-Control: public, max-age=86400

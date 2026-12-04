@@ -9,6 +9,14 @@ import type { PropsWithChildren } from 'react';
  * manifest's icons), and the Safari "web app" settings so the installed copy
  * opens full-screen with a status bar that matches the app.
  */
+const supabaseOrigin = (() => {
+  try {
+    return process.env.EXPO_PUBLIC_SUPABASE_URL ? new URL(process.env.EXPO_PUBLIC_SUPABASE_URL).origin : null;
+  } catch {
+    return null;
+  }
+})();
+
 export default function Root({ children }: PropsWithChildren) {
   return (
     <html lang="uz">
@@ -18,6 +26,9 @@ export default function Root({ children }: PropsWithChildren) {
         <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no, viewport-fit=cover" />
 
         <link rel="manifest" href="/manifest.webmanifest" />
+        {/* Opens the connection to the backend while the app is still downloading, so
+            the first request (sign-in / the library) doesn't pay for DNS + TLS then. */}
+        {supabaseOrigin ? <link rel="preconnect" href={supabaseOrigin} crossOrigin="anonymous" /> : null}
         <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
         <meta name="theme-color" content="#213E33" />
         <meta name="mobile-web-app-capable" content="yes" />
