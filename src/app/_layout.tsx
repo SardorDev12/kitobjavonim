@@ -6,7 +6,6 @@ import { Stack, router, useRouter, usePathname, useSegments } from 'expo-router'
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
-import * as Updates from 'expo-updates';
 import { useEffect, useState } from 'react';
 import { AppState, Platform, View, type AppStateStatus } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
@@ -21,11 +20,13 @@ import stagingFaviconAsset from '@/assets/images/favicon-preview.png';
 import { ErrorBoundary, installGlobalErrorReporting, reportError } from '@/components/ErrorBoundary';
 import { InstallAppPrompt } from '@/components/InstallAppPrompt';
 import { restoreTabIndex } from '@/features/tabs/activeTab';
+import { startBackgroundUpdateCheck } from '@/features/updates/backgroundUpdate';
 import { markActive, RESUME_WINDOW_MS } from '@/features/tabs/resumeWindow';
 import { OfflineBanner } from '@/components/OfflineBanner';
 import { EmptyState, Screen, ScreenSkeleton } from '@/components/ui';
 import { TopProgressBar } from '@/components/TopProgressBar';
 import { UpdateAvailableModal } from '@/components/UpdateAvailableModal';
+import { UpdateReadyPrompt } from '@/components/UpdateReadyPrompt';
 import { AuthProvider, useAuth } from '@/features/auth/AuthProvider';
 import { I18nProvider, useI18n } from '@/lib/i18n';
 import { ThemeProvider, useTheme } from '@/theme';
@@ -145,62 +146,13 @@ function onAppStateChange(status: AppStateStatus) {
   }
 }
 
-const UPDATE_CHECK_TIMEOUT = 4000;
-
-/**
- * expo-updates' own default behavior only *checks for and downloads* a new
- * OTA update on cold start — the download it starts this launch doesn't
- * become the code actually running until the *next* cold start after that.
- * That's cost real time this project: the same "the fix isn't showing up"
- * report recurring across a single day, several times, each traced back to
- * someone not having done two full relaunches yet rather than an actual
- * delivery failure. Explicitly checking, fetching, and reloading *before*
- * the splash screen comes down (see the effect that awaits this, below)
- * means a single relaunch is always enough — by the time anyone sees this
- * launch's first frame, it's already running whatever was current when
- * this launch started.
- *
- * Raced against a flat timeout rather than left to run however long the
- * network takes: this must never be why the app becomes unusable offline.
- * A slow/failed check just falls through to whatever's already installed —
- * the exact same "wait for the next relaunch" behavior this is layered on
- * top of, not a worse one.
- */
-function checkForUpdateWithTimeout(): Promise<void> {
-  const check = (async () => {
-    // Only real release builds run under eas update's channels; Expo Go, a dev
-    // client and web don't, and calling these APIs there no-ops oddly or
-    // throws. This used to test Updates.isEmbeddedLaunch instead, which is
-    // also false whenever a phone is already running a downloaded update — so
-    // after a phone's first update this check never ran again, and every later
-    // update only arrived several restarts later (expo-updates' own background
-    // download, applied on some following launch).
-    if (__DEV__ || Platform.OS === 'web' || !Updates.isEnabled) return;
-    try {
-      const result = await Updates.checkForUpdateAsync();
-      if (result.isAvailable) {
-        await Updates.fetchUpdateAsync();
-        await Updates.reloadAsync();
-        // reloadAsync() restarts the app from the newly fetched update —
-        // this function's caller never actually observes it resolving.
-      }
-    } catch {
-      // Offline, or the check/fetch itself failed — proceed with whatever
-      // this launch already has.
-    }
-  })();
-
-  const timeout = new Promise<void>((resolve) => setTimeout(resolve, UPDATE_CHECK_TIMEOUT));
-  return Promise.race([check, timeout]);
-}
-
 export default function RootLayout() {
-  // See checkForUpdateWithTimeout()'s own comment above — gates the splash
-  // screen (in RootNavigator below) alongside theme.modeLoaded so this
-  // launch is never the stale one.
-  const [updateChecked, setUpdateChecked] = useState(false);
+  // Looks for an over-the-air update in the background once the app is up (see
+  // features/updates/backgroundUpdate.ts) — it no longer holds the splash screen.
+  // Delayed a moment so it doesn't compete with the first screen's own requests.
   useEffect(() => {
-    checkForUpdateWithTimeout().then(() => setUpdateChecked(true));
+    const timer = setTimeout(startBackgroundUpdateCheck, 2000);
+    return () => clearTimeout(timer);
   }, []);
 
   useEffect(() => {
@@ -275,7 +227,7 @@ export default function RootLayout() {
                 }}
               >
                 <AuthProvider>
-                  <RootNavigator updateChecked={updateChecked} />
+                  <RootNavigator />
                 </AuthProvider>
               </PersistQueryClientProvider>
             </ErrorBoundary>
@@ -286,7 +238,7 @@ export default function RootLayout() {
   );
 }
 
-function RootNavigator({ updateChecked }: { updateChecked: boolean }) {
+function RootNavigator() {
   const theme = useTheme();
   const { session, needsOnboarding, initializing, setupError } = useAuth();
   const { ready: localeReady } = useI18n();
@@ -329,9 +281,8 @@ function RootNavigator({ updateChecked }: { updateChecked: boolean }) {
   // state. (background happens to be identical across every colorTheme
   // today, so colorThemeLoaded is a no-op here in practice — included
   // anyway so this doesn't quietly break if that ever stops being true.)
-  // Also waits on `updateChecked` (see checkForUpdateWithTimeout()) so
-  // this launch is already running the latest published update, if any,
-  // before anyone sees its first frame — no second relaunch required.
+  // (It no longer waits for the over-the-air update check — that runs in the
+  // background after launch; see features/updates/backgroundUpdate.ts.)
   //
   // Hiding also waits two animation frames after that: this effect runs as
   // soon as the first render commits, but the commit isn't on screen yet, so
@@ -342,11 +293,11 @@ function RootNavigator({ updateChecked }: { updateChecked: boolean }) {
   useEffect(() => {
     (async () => {
       await SystemUI.setBackgroundColorAsync(theme.colors.background).catch(() => {});
-      if (!(theme.modeLoaded && theme.colorThemeLoaded && updateChecked)) return;
+      if (!(theme.modeLoaded && theme.colorThemeLoaded)) return;
       await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
       await SplashScreen.hideAsync().catch(() => {});
     })();
-  }, [theme.colors.background, theme.modeLoaded, theme.colorThemeLoaded, updateChecked]);
+  }, [theme.colors.background, theme.modeLoaded, theme.colorThemeLoaded]);
 
   // Mandatory edge-to-edge (Expo SDK 54+) draws Android's system navigation
   // bar transparently over the app's own background, so its button/gesture-
@@ -493,6 +444,7 @@ function RootNavigator({ updateChecked }: { updateChecked: boolean }) {
       <OfflineBanner />
       <TopProgressBar />
       <UpdateAvailableModal />
+      {isAuthFlowRoute ? null : <UpdateReadyPrompt />}
       {isAuthFlowRoute ? null : <InstallAppPrompt />}
       <Stack
         screenOptions={{
