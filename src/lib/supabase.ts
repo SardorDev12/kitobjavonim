@@ -78,7 +78,24 @@ async function clearChunks(key: string) {
   );
 }
 
+// A request that never answers (a phone that dropped signal or was put to sleep
+// mid-request leaves the socket open and silent) would otherwise leave its
+// query "refetching" forever — the spinner over the library that never goes
+// away. Giving up after a while turns it into an ordinary error and retry.
+const READ_TIMEOUT_MS = 20_000;
+const WRITE_TIMEOUT_MS = 60_000;
+
+const fetchWithTimeout: typeof fetch = (input, init) => {
+  const method = (init?.method ?? (typeof input === 'object' && 'method' in input ? input.method : 'GET')).toUpperCase();
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), method === 'GET' ? READ_TIMEOUT_MS : WRITE_TIMEOUT_MS);
+  if (init?.signal?.aborted) controller.abort();
+  else init?.signal?.addEventListener('abort', () => controller.abort());
+  return fetch(input, { ...init, signal: controller.signal }).finally(() => clearTimeout(timer));
+};
+
 export const supabase: SupabaseClient = createClient(supabaseUrl, supabaseAnonKey, {
+  global: { fetch: fetchWithTimeout },
   auth: {
     // On web, leaving `storage` undefined lets supabase-js use localStorage,
     // which is what makes the OAuth redirect land back in a signed-in session.
