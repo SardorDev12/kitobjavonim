@@ -160,6 +160,7 @@ export const en = {
 
   'book.readingStatusLabel': 'Reading status',
   'book.pages': 'Pages',
+  'book.addPageCount': 'Add page count',
   'book.pagesLeft': '~{{count}} pages left',
   'book.pagesLeft_one': '~{{count}} page left',
   'book.pagesLeft_other': '~{{count}} pages left',

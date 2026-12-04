@@ -164,6 +164,7 @@ export const ru: LocaleCatalogue = {
 
   'book.readingStatusLabel': 'Статус чтения',
   'book.pages': 'Страниц',
+  'book.addPageCount': 'Указать число страниц',
   'book.pagesLeft': 'Осталось ~{{count}} стр.',
   'book.pagesLeft_one': 'Осталась ~{{count}} стр.',
   'book.pagesLeft_other': 'Осталось ~{{count}} стр.',

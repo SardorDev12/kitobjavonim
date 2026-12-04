@@ -279,6 +279,25 @@ export default function BookDetailScreen() {
               </Text>
             ) : null}
 
+            {/* Total pages. Until now this lived only inside the Edit sheet, so
+                a book's length was invisible here; a book with no page count
+                shows a one-tap way to add it instead. */}
+            <Pressable
+              onPress={() => setEditBookOpen(true)}
+              hitSlop={8}
+              accessibilityRole="button"
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4 }}
+            >
+              <Ionicons
+                name="document-text-outline"
+                size={15}
+                color={entry.page_count ? theme.colors.textMuted : theme.colors.primary}
+              />
+              <Text variant="label" color={entry.page_count ? 'textMuted' : 'primary'}>
+                {entry.page_count ? t('reading.statsPagesCount', { count: entry.page_count }) : t('book.addPageCount')}
+              </Text>
+            </Pressable>
+
             <Text variant="caption" color="textSubtle" style={{ marginTop: 4 }}>
               {t('book.addedOn', { date: formatDate(entry.date_added, locale) })}
             </Text>

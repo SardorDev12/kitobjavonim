@@ -162,6 +162,7 @@ export const uz: LocaleCatalogue = {
 
   'book.readingStatusLabel': 'Oʻqish holati',
   'book.pages': 'Jami sahifalar',
+  'book.addPageCount': 'Sahifalar sonini qoʻshing',
   'book.pagesLeft': 'Qoldi: ~{{count}} bet',
   'book.pagesLeft_one': 'Qoldi: ~{{count}} bet',
   'book.pagesLeft_other': 'Qoldi: ~{{count}} bet',
