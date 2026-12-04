@@ -89,14 +89,16 @@ export default function TabsLayout() {
         name="index"
         options={{
           title: t('reading.tabLabel'),
-          tabBarIcon: ({ color, size }) => <Ionicons name="book-outline" size={size} color={color} />,
+          tabBarIcon: ({ color, size, focused }) => <Ionicons name={focused ? 'book' : 'book-outline'} size={size} color={color} />,
         }}
       />
       <Tabs.Screen
         name="library"
         options={{
           title: t('tabs.library'),
-          tabBarIcon: ({ color, size }) => <Ionicons name="library-outline" size={size} color={color} />,
+          tabBarIcon: ({ color, size, focused }) => (
+            <Ionicons name={focused ? 'library' : 'library-outline'} size={size} color={color} />
+          ),
         }}
       />
       <Tabs.Screen
@@ -110,14 +112,18 @@ export default function TabsLayout() {
         name="add"
         options={{
           title: t('tabs.add'),
-          tabBarIcon: ({ color, size }) => <Ionicons name="add-circle" size={size + 2} color={color} />,
+          tabBarIcon: ({ color, size, focused }) => (
+            <Ionicons name={focused ? 'add-circle' : 'add-circle-outline'} size={size + 2} color={color} />
+          ),
         }}
       />
       <Tabs.Screen
         name="profile"
         options={{
           title: t('tabs.profile'),
-          tabBarIcon: ({ color, size }) => <Ionicons name="person-outline" size={size} color={color} />,
+          tabBarIcon: ({ color, size, focused }) => (
+            <Ionicons name={focused ? 'person' : 'person-outline'} size={size} color={color} />
+          ),
         }}
       />
     </Tabs>
@@ -125,15 +131,17 @@ export default function TabsLayout() {
 }
 
 const SIDEBAR_COLLAPSED_KEY = 'settings.sidebarCollapsed';
-const EXPANDED_WIDTH = 232;
+const EXPANDED_WIDTH = 240;
 // A slim icon-only rail rather than the earlier zero-width-plus-floating-
 // button design — that couldn't animate cleanly (a `position: fixed`
 // overlay doesn't participate in flex layout, so there was no single
 // property to tween between it and a normal-flow sidebar without a jump).
 // A persistent rail is just a width change, which the width/opacity
-// Animated.Value below can drive smoothly.
-const COLLAPSED_WIDTH = 64;
+// Animated.Value below can drive smoothly. 60 = 8 (rail padding) + 12 (item
+// padding) on each side of a 20px icon, so the icons sit dead-center.
+const COLLAPSED_WIDTH = 60;
 const TRANSITION_MS = 220;
+const BRAND_NAME = 'Shelfie';
 
 /**
  * A left nav rail standing in for the built-in bottom-tab bar on wide web —
@@ -144,12 +152,14 @@ const TRANSITION_MS = 220;
  * own BottomTabBar so anything listening for that event (there isn't
  * anything today, but the built-in bar always fires it) keeps working.
  *
+ * Layout, top to bottom: the brand (icon + wordmark), the destinations —
+ * each a rounded row whose active state is a soft tint, an accent bar on its
+ * left edge and a filled icon — then, pinned to the bottom, the collapse
+ * toggle. Rows also react to the mouse pointer (`hovered`).
+ *
  * Collapse state persists across sessions the same way the library
  * filter order/theme mode/locale already do (AsyncStorage, which is
- * backed by localStorage on web) — the toggle stays reachable inside the
- * rail itself either way, matching Notion/VS Code's own icon-rail
- * collapse pattern rather than hiding it behind a hover reveal (RN's
- * Pressable has no direct mouse-hover-region concept to build that on).
+ * backed by localStorage on web).
  */
 function Sidebar({ state, descriptors, navigation, insets }: TabBarProps) {
   const theme = useTheme();
@@ -157,8 +167,8 @@ function Sidebar({ state, descriptors, navigation, insets }: TabBarProps) {
   const [collapsed, setCollapsed] = useState(false);
 
   // One driver for the whole transition — width, and (via interpolation)
-  // the fade/shrink of everything that only makes sense at full width (the
-  // app icon, the nav labels). Starts at EXPANDED_WIDTH, matching the
+  // the fade of everything that only makes sense at full width (the
+  // wordmark, the nav labels). Starts at EXPANDED_WIDTH, matching the
   // default `collapsed` state above; the effect below snaps it instantly
   // to whatever was actually persisted, without animating that first
   // read-from-storage jump.
@@ -206,31 +216,8 @@ function Sidebar({ state, descriptors, navigation, insets }: TabBarProps) {
     outputRange: [0, 0, 1],
     extrapolate: 'clamp',
   });
-  const iconWidth = widthAnim.interpolate({
-    inputRange: [COLLAPSED_WIDTH, EXPANDED_WIDTH],
-    outputRange: [0, 28],
-    extrapolate: 'clamp',
-  });
 
-  const toggleButton = (
-    <Pressable
-      onPress={toggle}
-      accessibilityRole="button"
-      accessibilityLabel={collapsed ? t('sidebar.expand') : t('sidebar.collapse')}
-      style={({ pressed }) => [
-        {
-          width: 34,
-          height: 34,
-          borderRadius: theme.radius.md,
-          alignItems: 'center',
-          justifyContent: 'center',
-          backgroundColor: pressed ? theme.colors.surfaceSunken : 'transparent',
-        },
-      ]}
-    >
-      <Ionicons name="menu-outline" size={20} color={theme.colors.textMuted} />
-    </Pressable>
-  );
+  const toggleLabel = collapsed ? t('sidebar.expand') : t('sidebar.collapse');
 
   return (
     <Animated.View
@@ -240,77 +227,126 @@ function Sidebar({ state, descriptors, navigation, insets }: TabBarProps) {
         backgroundColor: theme.colors.surface,
         borderRightWidth: 1,
         borderColor: theme.colors.border,
-        paddingTop: (insets?.top ?? 0) + theme.spacing.sm,
-        paddingBottom: (insets?.bottom ?? 0) + theme.spacing.sm,
+        paddingTop: (insets?.top ?? 0) + theme.spacing.lg,
+        paddingBottom: (insets?.bottom ?? 0) + theme.spacing.md,
         paddingHorizontal: theme.spacing.sm,
-        gap: 2,
       }}
     >
-      <View
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          // 'space-between' is what puts the icon on the far left and the
-          // toggle on the far right while expanded — but with the icon
-          // faded to zero width while collapsed, that same rule pushes the
-          // now-solitary toggle to the row's right edge instead of
-          // centering it under the nav icons below. Snapping this in step
-          // with `collapsed` (not animated — a plain layout re-render, not
-          // an Animated.Value) re-centers it; flexbox itself keeps
-          // recomputing the centered position live against widthAnim's
-          // still-changing width every frame of the transition, so this
-          // reads as part of the same smooth motion, not a jump cut.
-          justifyContent: collapsed ? 'center' : 'space-between',
-          marginBottom: theme.spacing.sm,
-        }}
-      >
-        <Animated.View style={{ width: iconWidth, opacity: contentOpacity, overflow: 'hidden' }}>
-          <Image source={appIconAsset} style={{ width: 28, height: 28, borderRadius: theme.radius.sm }} />
+      {/* Brand: the icon stays put while collapsed (it sits centered over the
+          nav icons below) and the wordmark fades in beside it. */}
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 6, marginBottom: theme.spacing.xl }}>
+        <Image source={appIconAsset} style={{ width: 32, height: 32, borderRadius: 9 }} />
+        <Animated.View style={{ opacity: contentOpacity }}>
+          <Text variant="heading" numberOfLines={1} style={{ fontSize: 19, fontWeight: '800', letterSpacing: -0.3 }}>
+            {BRAND_NAME}
+          </Text>
         </Animated.View>
-        {toggleButton}
       </View>
 
-      {state.routes.map((route, index) => {
-        const { options } = descriptors[route.key];
-        const focused = index === state.index;
-        const color = focused ? theme.colors.primaryOnSoft : theme.colors.textMuted;
+      <View style={{ gap: 4 }}>
+        {state.routes.map((route, index) => {
+          const { options } = descriptors[route.key];
+          const focused = index === state.index;
+          const title = typeof options.title === 'string' ? options.title : route.name;
 
-        function onPress() {
-          const event = navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
-          if (!focused && !event.defaultPrevented) navigation.navigate(route.name, route.params);
-        }
+          function onPress() {
+            const event = navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
+            if (!focused && !event.defaultPrevented) navigation.navigate(route.name, route.params);
+          }
 
-        return (
-          <Pressable
-            key={route.key}
-            onPress={onPress}
-            accessibilityRole="button"
-            accessibilityState={{ selected: focused }}
-            style={({ pressed }) => [
-              {
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: theme.spacing.sm,
-                paddingVertical: 10,
-                paddingHorizontal: 12,
-                borderRadius: theme.radius.md,
-                backgroundColor: focused ? theme.colors.primarySoft : pressed ? theme.colors.surfaceSunken : 'transparent',
-              },
-            ]}
-          >
-            {options.tabBarIcon?.({ focused, color, size: 20 })}
-            <Animated.View style={{ opacity: contentOpacity }}>
-              <Text
-                variant="label"
-                style={{ color, fontSize: 15, fontWeight: focused ? '700' : '600' }}
-                numberOfLines={1}
-              >
-                {typeof options.title === 'string' ? options.title : route.name}
-              </Text>
-            </Animated.View>
-          </Pressable>
-        );
-      })}
+          return (
+            <NavRow
+              key={route.key}
+              label={title}
+              focused={focused}
+              onPress={onPress}
+              labelOpacity={contentOpacity}
+              icon={(color) => options.tabBarIcon?.({ focused, color, size: 20 })}
+            />
+          );
+        })}
+      </View>
+
+      <View style={{ flex: 1 }} />
+
+      <View style={{ height: 1, backgroundColor: theme.colors.border, marginBottom: theme.spacing.sm, marginHorizontal: 4 }} />
+      <NavRow
+        label={toggleLabel}
+        focused={false}
+        muted
+        onPress={toggle}
+        labelOpacity={contentOpacity}
+        icon={(color) => <Ionicons name={collapsed ? 'chevron-forward' : 'chevron-back'} size={20} color={color} />}
+      />
     </Animated.View>
+  );
+}
+
+/** One rounded row in the rail: icon, then a label that fades with the rail's width. */
+function NavRow({
+  label,
+  focused,
+  muted = false,
+  onPress,
+  labelOpacity,
+  icon,
+}: {
+  label: string;
+  focused: boolean;
+  muted?: boolean;
+  onPress: () => void;
+  labelOpacity: Animated.AnimatedInterpolation<number>;
+  icon: (color: string) => ReactNode;
+}) {
+  const theme = useTheme();
+  const color = focused ? theme.colors.primaryOnSoft : muted ? theme.colors.textSubtle : theme.colors.textMuted;
+
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ selected: focused }}
+      style={(state) => {
+        // react-native-web passes `hovered` alongside `pressed`; the native
+        // Pressable typing doesn't know about it.
+        const hovered = (state as { hovered?: boolean }).hovered === true;
+        return {
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 12,
+          height: 44,
+          paddingHorizontal: 12,
+          borderRadius: theme.radius.lg,
+          overflow: 'hidden',
+          backgroundColor: focused
+            ? theme.colors.primarySoft
+            : state.pressed || hovered
+              ? theme.colors.surfaceSunken
+              : 'transparent',
+        };
+      }}
+    >
+      {focused ? (
+        <View
+          style={{
+            position: 'absolute',
+            left: 0,
+            top: 11,
+            bottom: 11,
+            width: 3,
+            borderTopRightRadius: 2,
+            borderBottomRightRadius: 2,
+            backgroundColor: theme.colors.primary,
+          }}
+        />
+      ) : null}
+      <View style={{ width: 20, alignItems: 'center' }}>{icon(color)}</View>
+      <Animated.View style={{ opacity: labelOpacity, flex: 1 }}>
+        <Text variant="label" numberOfLines={1} style={{ color, fontSize: 15, fontWeight: focused ? '700' : '600' }}>
+          {label}
+        </Text>
+      </Animated.View>
+    </Pressable>
   );
 }
