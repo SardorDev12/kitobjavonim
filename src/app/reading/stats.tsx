@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
-import { Pressable, ScrollView, Share, View } from 'react-native';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Platform, Pressable, ScrollView, Share, View } from 'react-native';
 
 import { BookCover } from '@/components/BookCover';
 import {
@@ -358,15 +358,7 @@ export default function ReadingStatsScreen() {
                 // A sideways carousel rather than a grid that grows with the
                 // period's whole shelf (or scrolls inside the page's own
                 // scroll): swiping it never fights the page scroll.
-                <ScrollView
-                  horizontal
-                  showsHorizontalScrollIndicator={false}
-                  contentContainerStyle={{ gap: theme.spacing.md, paddingRight: theme.spacing.lg }}
-                >
-                  {periodStats.finishedBooks.map((entry) => (
-                    <FinishedTile key={entry.id} entry={entry} onPress={() => router.push(`/book/${entry.id}`)} />
-                  ))}
-                </ScrollView>
+                <FinishedCarousel books={periodStats.finishedBooks} onOpen={(id) => router.push(`/book/${id}`)} />
               )}
             </View>
           ) : null}
@@ -835,6 +827,75 @@ function HighlightRow({
         </Text>
       </View>
     </Pressable>
+  );
+}
+
+/**
+ * The finished-books strip. A finger can swipe it, but a mouse wheel only
+ * scrolls vertically, so on the web it also gets previous/next arrows (shown
+ * only while there is more to see in that direction) and a visible scrollbar.
+ */
+function FinishedCarousel({ books, onOpen }: { books: LibraryEntry[]; onOpen: (id: string) => void }) {
+  const theme = useTheme();
+  const ref = useRef<ScrollView>(null);
+  const [offset, setOffset] = useState(0);
+  const [contentWidth, setContentWidth] = useState(0);
+  const [viewWidth, setViewWidth] = useState(0);
+  const isWeb = Platform.OS === 'web';
+
+  const canGoBack = offset > 4;
+  const canGoForward = offset + viewWidth < contentWidth - 4;
+
+  function scrollBy(direction: 1 | -1) {
+    ref.current?.scrollTo({ x: Math.max(0, offset + direction * viewWidth * 0.8), animated: true });
+  }
+
+  const arrow = (direction: 1 | -1, visible: boolean) =>
+    isWeb && visible ? (
+      <Pressable
+        onPress={() => scrollBy(direction)}
+        accessibilityRole="button"
+        style={({ pressed }) => [
+          {
+            position: 'absolute',
+            top: 44,
+            [direction === 1 ? 'right' : 'left']: 4,
+            width: 36,
+            height: 36,
+            borderRadius: 18,
+            backgroundColor: theme.colors.surfaceRaised,
+            borderWidth: 1,
+            borderColor: theme.colors.border,
+            alignItems: 'center',
+            justifyContent: 'center',
+            ...shadow.card,
+          },
+          pressed && { opacity: 0.8 },
+        ]}
+      >
+        <Ionicons name={direction === 1 ? 'chevron-forward' : 'chevron-back'} size={18} color={theme.colors.text} />
+      </Pressable>
+    ) : null;
+
+  return (
+    <View>
+      <ScrollView
+        ref={ref}
+        horizontal
+        showsHorizontalScrollIndicator={isWeb}
+        scrollEventThrottle={16}
+        onScroll={(event) => setOffset(event.nativeEvent.contentOffset.x)}
+        onContentSizeChange={(width) => setContentWidth(width)}
+        onLayout={(event) => setViewWidth(event.nativeEvent.layout.width)}
+        contentContainerStyle={{ gap: theme.spacing.md, paddingRight: theme.spacing.lg, paddingBottom: isWeb ? theme.spacing.sm : 0 }}
+      >
+        {books.map((entry) => (
+          <FinishedTile key={entry.id} entry={entry} onPress={() => onOpen(entry.id)} />
+        ))}
+      </ScrollView>
+      {arrow(-1, canGoBack)}
+      {arrow(1, canGoForward)}
+    </View>
   );
 }
 
