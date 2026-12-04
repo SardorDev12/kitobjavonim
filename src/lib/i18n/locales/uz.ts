@@ -47,6 +47,9 @@ export const uz: LocaleCatalogue = {
   'auth.welcomeTitle': 'Kutubxonangiz choʻntagingizda',
   'auth.welcomeSubtitle':
     'Oʻzingizdagi kitoblarni roʻyxatga oling, har biri qayerda turishini eslab qoling va keraksizlarini boshqalarga bering.',
+  'auth.panel.scan': 'Muqovani skanerlab kitob qoʻshing',
+  'auth.panel.progress': 'Oʻqigan har bir betingizni kuzating',
+  'auth.panel.swap': 'Oʻqib boʻlgan kitoblarni almashing yoki soting',
   'auth.signIn': 'Kirish',
   'auth.signUp': 'Roʻyxatdan oʻtish',
   'auth.email': 'Email',

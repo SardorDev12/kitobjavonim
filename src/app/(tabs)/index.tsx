@@ -28,7 +28,7 @@ import type { LibraryEntry } from '@/types/database';
  */
 export default function ReadingTrackerScreen() {
   const theme = useTheme();
-  const { maxContentWidth } = useLayout();
+  const { maxContentWidth, isWide, pagePadding } = useLayout();
   const { t } = useI18n();
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -80,7 +80,7 @@ export default function ReadingTrackerScreen() {
   return (
     <View style={[styles.fill, styles.center, { backgroundColor: theme.colors.background, paddingTop: insets.top }]}>
     <View style={[styles.fill, { width: '100%', maxWidth: maxContentWidth }]}>
-      <View style={{ gap: theme.spacing.md, paddingHorizontal: theme.spacing.lg, paddingTop: theme.spacing.md }}>
+      <View style={{ gap: theme.spacing.md, paddingHorizontal: pagePadding, paddingTop: theme.spacing.md }}>
         <View style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' }}>
           <View style={{ gap: theme.spacing.xs, flex: 1 }}>
             <Text variant="display">{t('reading.title')}</Text>
@@ -148,7 +148,7 @@ export default function ReadingTrackerScreen() {
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={[
             searchResults.length === 0 && styles.fill,
-            { paddingHorizontal: theme.spacing.lg, paddingTop: theme.spacing.lg, paddingBottom: theme.spacing['2xl'], gap: theme.spacing.md },
+            { paddingHorizontal: pagePadding, paddingTop: theme.spacing.lg, paddingBottom: theme.spacing['2xl'], gap: theme.spacing.md },
           ]}
           ListEmptyComponent={
             <EmptyState
@@ -165,13 +165,26 @@ export default function ReadingTrackerScreen() {
         />
       ) : (
         <FlatList
+          // Wide screens show the other books being read as two columns under
+          // the hero card; a changed numColumns needs a fresh list, hence the key.
+          key={isWide ? 'columns-2' : 'columns-1'}
           data={restInProgress}
+          numColumns={isWide ? 2 : 1}
+          columnWrapperStyle={isWide ? { gap: theme.spacing.lg } : undefined}
           keyExtractor={(entry) => entry.id}
-          renderItem={({ item }) => <ReadingRow entry={item} onUpdate={() => setActiveEntry(item)} />}
+          renderItem={({ item }) =>
+            isWide ? (
+              <View style={{ flex: 1, maxWidth: '50%' }}>
+                <ReadingRow entry={item} onUpdate={() => setActiveEntry(item)} />
+              </View>
+            ) : (
+              <ReadingRow entry={item} onUpdate={() => setActiveEntry(item)} />
+            )
+          }
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={[
             inProgress.length === 0 && styles.fill,
-            { paddingHorizontal: theme.spacing.lg, paddingTop: theme.spacing.lg, paddingBottom: theme.spacing['2xl'], gap: theme.spacing.lg },
+            { paddingHorizontal: pagePadding, paddingTop: theme.spacing.lg, paddingBottom: theme.spacing['2xl'], gap: theme.spacing.lg },
           ]}
           ListHeaderComponent={
             heroEntry ? (

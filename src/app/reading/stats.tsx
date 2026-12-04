@@ -31,7 +31,7 @@ import {
   type BookCard,
   type PeriodType,
 } from '@/lib/readingStats';
-import { shadow, useTheme } from '@/theme';
+import { shadow, useLayout, useTheme } from '@/theme';
 import type { LibraryEntry } from '@/types/database';
 
 const PERIODS: PeriodType[] = ['day', 'week', 'month', 'year'];
@@ -55,6 +55,7 @@ function formatCount(value: number): string {
  */
 export default function ReadingStatsScreen() {
   const theme = useTheme();
+  const { isWide } = useLayout();
   const { t, locale } = useI18n();
   const router = useRouter();
 
@@ -183,54 +184,8 @@ export default function ReadingStatsScreen() {
 
   const panel = { borderRadius: theme.radius.xl } as const;
 
-  return (
-    <View style={{ flex: 1 }}>
-      <BackHeader size="page" label={t('reading.tabLabel')} />
-      <Screen size="page" scroll>
-        <View style={{ gap: theme.spacing.xl, paddingBottom: theme.spacing.lg }}>
-          <View style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: theme.spacing.md }}>
-            <View style={{ flex: 1, gap: theme.spacing.xs }}>
-              <Text variant="display">{t('reading.statsTitle')}</Text>
-              <Text variant="body" color="textMuted">
-                {t('reading.statsSubtitle')}
-              </Text>
-            </View>
-            <IconButton icon="share-social-outline" label={t('reading.statsShare')} onPress={shareYear} />
-          </View>
-
-          <View style={{ gap: theme.spacing.md }}>
-            <PeriodTabs period={period} onSelect={selectPeriod} />
-
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm }}>
-              <IconButton
-                icon="chevron-back"
-                label={t('reading.statsPrevPeriod')}
-                onPress={() => setRefDate((d) => shiftPeriod(period, d, -1))}
-              />
-
-              <Pressable
-                onPress={period === 'year' ? () => setYearPickerOpen(true) : period === 'month' ? () => setMonthPickerOpen(true) : undefined}
-                disabled={period !== 'year' && period !== 'month'}
-                accessibilityRole="button"
-                style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 40 }}
-              >
-                <Text variant="bodyStrong" numberOfLines={1}>
-                  {navLabel()}
-                </Text>
-                {period === 'year' || period === 'month' ? (
-                  <Ionicons name="chevron-down" size={14} color={theme.colors.textMuted} />
-                ) : null}
-              </Pressable>
-
-              <IconButton
-                icon="chevron-forward"
-                label={t('reading.statsNextPeriod')}
-                onPress={() => setRefDate((d) => shiftPeriod(period, d, 1))}
-                disabled={isAtLatestPeriod}
-              />
-            </View>
-          </View>
-
+  const primaryColumn = (
+    <>
           <HeroCard
             pages={periodStats.pagesRead}
             books={periodStats.booksFinished}
@@ -323,7 +278,11 @@ export default function ReadingStatsScreen() {
               <Ionicons name="chevron-forward" size={18} color={theme.colors.primaryOnSoft} />
             </Pressable>
           ) : null}
+    </>
+  );
 
+  const secondaryColumn = (
+    <>
           {showFinished && (periodStats.longestBook || periodStats.shortestBook) ? (
             <View style={{ gap: theme.spacing.sm }}>
               <SectionHeader title={t('reading.statsHighlights')} />
@@ -454,6 +413,71 @@ export default function ReadingStatsScreen() {
               </Card>
             </View>
           ) : null}
+    </>
+  );
+
+  return (
+    <View style={{ flex: 1 }}>
+      <BackHeader size={isWide ? 'detail' : 'page'} label={t('reading.tabLabel')} />
+      <Screen size={isWide ? 'detail' : 'page'} scroll>
+        <View style={{ gap: theme.spacing.xl, paddingBottom: theme.spacing.lg }}>
+          <View style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: theme.spacing.md }}>
+            <View style={{ flex: 1, gap: theme.spacing.xs }}>
+              <Text variant="display">{t('reading.statsTitle')}</Text>
+              <Text variant="body" color="textMuted">
+                {t('reading.statsSubtitle')}
+              </Text>
+            </View>
+            <IconButton icon="share-social-outline" label={t('reading.statsShare')} onPress={shareYear} />
+          </View>
+
+          <View style={{ gap: theme.spacing.md, maxWidth: isWide ? 440 : undefined }}>
+            <PeriodTabs period={period} onSelect={selectPeriod} />
+
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm }}>
+              <IconButton
+                icon="chevron-back"
+                label={t('reading.statsPrevPeriod')}
+                onPress={() => setRefDate((d) => shiftPeriod(period, d, -1))}
+              />
+
+              <Pressable
+                onPress={period === 'year' ? () => setYearPickerOpen(true) : period === 'month' ? () => setMonthPickerOpen(true) : undefined}
+                disabled={period !== 'year' && period !== 'month'}
+                accessibilityRole="button"
+                style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 40 }}
+              >
+                <Text variant="bodyStrong" numberOfLines={1}>
+                  {navLabel()}
+                </Text>
+                {period === 'year' || period === 'month' ? (
+                  <Ionicons name="chevron-down" size={14} color={theme.colors.textMuted} />
+                ) : null}
+              </Pressable>
+
+              <IconButton
+                icon="chevron-forward"
+                label={t('reading.statsNextPeriod')}
+                onPress={() => setRefDate((d) => shiftPeriod(period, d, 1))}
+                disabled={isAtLatestPeriod}
+              />
+            </View>
+          </View>
+
+          {/* Phones: one column. Wide windows: the headline numbers, chart and
+              tiles on the left; everything about the books and the library on
+              the right. */}
+          {isWide ? (
+            <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: theme.spacing.xl }}>
+              <View style={{ flex: 1.15, minWidth: 0, gap: theme.spacing.xl }}>{primaryColumn}</View>
+              <View style={{ flex: 1, minWidth: 0, gap: theme.spacing.xl }}>{secondaryColumn}</View>
+            </View>
+          ) : (
+            <>
+              {primaryColumn}
+              {secondaryColumn}
+            </>
+          )}
         </View>
       </Screen>
 

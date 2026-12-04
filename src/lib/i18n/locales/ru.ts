@@ -43,6 +43,9 @@ export const ru: LocaleCatalogue = {
   'auth.welcomeTitle': 'Ваша библиотека в кармане',
   'auth.welcomeSubtitle':
     'Составьте каталог своих книг, помните, где стоит каждая, и отдавайте те, что больше не нужны.',
+  'auth.panel.scan': 'Добавляйте книги, сканируя обложку',
+  'auth.panel.progress': 'Отслеживайте каждую прочитанную страницу',
+  'auth.panel.swap': 'Меняйте или продавайте прочитанные книги',
   'auth.signIn': 'Войти',
   'auth.signUp': 'Создать аккаунт',
   'auth.email': 'Эл. почта',

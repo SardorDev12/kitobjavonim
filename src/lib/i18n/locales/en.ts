@@ -44,6 +44,9 @@ export const en = {
   'auth.welcomeTitle': 'Your library, in your pocket',
   'auth.welcomeSubtitle':
     'Catalogue the books you own, remember where each one sits, and pass on the ones you no longer need.',
+  'auth.panel.scan': 'Scan a cover to add a book',
+  'auth.panel.progress': 'Track every page you read',
+  'auth.panel.swap': 'Swap or sell books you\'ve finished',
   'auth.signIn': 'Sign in',
   'auth.signUp': 'Create account',
   'auth.email': 'Email',
