@@ -9,14 +9,21 @@ import { Platform } from 'react-native';
  * launch paid for it whether or not an update existed.
  *
  * Now the app opens at once and this runs alongside it. If a newer version
- * turns up it is downloaded, and `useUpdateReady()` flips to true so the app
- * can offer "Restart" — or, if that is ignored, the downloaded version simply
- * starts on the next launch (expo-updates' own behaviour), so one relaunch is
- * still always enough.
+ * turns up it is downloaded and, when that finishes within a few seconds of the
+ * app opening (so nobody has started anything yet), the app restarts into it by
+ * itself. If the download is slower than that, restarting would interrupt
+ * whatever the person is doing, so `useUpdateReady()` flips to true instead and
+ * the app offers "Restart" — or, if that is ignored, the downloaded version
+ * simply starts on the next launch (expo-updates' own behaviour). One relaunch
+ * is always enough.
  *
  * Only runs in a real release build; Expo Go, a dev client and the web have no
  * update channel.
  */
+// Past this long after the app opened, a surprise restart would interrupt something.
+const AUTO_RESTART_WITHIN_MS = 30_000;
+const LAUNCHED_AT = Date.now();
+
 let started = false;
 let ready = false;
 const listeners = new Set<() => void>();
@@ -35,6 +42,16 @@ export function startBackgroundUpdateCheck() {
       const result = await Updates.checkForUpdateAsync();
       if (!result.isAvailable) return;
       await Updates.fetchUpdateAsync();
+
+      if (Date.now() - LAUNCHED_AT < AUTO_RESTART_WITHIN_MS) {
+        try {
+          await Updates.reloadAsync();
+          return;
+        } catch {
+          // Couldn't restart — fall through to asking.
+        }
+      }
+
       ready = true;
       emit();
     } catch {

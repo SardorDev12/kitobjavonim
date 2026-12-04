@@ -455,6 +455,7 @@ export const uz: LocaleCatalogue = {
   'update.check': 'Yangilanishlarni tekshirish',
   'update.checking': 'Tekshirilmoqda…',
   'update.downloading': 'Yuklanmoqda…',
+  'update.restarting': 'Qayta ishga tushirilmoqda…',
   'update.upToDate': 'Eng soʻnggi versiya',
   'update.checkFailed': 'Tekshirib boʻlmadi. Qayta urining.',
   'update.readyTitle': 'Yangilanish tayyor',

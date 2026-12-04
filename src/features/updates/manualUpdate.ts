@@ -2,13 +2,14 @@ import * as Updates from 'expo-updates';
 import { useCallback, useEffect, useState } from 'react';
 import { Platform } from 'react-native';
 
-export type UpdateStatus = 'idle' | 'checking' | 'downloading' | 'upToDate' | 'ready' | 'error';
+export type UpdateStatus = 'idle' | 'checking' | 'downloading' | 'upToDate' | 'restarting' | 'error';
 
 /**
  * A button-driven "check for updates": asks the update server whether a newer
- * JavaScript bundle exists, downloads it if so, and says when it is ready —
- * the caller then offers to restart into it (restart()). The app already does
- * this by itself at launch; this is for someone who wants it now.
+ * JavaScript bundle exists, downloads it if so and restarts the app into it at
+ * once — the person pressed the button to get the update, so there is no second
+ * question. The app already does this by itself at launch; this is for someone
+ * who wants it now.
  *
  * Only exists in a real release build. Expo Go, a dev client and the web have
  * no update channel, so `supported` is false there and the row stays hidden.
@@ -37,15 +38,12 @@ export function useManualUpdateCheck() {
 
       setStatus('downloading');
       await Updates.fetchUpdateAsync();
-      setStatus('ready');
+      setStatus('restarting');
+      await Updates.reloadAsync();
     } catch {
       setStatus('error');
     }
   }, [supported, status]);
 
-  const restart = useCallback(() => {
-    void Updates.reloadAsync().catch(() => setStatus('error'));
-  }, []);
-
-  return { supported, status, check, restart };
+  return { supported, status, check };
 }

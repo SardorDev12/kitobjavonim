@@ -29,16 +29,6 @@ export default function ProfileScreen() {
   const [appearanceOpen, setAppearanceOpen] = useState(false);
   const updateCheck = useManualUpdateCheck();
 
-  // The new version is downloaded; ask before restarting into it.
-  useEffect(() => {
-    if (updateCheck.status !== 'ready') return;
-    Alert.alert(t('update.readyTitle'), t('update.readyBody'), [
-      { text: t('update.notNow'), style: 'cancel' },
-      { text: t('update.restart'), onPress: updateCheck.restart },
-    ]);
-    // Only meant to fire when the status becomes 'ready'.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [updateCheck.status]);
 
   const location = locations.describe(profile?.district_id ?? null, profile?.region_id ?? null);
 
@@ -137,16 +127,18 @@ export default function ProfileScreen() {
                     ? t('update.checking')
                     : updateCheck.status === 'downloading'
                       ? t('update.downloading')
-                      : updateCheck.status === 'upToDate'
+                      : updateCheck.status === 'restarting'
+                        ? t('update.restarting')
+                        : updateCheck.status === 'upToDate'
                         ? t('update.upToDate')
                         : updateCheck.status === 'error'
                           ? t('update.checkFailed')
                           : undefined
                 }
-                disabled={updateCheck.status === 'checking' || updateCheck.status === 'downloading'}
-                onPress={updateCheck.status === 'ready' ? updateCheck.restart : () => void updateCheck.check()}
+                disabled={['checking', 'downloading', 'restarting'].includes(updateCheck.status)}
+                onPress={() => void updateCheck.check()}
                 trailing={
-                  updateCheck.status === 'checking' || updateCheck.status === 'downloading' ? (
+                  ['checking', 'downloading', 'restarting'].includes(updateCheck.status) ? (
                     <ActivityIndicator size="small" color={theme.colors.primary} />
                   ) : undefined
                 }

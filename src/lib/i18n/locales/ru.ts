@@ -468,6 +468,7 @@ export const ru: LocaleCatalogue = {
   'update.check': 'Проверить обновления',
   'update.checking': 'Проверка…',
   'update.downloading': 'Загрузка…',
+  'update.restarting': 'Перезапуск…',
   'update.upToDate': 'Установлена последняя версия',
   'update.checkFailed': 'Не удалось проверить. Повторите.',
   'update.readyTitle': 'Обновление готово',

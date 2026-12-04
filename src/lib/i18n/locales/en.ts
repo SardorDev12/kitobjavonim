@@ -450,6 +450,7 @@ export const en = {
   'update.check': 'Check for updates',
   'update.checking': 'Checking…',
   'update.downloading': 'Downloading…',
+  'update.restarting': 'Restarting…',
   'update.upToDate': 'You’re up to date',
   'update.checkFailed': 'Couldn’t check. Try again.',
   'update.readyTitle': 'Update ready',
