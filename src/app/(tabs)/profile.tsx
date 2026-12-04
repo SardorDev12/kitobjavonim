@@ -1,12 +1,13 @@
 import { useRouter } from 'expo-router';
 import * as Updates from 'expo-updates';
 import { useEffect, useState } from 'react';
-import { Alert, Linking, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Alert, Linking, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Avatar, Button, Card, Divider, ListRow, Screen, Sheet, Text } from '@/components/ui';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { getTelegramOidcConfig } from '@/features/auth/telegramOidc';
+import { useManualUpdateCheck } from '@/features/updates/manualUpdate';
 import { formatMonthYear } from '@/lib/format';
 import { LOCALE_LABELS, LOCALES, useI18n, type Locale } from '@/lib/i18n';
 import { SUPPORT_EMAIL } from '@/lib/legalContent';
@@ -27,6 +28,18 @@ export default function ProfileScreen() {
   const [languageOpen, setLanguageOpen] = useState(false);
   const [appearanceOpen, setAppearanceOpen] = useState(false);
   const [colorThemeOpen, setColorThemeOpen] = useState(false);
+  const updateCheck = useManualUpdateCheck();
+
+  // The new version is downloaded; ask before restarting into it.
+  useEffect(() => {
+    if (updateCheck.status !== 'ready') return;
+    Alert.alert(t('update.readyTitle'), t('update.readyBody'), [
+      { text: t('update.notNow'), style: 'cancel' },
+      { text: t('update.restart'), onPress: updateCheck.restart },
+    ]);
+    // Only meant to fire when the status becomes 'ready'.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [updateCheck.status]);
 
   const location = locations.describe(profile?.district_id ?? null, profile?.region_id ?? null);
 
@@ -122,6 +135,33 @@ export default function ProfileScreen() {
             onPress={() => setColorThemeOpen(true)}
           />
           <Divider inset={theme.spacing.lg} />
+          {updateCheck.supported ? (
+            <>
+              <ListRow
+                icon="cloud-download-outline"
+                label={t('update.check')}
+                value={
+                  updateCheck.status === 'checking'
+                    ? t('update.checking')
+                    : updateCheck.status === 'downloading'
+                      ? t('update.downloading')
+                      : updateCheck.status === 'upToDate'
+                        ? t('update.upToDate')
+                        : updateCheck.status === 'error'
+                          ? t('update.checkFailed')
+                          : undefined
+                }
+                disabled={updateCheck.status === 'checking' || updateCheck.status === 'downloading'}
+                onPress={updateCheck.status === 'ready' ? updateCheck.restart : () => void updateCheck.check()}
+                trailing={
+                  updateCheck.status === 'checking' || updateCheck.status === 'downloading' ? (
+                    <ActivityIndicator size="small" color={theme.colors.primary} />
+                  ) : undefined
+                }
+              />
+              <Divider inset={theme.spacing.lg} />
+            </>
+          ) : null}
           <ListRow
             icon="document-text-outline"
             label={t('legal.termsOfService')}
