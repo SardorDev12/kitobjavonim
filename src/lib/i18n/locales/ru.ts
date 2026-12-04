@@ -29,6 +29,7 @@ export const ru: LocaleCatalogue = {
   'common.hidePassword': 'Скрыть пароль',
   'sidebar.collapse': 'Свернуть боковую панель',
   'sidebar.expand': 'Развернуть боковую панель',
+  'sidebar.tagline': 'Ваша библиотека — в кармане',
   'common.filters': 'Фильтры',
   'common.sort': 'Сортировка',
   'common.none': 'Нет',

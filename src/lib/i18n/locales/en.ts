@@ -30,6 +30,7 @@ export const en = {
   'common.hidePassword': 'Hide password',
   'sidebar.collapse': 'Collapse sidebar',
   'sidebar.expand': 'Expand sidebar',
+  'sidebar.tagline': 'Your library, in your pocket',
   'common.filters': 'Filters',
   'common.sort': 'Sort',
   'common.none': 'None',

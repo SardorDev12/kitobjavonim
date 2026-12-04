@@ -1,14 +1,14 @@
-import { Ionicons } from '@expo/vector-icons';
 import { useSegments } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect, useRef, useState } from 'react';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import PagerView from 'react-native-pager-view';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { runOnJS } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { FinishCelebration } from '@/components/FinishCelebration';
+import { MobileTabBar, TAB_ICONS } from '@/components/MobileTabBar';
 import { resumedRecently } from '@/features/tabs/resumeWindow';
 import { goToTab, registerTabsPager, restoreTabIndex, setActiveTabIndex, TAB_ROUTES, useActiveTabIndex, type TabRoute } from '@/features/tabs/activeTab';
 import { useI18n } from '@/lib/i18n';
@@ -28,14 +28,6 @@ import ProfileScreen from './profile';
 const LAST_TAB_STORAGE_KEY = 'settings.lastTab';
 const EDGE_ZONE_WIDTH = 16;
 const EDGE_SWIPE_THRESHOLD = 48;
-
-const ICONS: Record<TabRoute, keyof typeof Ionicons.glyphMap> = {
-  index: 'book-outline',
-  library: 'library-outline',
-  discover: 'swap-horizontal',
-  add: 'add-circle',
-  profile: 'person-outline',
-};
 
 /**
  * Swipeable tabs, replacing Expo Router's <Tabs> — its bottom-tabs navigator
@@ -156,11 +148,11 @@ export default function TabsLayout() {
           <View key="library" style={{ flex: 1, backgroundColor: theme.colors.background }}>
             <LibraryScreen />
           </View>
-          <View key="discover" style={{ flex: 1, backgroundColor: theme.colors.background }}>
-            <DiscoverScreen />
-          </View>
           <View key="add" style={{ flex: 1, backgroundColor: theme.colors.background }}>
             <AddScreen />
+          </View>
+          <View key="discover" style={{ flex: 1, backgroundColor: theme.colors.background }}>
+            <DiscoverScreen />
           </View>
           <View key="profile" style={{ flex: 1, backgroundColor: theme.colors.background }}>
             <ProfileScreen />
@@ -175,41 +167,22 @@ export default function TabsLayout() {
         </GestureDetector>
       </View>
 
-      <View
-        style={[
-          styles.bar,
-          {
-            backgroundColor: theme.colors.surface,
-            borderTopColor: theme.colors.border,
-            paddingBottom: insets.bottom,
-          },
-        ]}
-      >
-        {TAB_ROUTES.map((route, index) => {
-          const active = index === activeIndex;
-          const color = active ? theme.colors.primary : theme.colors.textSubtle;
-          return (
-            <Pressable
-              key={route}
-              onPress={() => goToTab(route)}
-              accessibilityRole="button"
-              accessibilityLabel={labelFor(route)}
-              style={styles.tabButton}
-            >
-              <Ionicons name={ICONS[route]} size={route === 'add' ? 26 : 22} color={color} />
-              <Text style={[styles.label, { color }]}>{labelFor(route)}</Text>
-            </Pressable>
-          );
-        })}
-      </View>
+      <MobileTabBar
+        bottomInset={insets.bottom}
+        items={TAB_ROUTES.map((route, index) => ({
+          key: route,
+          label: labelFor(route),
+          icon: TAB_ICONS[route],
+          active: index === activeIndex,
+          onPress: () => goToTab(route),
+          primary: route === 'add',
+        }))}
+      />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  bar: { flexDirection: 'row', borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 6 },
-  tabButton: { flex: 1, alignItems: 'center', gap: 2, paddingVertical: 4 },
-  label: { fontSize: 11, fontWeight: '600' },
   edgeZoneLeft: { position: 'absolute', left: 0, top: 0, bottom: 0, width: EDGE_ZONE_WIDTH },
   edgeZoneRight: { position: 'absolute', right: 0, top: 0, bottom: 0, width: EDGE_ZONE_WIDTH },
 });

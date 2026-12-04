@@ -10,8 +10,10 @@ import type PagerView from 'react-native-pager-view';
  * that file now (renamed from reading.tsx) so it's what opens on cold
  * launch — Library's file is library.tsx. This array's own order only
  * controls the tab bar/pager's left-to-right order, which is unrelated.
+ * 'add' sits in the middle because the bar draws it as the raised round
+ * button (see components/MobileTabBar.tsx).
  */
-export const TAB_ROUTES = ['index', 'library', 'discover', 'add', 'profile'] as const;
+export const TAB_ROUTES = ['index', 'library', 'add', 'discover', 'profile'] as const;
 export type TabRoute = (typeof TAB_ROUTES)[number];
 
 /**

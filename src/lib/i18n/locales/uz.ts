@@ -33,6 +33,7 @@ export const uz: LocaleCatalogue = {
   'common.hidePassword': 'Parolni yashirish',
   'sidebar.collapse': 'Yon panelni yopish',
   'sidebar.expand': 'Yon panelni ochish',
+  'sidebar.tagline': 'Kutubxonangiz — choʻntagingizda',
   'common.filters': 'Filtrlar',
   'common.sort': 'Saralash',
   'common.none': 'Yoʻq',
