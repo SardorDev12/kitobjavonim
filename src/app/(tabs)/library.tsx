@@ -14,8 +14,8 @@ import { BookTableHeader, BookTableRow } from '@/components/BookTableRow';
 import { PullToRefreshIndicator } from '@/components/PullToRefreshIndicator';
 import { Chip, Divider, EmptyState, ListRow, LoadingState, Sheet, Text, TextField } from '@/components/ui';
 import { useAuth } from '@/features/auth/AuthProvider';
-import { setPendingAddQuery } from '@/features/add/pendingAddQuery';
-import { goToTab, TAB_ROUTES, useActiveTabIndex } from '@/features/tabs/activeTab';
+import { openAddBook } from '@/features/add/addFlow';
+import { TAB_ROUTES, useActiveTabIndex } from '@/features/tabs/activeTab';
 import { resumedRecently } from '@/features/tabs/resumeWindow';
 import { useI18n } from '@/lib/i18n';
 import { useKeyboardHeight } from '@/lib/useKeyboardHeight';
@@ -638,8 +638,7 @@ export default function LibraryScreen() {
               body={t('library.noResultsAddBody')}
               actionLabel={t('library.noResultsAddCta')}
               onAction={() => {
-                setPendingAddQuery(search.trim());
-                goToTab('add');
+                openAddBook(search.trim());
               }}
             />
           ) : isFiltered ? (
@@ -658,7 +657,7 @@ export default function LibraryScreen() {
               title={t('library.empty.title')}
               body={t('library.empty.body')}
               actionLabel={t('library.empty.cta')}
-              onAction={() => goToTab('add')}
+              onAction={() => openAddBook()}
             />
           )
         }

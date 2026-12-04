@@ -19,6 +19,7 @@ import {
   Toggle,
 } from '@/components/ui';
 import { useAuth } from '@/features/auth/AuthProvider';
+import { useAddFlow } from '@/features/add/addFlow';
 import { setPendingBook, usePendingBook } from '@/features/add/pendingBook';
 import { goToTab } from '@/features/tabs/activeTab';
 import type { BookCandidate } from '@/lib/books/metadata';
@@ -47,6 +48,8 @@ export default function ConfigureScreen() {
   const theme = useTheme();
   const { t } = useI18n();
   const router = useRouter();
+  // Set when this screen is shown inside the add-a-book dialog (wide web).
+  const flow = useAddFlow();
 
   const candidate = usePendingBook();
   const { data: library } = useLibrary();
@@ -71,10 +74,14 @@ export default function ConfigureScreen() {
   // rather than showing an empty form.
   useEffect(() => {
     if (!candidate) {
+      if (flow) {
+        flow.go('search');
+        return;
+      }
       router.replace('/(tabs)');
       goToTab('add');
     }
-  }, [candidate, router]);
+  }, [candidate, router, flow]);
 
   const duplicate = useMemo(() => {
     if (!candidate?.isbn13 || !library) return null;
@@ -82,6 +89,7 @@ export default function ConfigureScreen() {
   }, [candidate, library]);
 
   if (!candidate) {
+    if (flow) return null;
     return (
       <View style={styles.fill}>
         <BackHeader size="form" label={t('tabs.add')} />
@@ -137,6 +145,13 @@ export default function ConfigureScreen() {
       // page they just landed on, they land on the shelf the book they
       // just added is actually on — not wherever they started the add flow
       // from (search, scan, or manual entry all reach this same save()).
+      if (flow) {
+        // In the dialog: close it and open the new book on top of the page underneath.
+        flow.close();
+        router.push(`/book/${userBookId}`);
+        return;
+      }
+
       goToTab('library');
 
       // Native: goToTab() only flips the already-mounted PagerView's page —
@@ -165,7 +180,8 @@ export default function ConfigureScreen() {
     setError(null);
     try {
       await addToWishlist.mutateAsync({ title: candidate.title, authors: candidate.authors });
-      router.back();
+      if (flow) flow.close();
+      else router.back();
     } catch (cause) {
       setError(describeError(cause, t));
     }
@@ -175,7 +191,7 @@ export default function ConfigureScreen() {
 
   return (
     <View style={styles.fill}>
-      <BackHeader size="form" label={t('tabs.add')} />
+      {flow ? null : <BackHeader size="form" label={t('tabs.add')} />}
       <Screen size="form"
         scroll
         footer={

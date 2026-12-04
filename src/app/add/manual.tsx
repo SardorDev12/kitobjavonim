@@ -6,6 +6,7 @@ import { Alert, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { BookCover } from '@/components/BookCover';
 import { AuthorsField, BackHeader, Button, Screen, Text, TextField } from '@/components/ui';
 import { useAuth } from '@/features/auth/AuthProvider';
+import { useAddFlow } from '@/features/add/addFlow';
 import { setPendingBook } from '@/features/add/pendingBook';
 import { emptyCandidate, type BookCandidate } from '@/lib/books/metadata';
 import { describeError } from '@/lib/errors';
@@ -31,11 +32,13 @@ export default function ManualEntryScreen() {
   const { isWide } = useLayout();
   const { t } = useI18n();
   const router = useRouter();
+  // Set when this screen is shown inside the add-a-book dialog (wide web).
+  const flow = useAddFlow();
   const params = useLocalSearchParams<{ title?: string }>();
   const { user } = useAuth();
   const { data: wishlist } = useWishlist();
 
-  const [title, setTitle] = useState(params.title ?? '');
+  const [title, setTitle] = useState(flow?.params.title ?? params.title ?? '');
   const [authors, setAuthors] = useState('');
   const [pages, setPages] = useState('');
   const [titleError, setTitleError] = useState<string | null>(null);
@@ -120,7 +123,8 @@ export default function ManualEntryScreen() {
     // form shouldn't linger in the stack underneath configure.tsx, or a
     // successful save's own router.replace(`/book/${id}`) only swaps out
     // configure.tsx and leaves this form as what "back" lands on next.
-    router.replace('/add/configure');
+    if (flow) flow.go('configure');
+    else router.replace('/add/configure');
   }
 
   function next() {
@@ -161,13 +165,14 @@ export default function ManualEntryScreen() {
 
   return (
     <View style={styles.fill}>
-      <BackHeader size="form" label={t('tabs.add')} />
+      {flow ? null : <BackHeader size="form" label={t('tabs.add')} />}
       <Screen size="form"
         scroll
         footer={<Button title={t('common.next')} fullWidth onPress={next} disabled={!title.trim()} />}
       >
         <View style={[styles.container, { gap: theme.spacing.lg, paddingTop: theme.spacing.md }]}>
-        <Text variant="display">{t('manual.title')}</Text>
+        {/* In the dialog, its own header already says this. */}
+        {flow ? null : <Text variant="display">{t('manual.title')}</Text>}
 
         {/* The drop target is this outer View, not the Pressable inside it —
             react-native-web's Pressable wires its own pointer/hover handling

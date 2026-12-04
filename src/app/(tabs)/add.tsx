@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BookCover } from '@/components/BookCover';
 import { Button, EmptyState, LoadingState, Text, TextField } from '@/components/ui';
+import { useAddFlow } from '@/features/add/addFlow';
 import { usePendingAddQuery } from '@/features/add/pendingAddQuery';
 import { setPendingBook } from '@/features/add/pendingBook';
 import { searchBooks, type BookCandidate } from '@/lib/books/metadata';
@@ -22,6 +23,9 @@ export default function AddScreen() {
   const { maxContentWidth } = useLayout();
   const { t } = useI18n();
   const router = useRouter();
+  // Set when this screen is shown inside the add-a-book dialog (wide web).
+  const flow = useAddFlow();
+  const embedded = flow !== null;
   const insets = useSafeAreaInsets();
   // This screen doesn't use the shared Screen component (it owns a
   // FlatList, not a ScrollView), so it needs its own keyboard-height
@@ -60,7 +64,8 @@ export default function AddScreen() {
 
   function proceed(candidate: BookCandidate) {
     setPendingBook(candidate);
-    router.push('/add/configure');
+    if (flow) flow.go('configure');
+    else router.push('/add/configure');
   }
 
   // Even when the user skips or dismisses this, add/configure.tsx clears the
@@ -86,14 +91,16 @@ export default function AddScreen() {
 
   function enterManually() {
     setPendingBook(null);
-    router.push({ pathname: '/add/manual', params: query ? { title: query } : undefined });
+    if (flow) flow.go('manual', { title: query || undefined });
+    else router.push({ pathname: '/add/manual', params: query ? { title: query } : undefined });
   }
 
   return (
-    <View style={[styles.fill, styles.center, { backgroundColor: theme.colors.background, paddingTop: insets.top }]}>
-    <View style={[styles.fill, { width: '100%', maxWidth: maxContentWidth }]}>
-      <View style={[styles.header, { paddingHorizontal: theme.spacing.lg, paddingTop: theme.spacing.md }]}>
-        <Text variant="display">{t('add.title')}</Text>
+    <View style={[styles.fill, !embedded && styles.center, { backgroundColor: theme.colors.background, paddingTop: embedded ? 0 : insets.top }]}>
+    <View style={[styles.fill, !embedded && { width: '100%', maxWidth: maxContentWidth }]}>
+      <View style={[styles.header, { paddingHorizontal: embedded ? 20 : theme.spacing.lg, paddingTop: theme.spacing.md }]}>
+        {/* In the dialog, its own header already says "Add a book". */}
+        {embedded ? null : <Text variant="display">{t('add.title')}</Text>}
         <Text variant="body" color="textMuted">
           {t('add.subtitle')}
         </Text>

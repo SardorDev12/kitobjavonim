@@ -5,8 +5,10 @@ import { Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import appIconAsset from '@/assets/images/icon.png';
+import { AddBookDialog } from '@/components/AddBookDialog';
 import { MobileTabBar, TAB_ICONS } from '@/components/MobileTabBar';
 import { Text } from '@/components/ui';
+import { openAddBook } from '@/features/add/addFlow';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { useI18n } from '@/lib/i18n';
 import { useLibrary } from '@/lib/queries/library';
@@ -58,6 +60,7 @@ export default function TabsLayout() {
   const { isWide } = useLayout();
 
   return (
+    <>
     <Tabs
       // tabBar is a direct prop of the navigator itself (BottomTabNavigationConfig),
       // not a screenOptions entry (BottomTabNavigationOptions) — passing it inside
@@ -84,6 +87,9 @@ export default function TabsLayout() {
       <Tabs.Screen name="discover" options={{ title: t('tabs.discover') }} />
       <Tabs.Screen name="profile" options={{ title: t('tabs.profile') }} />
     </Tabs>
+    {/* The add-a-book dialog opened by the sidebar's button — see features/add/addFlow.ts. */}
+    {isWide ? <AddBookDialog /> : null}
+    </>
   );
 }
 
@@ -177,7 +183,7 @@ function Sidebar({ state, descriptors, navigation, insets }: TabBarProps) {
       </View>
 
       <Pressable
-        onPress={() => go('add')}
+        onPress={() => openAddBook()}
         accessibilityRole="button"
         accessibilityLabel={t('add.title')}
         style={(pressState) => {

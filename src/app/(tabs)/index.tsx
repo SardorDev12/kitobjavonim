@@ -7,8 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BookCover } from '@/components/BookCover';
 import { Button, Card, EmptyState, LoadingState, Sheet, Text, TextField } from '@/components/ui';
 import { celebrateFinish } from '@/features/reading/celebration';
-import { setPendingAddQuery } from '@/features/add/pendingAddQuery';
-import { goToTab } from '@/features/tabs/activeTab';
+import { openAddBook } from '@/features/add/addFlow';
 import { formatAuthors, formatDate } from '@/lib/format';
 import { useI18n } from '@/lib/i18n';
 import { selectLibrary, useLibrary, useUpdateReadingProgress, useUpdateUserBook } from '@/lib/queries/library';
@@ -157,8 +156,7 @@ export default function ReadingTrackerScreen() {
               body={t('library.noResultsAddBody')}
               actionLabel={t('library.noResultsAddCta')}
               onAction={() => {
-                setPendingAddQuery(search.trim());
-                goToTab('add');
+                openAddBook(search.trim());
               }}
             />
           }
