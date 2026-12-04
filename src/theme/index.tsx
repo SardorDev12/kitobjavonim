@@ -4,15 +4,14 @@ import { useColorScheme, useWindowDimensions } from 'react-native';
 
 import {
   breakpoints,
-  colorThemes,
   contentWidths,
   maxContentWidth,
+  palette,
   radius,
   shadow,
   spacing,
   typography,
   type Breakpoint,
-  type ColorTheme,
   type Colors,
 } from './tokens';
 
@@ -23,7 +22,9 @@ export type ThemeMode = 'light' | 'dark' | 'system';
 export const THEME_MODES: readonly ThemeMode[] = ['light', 'dark', 'system'] as const;
 
 const MODE_STORAGE_KEY = 'settings.themeMode';
-const COLOR_THEME_STORAGE_KEY = 'settings.colorTheme';
+// The old color-theme picker saved its choice here; it is cleared once so the
+// leftover value doesn't sit on the device forever.
+const LEGACY_COLOR_THEME_STORAGE_KEY = 'settings.colorTheme';
 
 type Theme = {
   colors: Colors;
@@ -31,9 +32,6 @@ type Theme = {
   /** The user's stored preference — distinct from `scheme`, which is the resolved value 'system' maps to. */
   mode: ThemeMode;
   setMode: (mode: ThemeMode) => void;
-  /** Which of the four palettes (default/emerald/burgundy/indigo) is active — independent of light/dark. */
-  colorTheme: ColorTheme;
-  setColorTheme: (theme: ColorTheme) => void;
   /**
    * False until the stored preference (or its absence) has been read from
    * AsyncStorage — root _layout.tsx keeps the native splash screen up
@@ -42,20 +40,6 @@ type Theme = {
    * flashes light-then-dark right after the splash screen disappears.
    */
   modeLoaded: boolean;
-  /**
-   * Same reasoning as modeLoaded, for colorTheme — a device with a stored
-   * non-default color theme shouldn't flash 'default' first either. Note
-   * that the native splash screen itself is a fixed color, the same for
-   * every colorTheme and every mode (app.config.js's SPLASH_BACKGROUND,
-   * baked in at build time) — someone on 'emerald' still opens on that
-   * same splash before the app itself loads and repaints in their chosen
-   * theme, same as anyone always has on first cold start before modeLoaded/
-   * colorThemeLoaded resolve. There's no way to make the native splash
-   * itself track an in-app preference; this flag only prevents an
-   * *additional* default-then-chosen flash on top of that once the JS side
-   * takes over.
-   */
-  colorThemeLoaded: boolean;
   spacing: typeof spacing;
   radius: typeof radius;
   typography: typeof typography;
@@ -72,9 +56,6 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   // 'system' is available, but it is a choice, not the starting point.
   const [mode, setModeState] = useState<ThemeMode>('light');
   const [modeLoaded, setModeLoaded] = useState(false);
-
-  const [colorTheme, setColorThemeState] = useState<ColorTheme>('default');
-  const [colorThemeLoaded, setColorThemeLoaded] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -93,21 +74,9 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
+  // One-off cleanup of the retired color-theme setting.
   useEffect(() => {
-    let cancelled = false;
-    AsyncStorage.getItem(COLOR_THEME_STORAGE_KEY)
-      .then((stored) => {
-        if (!cancelled && stored && stored in colorThemes) {
-          setColorThemeState(stored as ColorTheme);
-        }
-      })
-      .catch(() => {})
-      .finally(() => {
-        if (!cancelled) setColorThemeLoaded(true);
-      });
-    return () => {
-      cancelled = true;
-    };
+    AsyncStorage.removeItem(LEGACY_COLOR_THEME_STORAGE_KEY).catch(() => {});
   }, []);
 
   const setMode = useCallback((next: ThemeMode) => {
@@ -115,29 +84,21 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     AsyncStorage.setItem(MODE_STORAGE_KEY, next).catch(() => {});
   }, []);
 
-  const setColorTheme = useCallback((next: ColorTheme) => {
-    setColorThemeState(next);
-    AsyncStorage.setItem(COLOR_THEME_STORAGE_KEY, next).catch(() => {});
-  }, []);
-
   const scheme = mode === 'system' ? systemScheme : mode;
 
   const value = useMemo<Theme>(
     () => ({
-      colors: colorThemes[colorTheme][scheme],
+      colors: palette[scheme],
       scheme,
       mode,
       setMode,
-      colorTheme,
-      setColorTheme,
       modeLoaded,
-      colorThemeLoaded,
       spacing,
       radius,
       typography,
       shadow,
     }),
-    [scheme, mode, setMode, colorTheme, setColorTheme, modeLoaded, colorThemeLoaded]
+    [scheme, mode, setMode, modeLoaded]
   );
 
   return <ThemeContext value={value}>{children}</ThemeContext>;

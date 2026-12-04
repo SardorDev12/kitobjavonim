@@ -275,12 +275,9 @@ function RootNavigator() {
   // the splash closes that gap by construction instead of by timing.
   //
   // See preventAutoHideAsync() above for why the splash stays up at all
-  // until `theme.modeLoaded`/`theme.colorThemeLoaded`: once both stored
-  // preferences have actually been read and this native surface carries
-  // its color, everything the splash could reveal is already in its final
-  // state. (background happens to be identical across every colorTheme
-  // today, so colorThemeLoaded is a no-op here in practice — included
-  // anyway so this doesn't quietly break if that ever stops being true.)
+  // until `theme.modeLoaded`: once the stored light/dark preference has
+  // actually been read and this native surface carries its color, everything
+  // the splash could reveal is already in its final state.
   // (It no longer waits for the over-the-air update check — that runs in the
   // background after launch; see features/updates/backgroundUpdate.ts.)
   //
@@ -293,11 +290,11 @@ function RootNavigator() {
   useEffect(() => {
     (async () => {
       await SystemUI.setBackgroundColorAsync(theme.colors.background).catch(() => {});
-      if (!(theme.modeLoaded && theme.colorThemeLoaded)) return;
+      if (!theme.modeLoaded) return;
       await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
       await SplashScreen.hideAsync().catch(() => {});
     })();
-  }, [theme.colors.background, theme.modeLoaded, theme.colorThemeLoaded]);
+  }, [theme.colors.background, theme.modeLoaded]);
 
   // Mandatory edge-to-edge (Expo SDK 54+) draws Android's system navigation
   // bar transparently over the app's own background, so its button/gesture-
