@@ -121,7 +121,7 @@ export default function SignUpScreen() {
 
           <AgreementText />
 
-          <Button title={t('auth.signUp')} fullWidth loading={loading} onPress={submit} />
+          <Button title={t('auth.signUp')} block loading={loading} onPress={submit} />
 
           <View style={[styles.footer, { gap: theme.spacing.xs }]}>
             <Text variant="body" color="textMuted">

@@ -161,8 +161,8 @@ export default function ManualEntryScreen() {
 
   return (
     <View style={styles.fill}>
-      <BackHeader />
-      <Screen
+      <BackHeader size="form" label={t('tabs.add')} />
+      <Screen size="form"
         scroll
         footer={<Button title={t('common.next')} fullWidth onPress={next} disabled={!title.trim()} />}
       >
@@ -274,7 +274,7 @@ export default function ManualEntryScreen() {
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  container: { maxWidth: 560, width: '100%', alignSelf: 'center' },
+  container: { width: '100%', alignSelf: 'center' },
   coverRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   coverAction: { flexDirection: 'row', alignItems: 'center', gap: 6 },
 });

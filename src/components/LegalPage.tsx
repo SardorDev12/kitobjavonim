@@ -28,9 +28,9 @@ export function LegalPage({ doc }: { doc: LegalDoc }) {
 
   return (
     <View style={{ flex: 1 }}>
-      <BackHeader onBack={goBack} />
+      <BackHeader size="page" onBack={goBack} />
 
-      <Screen scroll>
+      <Screen size="page" scroll>
         <View style={{ gap: theme.spacing.xl, paddingBottom: theme.spacing.xl }}>
           <View style={{ gap: 4 }}>
             <Text variant="display">{doc.title}</Text>

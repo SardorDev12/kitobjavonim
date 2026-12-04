@@ -9,7 +9,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 
-import { useTheme } from '@/theme';
+import { useLayout, useTheme } from '@/theme';
 
 import { Text } from './Text';
 
@@ -23,12 +23,21 @@ export type ButtonProps = Omit<PressableProps, 'style' | 'children'> & {
   icon?: keyof typeof Ionicons.glyphMap;
   iconPosition?: 'leading' | 'trailing';
   loading?: boolean;
-  /** Stretches to fill the parent — the default on phones, off on wide layouts. */
+  /**
+   * Stretches to fill the parent on phones. On wide layouts (tablet and up)
+   * it is as wide as its label instead (minimum 120) and sits at the right,
+   * where a form's main action belongs. Use `block` to stretch at every width.
+   */
   fullWidth?: boolean;
+  /** Stretches to fill the parent at every width — for narrow auth-style columns. */
+  block?: boolean;
   style?: StyleProp<ViewStyle>;
 };
 
 const heights: Record<Size, number> = { sm: 36, md: 46, lg: 54 };
+// A mouse is more precise than a finger, so wide layouts use slightly shorter buttons.
+const wideHeights: Record<Size, number> = { sm: 32, md: 40, lg: 46 };
+const WIDE_MIN_WIDTH = 120;
 
 export function Button({
   title,
@@ -38,23 +47,28 @@ export function Button({
   iconPosition = 'leading',
   loading = false,
   fullWidth = false,
+  block = false,
   disabled,
   style,
   ...rest
 }: ButtonProps) {
   const theme = useTheme();
+  const { isWide } = useLayout();
   const isDisabled = disabled || loading;
+  const stretch = block || (fullWidth && !isWide);
 
   const colors = {
     primary: {
       background: theme.colors.primary,
       pressed: theme.colors.primaryHover,
+      hover: theme.colors.primaryHover,
       text: theme.colors.textInverted,
       border: 'transparent',
     },
     secondary: {
       background: theme.colors.surface,
       pressed: theme.colors.surfaceSunken,
+      hover: theme.colors.surfaceSunken,
       text: theme.colors.text,
       border: theme.colors.borderStrong,
     },
@@ -67,6 +81,7 @@ export function Button({
     ghost: {
       background: 'transparent',
       pressed: theme.colors.surfaceSunken,
+      hover: theme.colors.surfaceSunken,
       text: theme.colors.primary,
       border: 'transparent',
     },
@@ -76,7 +91,7 @@ export function Button({
       text: theme.colors.danger,
       border: 'transparent',
     },
-  }[variant];
+  }[variant] as { background: string; pressed: string; hover?: string; text: string; border: string };
 
   const iconNode = icon ? (
     <Ionicons name={icon} size={size === 'sm' ? 16 : 18} color={colors.text} />
@@ -87,20 +102,28 @@ export function Button({
       accessibilityRole="button"
       accessibilityState={{ disabled: isDisabled, busy: loading }}
       disabled={isDisabled}
-      style={({ pressed }) => [
+      style={(state) => {
+        // react-native-web passes `hovered` alongside `pressed`.
+        const hovered = (state as { hovered?: boolean }).hovered === true;
+        const { pressed } = state;
+        return [
         styles.base,
         {
-          height: heights[size],
+          height: (isWide ? wideHeights : heights)[size],
           paddingHorizontal: size === 'sm' ? theme.spacing.md : theme.spacing.lg,
           borderRadius: theme.radius.md,
-          backgroundColor: pressed ? colors.pressed : colors.background,
+          // tint/danger have no hover color of their own (their pressed color
+          // would hide the label), so those just dim slightly on hover.
+          backgroundColor: pressed ? colors.pressed : hovered && !isDisabled && colors.hover ? colors.hover : colors.background,
           borderColor: colors.border,
           borderWidth: colors.border === 'transparent' ? 0 : 1,
-          opacity: isDisabled ? 0.5 : 1,
-          alignSelf: fullWidth ? 'stretch' : 'flex-start',
+          opacity: isDisabled ? 0.5 : hovered && !colors.hover ? 0.85 : 1,
+          alignSelf: stretch ? 'stretch' : fullWidth ? 'flex-end' : 'flex-start',
+          minWidth: isWide && !stretch ? WIDE_MIN_WIDTH : undefined,
         },
         style,
-      ]}
+      ];
+      }}
       {...rest}
     >
       {loading ? (

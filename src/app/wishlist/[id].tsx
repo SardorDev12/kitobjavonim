@@ -54,8 +54,8 @@ export default function WishlistEditScreen() {
   if (isPending) {
     return (
       <View style={{ flex: 1 }}>
-        <BackHeader />
-        <Screen>
+        <BackHeader size="form" label={t('wishlist.title')} />
+        <Screen size="form">
           <LoadingState />
         </Screen>
       </View>
@@ -65,8 +65,8 @@ export default function WishlistEditScreen() {
   if (!entry) {
     return (
       <View style={{ flex: 1 }}>
-        <BackHeader />
-        <Screen>
+        <BackHeader size="form" label={t('wishlist.title')} />
+        <Screen size="form">
           <EmptyState title={t('error.notFound')} />
         </Screen>
       </View>
@@ -116,8 +116,8 @@ export default function WishlistEditScreen() {
 
   return (
     <View style={{ flex: 1 }}>
-      <BackHeader />
-      <Screen
+      <BackHeader size="form" label={t('wishlist.title')} />
+      <Screen size="form"
         scroll
         footer={<Button title={t('common.save')} fullWidth loading={updateItem.isPending} onPress={save} />}
       >

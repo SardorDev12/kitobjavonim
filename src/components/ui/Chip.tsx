@@ -4,6 +4,7 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useTheme } from '@/theme';
 
 import { Text } from './Text';
+import type { PressableState } from '@/lib/hover';
 
 export type ChipProps = {
   label: string;
@@ -55,7 +56,7 @@ export function Chip({ label, selected = false, onPress, icon, readOnly = false,
       onPress={onPress}
       accessibilityRole="button"
       accessibilityState={{ selected }}
-      style={({ pressed }) => (pressed ? styles.pressed : undefined)}
+      style={({ pressed, hovered }: PressableState) => (pressed ? styles.pressed : hovered ? styles.hover : undefined)}
     >
       {content}
     </Pressable>
@@ -80,5 +81,6 @@ export function ChipRow({ children }: { children: React.ReactNode }) {
 const styles = StyleSheet.create({
   chip: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   pressed: { opacity: 0.7 },
+  hover: { opacity: 0.85 },
   row: { flexGrow: 0 },
 });

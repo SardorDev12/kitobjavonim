@@ -393,8 +393,8 @@ export default function LibraryImportScreen() {
   if (parsing) {
     return (
       <View style={{ flex: 1 }}>
-        <BackHeader />
-        <Screen>
+        <BackHeader size="page" label={t('tabs.profile')} />
+        <Screen size="page">
           <LoadingState label={t('common.loading')} />
         </Screen>
       </View>
@@ -404,8 +404,8 @@ export default function LibraryImportScreen() {
   if (progress) {
     return (
       <View style={{ flex: 1 }}>
-        <BackHeader />
-        <Screen>
+        <BackHeader size="page" label={t('tabs.profile')} />
+        <Screen size="page">
           <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: theme.spacing.md }}>
             <LoadingState label={t('import.importing', { done: progress.done, total: progress.total })} />
             <Button
@@ -423,8 +423,8 @@ export default function LibraryImportScreen() {
   if (outcome) {
     return (
       <View style={{ flex: 1 }}>
-        <BackHeader />
-        <Screen scroll>
+        <BackHeader size="page" label={t('tabs.profile')} />
+        <Screen size="page" scroll>
         <View style={{ gap: theme.spacing.lg, paddingTop: theme.spacing.xl }}>
           <Text variant="display">{t('import.title')}</Text>
           <Text variant="body" color="textMuted">
@@ -492,8 +492,8 @@ export default function LibraryImportScreen() {
 
     return (
       <View style={{ flex: 1 }}>
-        <BackHeader />
-        <Screen scroll>
+        <BackHeader size="page" label={t('tabs.profile')} />
+        <Screen size="page" scroll>
         <View style={{ gap: theme.spacing.lg, paddingTop: theme.spacing.xl }}>
           <Text variant="display">{t('import.previewTitle')}</Text>
           <Text variant="body" color="textMuted">
@@ -548,8 +548,8 @@ export default function LibraryImportScreen() {
 
   return (
     <View style={{ flex: 1 }}>
-      <BackHeader />
-      <Screen scroll>
+      <BackHeader size="page" label={t('tabs.profile')} />
+      <Screen size="page" scroll>
         <View style={{ gap: theme.spacing.lg, paddingTop: theme.spacing.xl }}>
           <Text variant="display" align="center">
             {t('import.title')}

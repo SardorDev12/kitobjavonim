@@ -69,7 +69,7 @@ export default function SignInScreen() {
               title={t('auth.continueWithGoogle')}
               icon="logo-google"
               variant="secondary"
-              fullWidth
+              block
               loading={pending === 'google'}
               disabled={pending !== null}
               onPress={() => run('google', () => signInWithOAuth('google'))}
@@ -80,7 +80,7 @@ export default function SignInScreen() {
                 title={t('auth.continueWithApple')}
                 icon="logo-apple"
                 variant="secondary"
-                fullWidth
+                block
                 loading={pending === 'apple'}
                 disabled={pending !== null}
                 onPress={() => run('apple', signInWithApple)}
@@ -91,7 +91,7 @@ export default function SignInScreen() {
               title={t('auth.continueWithTelegram')}
               icon="paper-plane"
               variant="secondary"
-              fullWidth
+              block
               loading={pending === 'telegram'}
               disabled={pending !== null}
               onPress={() => run('telegram', signInWithTelegram)}
@@ -141,7 +141,7 @@ export default function SignInScreen() {
 
             <Button
               title={t('auth.signIn')}
-              fullWidth
+              block
               loading={pending === 'email'}
               disabled={pending !== null || !email.trim() || !password}
               onPress={signInWithEmail}

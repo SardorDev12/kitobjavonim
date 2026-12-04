@@ -91,8 +91,8 @@ export default function EditProfileScreen() {
 
   return (
     <View style={styles.fill}>
-      <BackHeader />
-      <Screen
+      <BackHeader size="form" label={t('tabs.profile')} />
+      <Screen size="form"
         scroll
         footer={
           <Button
@@ -247,6 +247,6 @@ export default function EditProfileScreen() {
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  container: { maxWidth: 560, width: '100%', alignSelf: 'center' },
+  container: { width: '100%', alignSelf: 'center' },
   avatarRow: { flexDirection: 'row', alignItems: 'center' },
 });

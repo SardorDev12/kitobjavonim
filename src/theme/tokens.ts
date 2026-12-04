@@ -288,8 +288,17 @@ export const breakpoints = {
 
 export type Breakpoint = keyof typeof breakpoints;
 
-/** Reading measure — content stops widening past this on desktop. */
-export const maxContentWidth = 1120;
+/**
+ * How wide a page's content may grow on desktop, by what the page is for —
+ * a form reads best narrow, a reading page medium, a two-column detail page a
+ * little wider, and a browsing page (library grid/table) widest. Phones are
+ * unaffected: they are always narrower than the smallest of these.
+ */
+export const contentWidths = { form: 600, page: 800, detail: 960, browse: 1200 } as const;
+export type ContentSize = keyof typeof contentWidths;
+
+/** Widest any page's content gets (the "browse" tier). */
+export const maxContentWidth = contentWidths.browse;
 
 export const shadow = {
   card: {

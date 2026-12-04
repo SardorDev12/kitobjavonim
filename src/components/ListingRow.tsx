@@ -9,6 +9,7 @@ import type { Listing } from '@/types/database';
 
 import { BookCover } from './BookCover';
 import { Chip, Text } from './ui';
+import type { PressableState } from '@/lib/hover';
 
 /**
  * A row in the Discover list view — same data as ListingCard, denser layout.
@@ -36,13 +37,13 @@ export const ListingRow = memo(function ListingRow({
     <Pressable
       onPress={handlePress}
       accessibilityRole="button"
-      style={({ pressed }) => [
+      style={({ pressed, hovered }: PressableState) => [
         styles.row,
         {
           paddingVertical: theme.spacing.md,
           paddingHorizontal: theme.spacing.lg,
           gap: theme.spacing.md,
-          backgroundColor: pressed ? theme.colors.surfaceSunken : 'transparent',
+          backgroundColor: pressed || hovered ? theme.colors.surfaceSunken : 'transparent',
         },
       ]}
     >

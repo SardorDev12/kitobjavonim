@@ -10,6 +10,7 @@ import type { LibraryEntry } from '@/types/database';
 
 import { BookCover } from './BookCover';
 import { Chip, Text } from './ui';
+import type { PressableState } from '@/lib/hover';
 
 const STATUS_TONE = {
   want_to_read: 'neutral',
@@ -60,7 +61,7 @@ export const BookCard = memo(function BookCard({
       onLongPress={handleLongPress}
       accessibilityRole="button"
       accessibilityState={selectable ? { selected } : undefined}
-      style={({ pressed }) => [
+      style={({ pressed, hovered }: PressableState) => [
         styles.row,
         {
           paddingVertical: theme.spacing.md,
@@ -68,7 +69,7 @@ export const BookCard = memo(function BookCard({
           gap: theme.spacing.md,
           backgroundColor: selected
             ? theme.colors.primarySoft
-            : pressed
+            : pressed || hovered
               ? theme.colors.surfaceSunken
               : 'transparent',
         },

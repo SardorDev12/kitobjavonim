@@ -5,6 +5,7 @@ import { useColorScheme, useWindowDimensions } from 'react-native';
 import {
   breakpoints,
   colorThemes,
+  contentWidths,
   maxContentWidth,
   radius,
   shadow,
@@ -171,6 +172,9 @@ export function useLayout() {
       /** Anything past a phone — grids can gain columns here. */
       isCompact: width < breakpoints.md,
       maxContentWidth,
+      contentWidths,
+      /** Side padding of a page: 16 on phones, 32 on desktop, 40 on large monitors. */
+      pagePadding: width >= breakpoints.xl ? 40 : width >= breakpoints.lg ? 32 : spacing.lg,
     };
   }, [width, height]);
 }

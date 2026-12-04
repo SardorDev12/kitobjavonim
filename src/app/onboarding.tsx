@@ -189,7 +189,7 @@ export default function OnboardingScreen() {
 
           <Button
             title={t('onboarding.finish')}
-            fullWidth
+            block
             loading={(updateProfile.isPending || createDistrict.isPending) && !skipping}
             disabled={skipping}
             onPress={finish}
@@ -198,7 +198,7 @@ export default function OnboardingScreen() {
           <Button
             title={t('onboarding.skip')}
             variant="ghost"
-            fullWidth
+            block
             loading={skipping}
             disabled={(updateProfile.isPending || createDistrict.isPending) && !skipping}
             onPress={skip}

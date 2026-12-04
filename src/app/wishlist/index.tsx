@@ -24,8 +24,8 @@ export default function WishlistScreen() {
   if (isPending) {
     return (
       <View style={styles.fill}>
-        <BackHeader />
-        <Screen>
+        <BackHeader size="page" label={t('tabs.profile')} />
+        <Screen size="page">
           <LoadingState />
         </Screen>
       </View>
@@ -34,8 +34,8 @@ export default function WishlistScreen() {
 
   return (
     <View style={styles.fill}>
-      <BackHeader />
-      <Screen
+      <BackHeader size="page" label={t('tabs.profile')} />
+      <Screen size="page"
         scroll
         footer={<Button title={t('wishlist.add')} icon="add" fullWidth onPress={() => router.push('/wishlist/add')} />}
       >

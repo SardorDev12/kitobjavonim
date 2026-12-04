@@ -139,8 +139,8 @@ export default function ReadingStatsScreen() {
   if (isPending) {
     return (
       <View style={{ flex: 1 }}>
-        <BackHeader />
-        <Screen>
+        <BackHeader size="page" label={t('reading.tabLabel')} />
+        <Screen size="page">
           <LoadingState />
         </Screen>
       </View>
@@ -185,8 +185,8 @@ export default function ReadingStatsScreen() {
 
   return (
     <View style={{ flex: 1 }}>
-      <BackHeader />
-      <Screen scroll>
+      <BackHeader size="page" label={t('reading.tabLabel')} />
+      <Screen size="page" scroll>
         <View style={{ gap: theme.spacing.xl, paddingBottom: theme.spacing.lg }}>
           <View style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: theme.spacing.md }}>
             <View style={{ flex: 1, gap: theme.spacing.xs }}>

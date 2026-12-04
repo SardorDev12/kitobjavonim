@@ -6,6 +6,7 @@ import { useTheme } from '@/theme';
 
 import { Text } from './Text';
 import { TextField } from './TextField';
+import type { PressableState } from '@/lib/hover';
 
 export type AuthorsFieldProps = {
   label: string;
@@ -100,10 +101,10 @@ export function AuthorsField({ label, hint, value, onChangeText, onFocus }: Auth
               key={name}
               onPress={() => pick(name)}
               accessibilityRole="button"
-              style={({ pressed }) => [
+              style={({ pressed, hovered }: PressableState) => [
                 styles.row,
                 { paddingHorizontal: theme.spacing.md, paddingVertical: theme.spacing.sm },
-                pressed && { backgroundColor: theme.colors.surfaceSunken },
+                (pressed || hovered) && { backgroundColor: theme.colors.surfaceSunken },
                 index > 0 && { borderTopWidth: 1, borderTopColor: theme.colors.border },
               ]}
             >

@@ -50,7 +50,7 @@ export default function ProfileScreen() {
   }
 
   return (
-    <Screen scroll>
+    <Screen scroll size="page">
       <View style={{ gap: theme.spacing.xl, paddingTop: insets.top + theme.spacing.md }}>
         <View style={[styles.identity, { gap: theme.spacing.md }]}>
           <Avatar uri={profile?.avatar_url} name={profile?.display_name} size={72} />

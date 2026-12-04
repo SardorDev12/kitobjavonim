@@ -26,6 +26,14 @@ export default function Root({ children }: PropsWithChildren) {
         <meta name="apple-mobile-web-app-status-bar-style" content="default" />
 
         <ScrollViewStyleReset />
+        {/* Keyboard users (Tab key) get a clear ring on whatever has focus;
+            mouse clicks don't, because :focus-visible only matches keyboard focus. */}
+        <style
+          dangerouslySetInnerHTML={{
+            __html:
+              '[role="button"]:focus-visible,[tabindex]:focus-visible,a:focus-visible{outline:2px solid #2F8F6F;outline-offset:2px}',
+          }}
+        />
       </head>
       <body>{children}</body>
     </html>

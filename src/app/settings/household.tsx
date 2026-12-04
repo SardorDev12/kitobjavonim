@@ -123,8 +123,8 @@ export default function HouseholdScreen() {
   if (isPending) {
     return (
       <View style={styles.fill}>
-        <BackHeader />
-        <Screen>
+        <BackHeader size="form" label={t('tabs.profile')} />
+        <Screen size="form">
           <LoadingState />
         </Screen>
       </View>
@@ -134,8 +134,8 @@ export default function HouseholdScreen() {
   if (!info) {
     return (
       <View style={styles.fill}>
-        <BackHeader />
-        <Screen scroll>
+        <BackHeader size="form" label={t('tabs.profile')} />
+        <Screen size="form" scroll>
           <View style={[styles.container, { gap: theme.spacing.xl, paddingTop: theme.spacing.md }]}>
           <View style={{ gap: theme.spacing.sm }}>
             <Text variant="display">{t('household.title')}</Text>
@@ -202,8 +202,8 @@ export default function HouseholdScreen() {
 
   return (
     <View style={styles.fill}>
-      <BackHeader />
-      <Screen scroll>
+      <BackHeader size="form" label={t('tabs.profile')} />
+      <Screen size="form" scroll>
         <View style={[styles.container, { gap: theme.spacing.xl, paddingTop: theme.spacing.md }]}>
           <Text variant="display">{info.household.name}</Text>
 
@@ -304,7 +304,7 @@ export default function HouseholdScreen() {
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  container: { maxWidth: 560, width: '100%', alignSelf: 'center' },
+  container: { width: '100%', alignSelf: 'center' },
   actionsRow: { flexDirection: 'row' },
   memberRow: { flexDirection: 'row', alignItems: 'center' },
   memberText: { flex: 1, gap: 2 },

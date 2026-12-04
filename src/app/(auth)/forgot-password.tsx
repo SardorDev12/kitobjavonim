@@ -74,13 +74,13 @@ export default function ForgotPasswordScreen() {
 
         <Button
           title={t('auth.sendResetLink')}
-          fullWidth
+          block
           loading={loading}
           disabled={!email.trim()}
           onPress={submit}
         />
 
-        <Button title={t('common.back')} variant="ghost" fullWidth onPress={() => router.back()} />
+        <Button title={t('common.back')} variant="ghost" block onPress={() => router.back()} />
       </View>
     </Screen>
   );

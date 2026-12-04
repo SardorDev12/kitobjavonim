@@ -70,8 +70,8 @@ export default function SecurityScreen() {
 
   return (
     <View style={styles.fill}>
-      <BackHeader />
-      <Screen scroll>
+      <BackHeader size="form" label={t('tabs.profile')} />
+      <Screen size="form" scroll>
         <View style={[styles.container, { gap: theme.spacing.lg, paddingTop: theme.spacing.xl }]}>
         <View style={{ gap: theme.spacing.sm }}>
           <Text variant="display">{t('security.title')}</Text>
@@ -153,5 +153,5 @@ export default function SecurityScreen() {
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  container: { maxWidth: 480, width: '100%', alignSelf: 'center' },
+  container: { width: '100%', alignSelf: 'center' },
 });

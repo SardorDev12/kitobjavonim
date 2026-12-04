@@ -8,6 +8,7 @@ import { useTheme } from '@/theme';
 import type { LibraryEntry } from '@/types/database';
 
 import { Text } from './ui';
+import type { PressableState } from '@/lib/hover';
 
 /** The one optional field the compact list shows next to author and title. */
 export type CompactField = 'pages' | 'location' | 'status' | 'rating' | 'availability';
@@ -102,14 +103,14 @@ export const BookCompactRow = memo(function BookCompactRow({
       onLongPress={handleLongPress}
       accessibilityRole="button"
       accessibilityState={selectable ? { selected } : undefined}
-      style={({ pressed }) => [
+      style={({ pressed, hovered }: PressableState) => [
         styles.row,
         {
           paddingHorizontal: theme.spacing.lg,
           borderBottomColor: theme.colors.border,
           backgroundColor: selected
             ? theme.colors.primarySoft
-            : pressed
+            : pressed || hovered
               ? theme.colors.surfaceSunken
               : 'transparent',
         },

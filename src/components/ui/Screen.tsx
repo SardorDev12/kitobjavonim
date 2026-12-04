@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ScrollRefContext } from '@/lib/scrollRefContext';
 import { useKeyboardHeight } from '@/lib/useKeyboardHeight';
 import { usePullToRefresh } from '@/lib/usePullToRefresh';
-import { useLayout, useTheme } from '@/theme';
+import { useLayout, useTheme, type ContentSize } from '@/theme';
 
 import { PullToRefreshIndicator } from '../PullToRefreshIndicator';
 
@@ -25,6 +25,12 @@ type ScreenProps = {
   scroll?: boolean;
   /** Adds horizontal padding. Off for full-bleed lists that pad their own rows. */
   padded?: boolean;
+  /**
+   * How wide the content may grow on desktop, by what the page is for:
+   * 'form' 600, 'page' 800, 'detail' 960, 'browse' 1200 (the default).
+   * Phones are narrower than all of them, so this only affects wide windows.
+   */
+  size?: ContentSize;
   style?: StyleProp<ViewStyle>;
   contentStyle?: StyleProp<ViewStyle>;
   footer?: ReactNode;
@@ -61,6 +67,7 @@ export function Screen({
   children,
   scroll = false,
   padded = true,
+  size = 'browse',
   style,
   contentStyle,
   footer,
@@ -69,7 +76,8 @@ export function Screen({
   scrollRef,
 }: ScreenProps) {
   const theme = useTheme();
-  const { maxContentWidth } = useLayout();
+  const { contentWidths, pagePadding } = useLayout();
+  const maxContentWidth = contentWidths[size];
   const insets = useSafeAreaInsets();
   const bottomInset =
     Platform.OS === 'android' ? Math.max(insets.bottom, MIN_ANDROID_BOTTOM_INSET) : insets.bottom;
@@ -102,7 +110,7 @@ export function Screen({
           contentContainerStyle={[
             styles.scrollContent,
             {
-              paddingHorizontal: padded ? theme.spacing.lg : 0,
+              paddingHorizontal: padded ? pagePadding : 0,
               paddingBottom: theme.spacing['2xl'] + bottomInset + keyboardHeight,
             },
           ]}
@@ -121,7 +129,7 @@ export function Screen({
         </ScrollView>
         </ScrollRefContext.Provider>
       ) : (
-        <View style={[styles.flex, { paddingHorizontal: padded ? theme.spacing.lg : 0 }]}>{inner}</View>
+        <View style={[styles.flex, { paddingHorizontal: padded ? pagePadding : 0 }]}>{inner}</View>
       )}
 
       {footer ? (
@@ -131,7 +139,7 @@ export function Screen({
             {
               backgroundColor: theme.colors.surface,
               borderTopColor: theme.colors.border,
-              paddingHorizontal: theme.spacing.lg,
+              paddingHorizontal: pagePadding,
               paddingTop: theme.spacing.md,
               paddingBottom: theme.spacing.md + bottomInset,
             },

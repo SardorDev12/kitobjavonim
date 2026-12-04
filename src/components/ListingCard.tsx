@@ -9,6 +9,7 @@ import type { Listing } from '@/types/database';
 
 import { BookCover } from './BookCover';
 import { Chip, Text } from './ui';
+import type { PressableState } from '@/lib/hover';
 
 /**
  * A tile in the Exchange grid.
@@ -43,7 +44,7 @@ export const ListingCard = memo(function ListingCard({
     <Pressable
       onPress={handlePress}
       accessibilityRole="button"
-      style={({ pressed }) => [{ width, gap: theme.spacing.sm, opacity: pressed ? 0.85 : 1 }]}
+      style={({ pressed, hovered }: PressableState) => [{ width, gap: theme.spacing.sm, opacity: pressed ? 0.85 : hovered ? 0.92 : 1 }]}
     >
       <BookCover uri={listing.cover_url} title={listing.title} width={width} radius={theme.radius.md} />
 

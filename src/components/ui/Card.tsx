@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'rea
 import { useTheme } from '@/theme';
 
 import { Text } from './Text';
+import type { PressableState } from '@/lib/hover';
 
 export function Card({
   children,
@@ -34,7 +35,14 @@ export function Card({
   if (!onPress) return <View style={cardStyle}>{children}</View>;
 
   return (
-    <Pressable onPress={onPress} style={({ pressed }) => [cardStyle, pressed && { opacity: 0.8 }]}>
+    <Pressable
+      onPress={onPress}
+      style={({ pressed, hovered }: PressableState) => [
+        cardStyle,
+        hovered && { backgroundColor: theme.colors.surfaceSunken },
+        pressed && { opacity: 0.8 },
+      ]}
+    >
       {children}
     </Pressable>
   );
@@ -93,10 +101,10 @@ export function ListRow({
       disabled={!onPress || disabled}
       accessibilityRole={onPress ? 'button' : undefined}
       accessibilityState={{ disabled }}
-      style={({ pressed }) => [
+      style={({ pressed, hovered }: PressableState) => [
         styles.row,
         { paddingVertical: theme.spacing.md, paddingHorizontal: theme.spacing.lg },
-        pressed && { backgroundColor: theme.colors.surfaceSunken },
+        (pressed || hovered) && { backgroundColor: theme.colors.surfaceSunken },
         disabled && { opacity: 0.5 },
       ]}
     >

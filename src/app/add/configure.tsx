@@ -84,8 +84,8 @@ export default function ConfigureScreen() {
   if (!candidate) {
     return (
       <View style={styles.fill}>
-        <BackHeader />
-        <Screen>
+        <BackHeader size="form" label={t('tabs.add')} />
+        <Screen size="form">
           <EmptyState title={t('error.notFound')} />
         </Screen>
       </View>
@@ -175,8 +175,8 @@ export default function ConfigureScreen() {
 
   return (
     <View style={styles.fill}>
-      <BackHeader />
-      <Screen
+      <BackHeader size="form" label={t('tabs.add')} />
+      <Screen size="form"
         scroll
         footer={
           <View style={{ gap: theme.spacing.sm }}>

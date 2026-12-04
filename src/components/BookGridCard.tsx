@@ -10,6 +10,7 @@ import type { LibraryEntry } from '@/types/database';
 
 import { BookCover } from './BookCover';
 import { Chip, Text } from './ui';
+import type { PressableState } from '@/lib/hover';
 
 const STATUS_TONE = {
   want_to_read: 'neutral',
@@ -51,7 +52,7 @@ export const BookGridCard = memo(function BookGridCard({
       onLongPress={handleLongPress}
       accessibilityRole="button"
       accessibilityState={selectable ? { selected } : undefined}
-      style={({ pressed }) => [{ width, gap: theme.spacing.sm, opacity: pressed ? 0.85 : 1 }]}
+      style={({ pressed, hovered }: PressableState) => [{ width, gap: theme.spacing.sm, opacity: pressed ? 0.85 : hovered ? 0.92 : 1 }]}
     >
       <View>
         <BookCover uri={entry.cover_url} title={entry.title} authors={entry.authors} width={width} radius={theme.radius.md} />

@@ -52,8 +52,8 @@ export default function WishlistAddScreen() {
 
   return (
     <View style={{ flex: 1 }}>
-      <BackHeader />
-      <Screen
+      <BackHeader size="form" label={t('wishlist.title')} />
+      <Screen size="form"
         scroll
         footer={
           <Button

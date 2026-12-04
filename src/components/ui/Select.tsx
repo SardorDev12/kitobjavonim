@@ -7,6 +7,7 @@ import { useTheme } from '@/theme';
 import { Divider } from './Card';
 import { Sheet } from './Sheet';
 import { Text } from './Text';
+import type { PressableState } from '@/lib/hover';
 
 export type SelectOption<T extends string> = {
   value: T;
@@ -77,14 +78,14 @@ export function Select<T extends string>({
         disabled={disabled}
         accessibilityRole="button"
         accessibilityState={{ disabled, expanded: open }}
-        style={({ pressed }) => [
+        style={({ pressed, hovered }: PressableState) => [
           styles.trigger,
           {
             backgroundColor: theme.colors.surface,
             borderColor: error ? theme.colors.danger : theme.colors.border,
             borderRadius: theme.radius.md,
             paddingHorizontal: theme.spacing.md,
-            opacity: disabled ? 0.5 : pressed ? 0.85 : 1,
+            opacity: disabled ? 0.5 : pressed ? 0.85 : hovered ? 0.92 : 1,
           },
         ]}
       >
@@ -118,10 +119,10 @@ export function Select<T extends string>({
                 onAddNew();
               }}
               accessibilityRole="button"
-              style={({ pressed }) => [
+              style={({ pressed, hovered }: PressableState) => [
                 styles.option,
                 { paddingVertical: theme.spacing.md },
-                pressed && { backgroundColor: theme.colors.surfaceSunken },
+                (pressed || hovered) && { backgroundColor: theme.colors.surfaceSunken },
               ]}
             >
               <Ionicons name="add-circle-outline" size={20} color={theme.colors.primary} />
@@ -184,10 +185,10 @@ function Option({
       onPress={onPress}
       accessibilityRole="button"
       accessibilityState={{ selected }}
-      style={({ pressed }) => [
+      style={({ pressed, hovered }: PressableState) => [
         styles.option,
         { paddingVertical: theme.spacing.md },
-        pressed && { backgroundColor: theme.colors.surfaceSunken },
+        (pressed || hovered) && { backgroundColor: theme.colors.surfaceSunken },
       ]}
     >
       <View style={styles.optionText}>
