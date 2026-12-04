@@ -267,6 +267,7 @@ function SectionLabel({
 /** The most recently started in-progress book, enlarged with a thicker progress bar and full-width actions. */
 function HeroReadingCard({ entry, onUpdate }: { entry: LibraryEntry; onUpdate: () => void }) {
   const theme = useTheme();
+  const { isWide } = useLayout();
   const { t, locale } = useI18n();
   const router = useRouter();
   const updateProgress = useUpdateReadingProgress();
@@ -328,13 +329,16 @@ function HeroReadingCard({ entry, onUpdate }: { entry: LibraryEntry; onUpdate: (
       {percent != null ? <ProgressBar percent={percent} theme={theme} size="lg" /> : null}
 
       <View style={{ flexDirection: 'row', gap: theme.spacing.sm, marginTop: theme.spacing.md }}>
-        <Button title={t('reading.updateProgress')} variant="tint" onPress={onUpdate} style={{ flex: 1 }} />
+        {/* Phones: the two buttons share the row. Wide windows: each is as wide as
+            its label (minimum 120), side by side at the left, instead of two
+            500 px slabs. */}
+        <Button title={t('reading.updateProgress')} variant="tint" onPress={onUpdate} style={isWide ? undefined : { flex: 1 }} />
         <Button
           title={t('reading.finishBook')}
           variant="secondary"
           loading={updateProgress.isPending}
           onPress={finish}
-          style={{ flex: 1 }}
+          style={isWide ? undefined : { flex: 1 }}
         />
       </View>
     </Card>
@@ -343,6 +347,7 @@ function HeroReadingCard({ entry, onUpdate }: { entry: LibraryEntry; onUpdate: (
 
 function ReadingRow({ entry, onUpdate }: { entry: LibraryEntry; onUpdate: () => void }) {
   const theme = useTheme();
+  const { isWide } = useLayout();
   const { t, locale } = useI18n();
   const router = useRouter();
   const updateProgress = useUpdateReadingProgress();
@@ -399,14 +404,14 @@ function ReadingRow({ entry, onUpdate }: { entry: LibraryEntry; onUpdate: () => 
       </Pressable>
 
       <View style={{ flexDirection: 'row', gap: theme.spacing.sm, marginTop: theme.spacing.md }}>
-        <Button title={t('reading.updateProgress')} variant="secondary" size="sm" onPress={onUpdate} style={{ flex: 1 }} />
+        <Button title={t('reading.updateProgress')} variant="secondary" size="sm" onPress={onUpdate} style={isWide ? undefined : { flex: 1 }} />
         <Button
           title={t('reading.finishBook')}
           variant="secondary"
           size="sm"
           loading={updateProgress.isPending}
           onPress={finish}
-          style={{ flex: 1 }}
+          style={isWide ? undefined : { flex: 1 }}
         />
       </View>
     </Card>
