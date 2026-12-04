@@ -22,7 +22,9 @@ export const TAB_ICONS = {
   profile: 'person-outline',
 } as const satisfies Record<string, keyof typeof Ionicons.glyphMap>;
 
-const ADD_BUTTON_SIZE = 46;
+// The bar's row height. The round "+" button is exactly this tall, so it
+// touches the bar's top line and the bottom of the row.
+const ROW_HEIGHT = 60;
 
 /**
  * The phone bottom bar: four labelled tabs with a round green "+" button in
@@ -39,7 +41,7 @@ export function MobileTabBar({ items, bottomInset = 0 }: { items: TabBarItem[]; 
         {
           backgroundColor: theme.colors.surface,
           borderTopColor: theme.colors.border,
-          paddingBottom: bottomInset + 6,
+          paddingBottom: bottomInset,
         },
       ]}
     >
@@ -57,7 +59,7 @@ export function MobileTabBar({ items, bottomInset = 0 }: { items: TabBarItem[]; 
                   { backgroundColor: pressed ? theme.colors.primaryHover : theme.colors.primary },
                 ]}
               >
-                <Ionicons name={item.icon} size={30} color={theme.colors.textInverted} />
+                <Ionicons name={item.icon} size={34} color={theme.colors.textInverted} />
               </Pressable>
             </View>
           );
@@ -85,14 +87,13 @@ export function MobileTabBar({ items, bottomInset = 0 }: { items: TabBarItem[]; 
 }
 
 const styles = StyleSheet.create({
-  // alignItems: 'center' puts the round button on the same line as the icons.
-  bar: { flexDirection: 'row', alignItems: 'center', borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 8 },
-  slot: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 3, paddingVertical: 2 },
+  bar: { flexDirection: 'row', alignItems: 'center', borderTopWidth: StyleSheet.hairlineWidth },
+  slot: { flex: 1, height: ROW_HEIGHT, alignItems: 'center', justifyContent: 'center', gap: 3 },
   label: { fontSize: 11 },
   addButton: {
-    width: ADD_BUTTON_SIZE,
-    height: ADD_BUTTON_SIZE,
-    borderRadius: ADD_BUTTON_SIZE / 2,
+    width: ROW_HEIGHT,
+    height: ROW_HEIGHT,
+    borderRadius: ROW_HEIGHT / 2,
     alignItems: 'center',
     justifyContent: 'center',
   },
