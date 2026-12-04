@@ -19,7 +19,7 @@ import {
   Toggle,
 } from '@/components/ui';
 import { useAuth } from '@/features/auth/AuthProvider';
-import { useAddFlow } from '@/features/add/addFlow';
+import { openAddBook, useAddFlow } from '@/features/add/addFlow';
 import { setPendingBook, usePendingBook } from '@/features/add/pendingBook';
 import { goToTab } from '@/features/tabs/activeTab';
 import type { BookCandidate } from '@/lib/books/metadata';
@@ -79,7 +79,7 @@ export default function ConfigureScreen() {
         return;
       }
       router.replace('/(tabs)');
-      goToTab('add');
+      openAddBook();
     }
   }, [candidate, router, flow]);
 

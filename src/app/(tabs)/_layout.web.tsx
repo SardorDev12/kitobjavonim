@@ -82,13 +82,13 @@ export default function TabsLayout() {
     >
       <Tabs.Screen name="index" options={{ title: t('reading.tabLabel') }} />
       <Tabs.Screen name="library" options={{ title: t('tabs.library') }} />
-      {/* The middle tab: the phone bar draws it as the raised round button. */}
-      <Tabs.Screen name="add" options={{ title: t('tabs.add') }} />
+      {/* Not a tab any more: adding a book is a dialog (features/add/addFlow.ts). */}
+      <Tabs.Screen name="add" options={{ title: t('tabs.add'), href: null }} />
       <Tabs.Screen name="discover" options={{ title: t('tabs.discover') }} />
       <Tabs.Screen name="profile" options={{ title: t('tabs.profile') }} />
     </Tabs>
     {/* The add-a-book dialog opened by the sidebar's button — see features/add/addFlow.ts. */}
-    {isWide ? <AddBookDialog /> : null}
+    <AddBookDialog />
     </>
   );
 }
@@ -107,21 +107,33 @@ function titleOf(descriptors: TabBarProps['descriptors'], route: { key: string; 
 function PhoneBar({ state, descriptors, navigation, insets }: TabBarProps) {
   const safe = useSafeAreaInsets();
 
+  // Every tab except Add, with the round "+" (which opens the add-a-book
+  // dialog instead of switching tab) in the middle.
+  const items = state.routes
+    .map((route, index) => ({ route, index }))
+    .filter(({ route }) => route.name !== 'add')
+    .map(({ route, index }) => ({
+      key: route.key,
+      label: titleOf(descriptors, route),
+      icon: TAB_ICONS[route.name as RouteName] ?? ('ellipse-outline' as const),
+      active: index === state.index,
+      primary: false,
+      onPress: () => {
+        const event = navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
+        if (index !== state.index && !event.defaultPrevented) navigation.navigate(route.name, route.params);
+      },
+    }));
+  items.splice(2, 0, {
+    key: 'add',
+    label: titleOf(descriptors, state.routes.find((route) => route.name === 'add') ?? { key: 'add', name: 'add' }),
+    icon: TAB_ICONS.add,
+    active: false,
+    primary: true,
+    onPress: () => openAddBook(),
+  });
+
   return (
-    <MobileTabBar
-      bottomInset={insets?.bottom ?? safe.bottom}
-      items={state.routes.map((route, index) => ({
-        key: route.key,
-        label: titleOf(descriptors, route),
-        icon: TAB_ICONS[route.name as RouteName] ?? 'ellipse-outline',
-        active: index === state.index,
-        primary: route.name === 'add',
-        onPress: () => {
-          const event = navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
-          if (index !== state.index && !event.defaultPrevented) navigation.navigate(route.name, route.params);
-        },
-      }))}
-    />
+    <MobileTabBar bottomInset={insets?.bottom ?? safe.bottom} items={items} />
   );
 }
 

@@ -4,16 +4,17 @@ import { Platform } from 'react-native';
 import type PagerView from 'react-native-pager-view';
 
 /**
- * The 5 tab pages, in pager order — index 0 is the leftmost/first page.
+ * The tab pages, in pager order — index 0 is the leftmost/first page.
  * 'index' means Reading, not Library: Expo Router always loads whichever
  * file is literally named index.tsx at a group's bare path, and Reading is
  * that file now (renamed from reading.tsx) so it's what opens on cold
  * launch — Library's file is library.tsx. This array's own order only
  * controls the tab bar/pager's left-to-right order, which is unrelated.
- * 'add' sits in the middle because the bar draws it as the raised round
- * button (see components/MobileTabBar.tsx).
+ * There is deliberately no 'add' page: adding a book happens in a dialog
+ * (features/add/addFlow.ts) opened by the bar's round "+" button, so it never
+ * shows up when swiping between tabs.
  */
-export const TAB_ROUTES = ['index', 'library', 'add', 'discover', 'profile'] as const;
+export const TAB_ROUTES = ['index', 'library', 'discover', 'profile'] as const;
 export type TabRoute = (typeof TAB_ROUTES)[number];
 
 /**

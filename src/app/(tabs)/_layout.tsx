@@ -7,14 +7,15 @@ import { StyleSheet, View } from 'react-native';
 import { runOnJS } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { AddBookDialog } from '@/components/AddBookDialog';
 import { FinishCelebration } from '@/components/FinishCelebration';
-import { MobileTabBar, TAB_ICONS } from '@/components/MobileTabBar';
+import { MobileTabBar, TAB_ICONS, type TabBarItem } from '@/components/MobileTabBar';
+import { openAddBook } from '@/features/add/addFlow';
 import { resumedRecently } from '@/features/tabs/resumeWindow';
 import { goToTab, registerTabsPager, restoreTabIndex, setActiveTabIndex, TAB_ROUTES, useActiveTabIndex, type TabRoute } from '@/features/tabs/activeTab';
 import { useI18n } from '@/lib/i18n';
 import { useTheme } from '@/theme';
 
-import AddScreen from './add';
 import DiscoverScreen from './discover';
 import ReadingTrackerScreen from './index';
 import LibraryScreen from './library';
@@ -124,12 +125,29 @@ export default function TabsLayout() {
         return t('tabs.library');
       case 'discover':
         return t('tabs.discover');
-      case 'add':
-        return t('tabs.add');
       case 'profile':
         return t('tabs.profile');
     }
   }
+
+  // The four pager tabs, with the round "+" (which opens the add-a-book sheet
+  // rather than switching page) in the middle.
+  const barItems: TabBarItem[] = TAB_ROUTES.map((route, index) => ({
+    key: route,
+    label: labelFor(route),
+    icon: TAB_ICONS[route],
+    active: index === activeIndex,
+    onPress: () => goToTab(route),
+    primary: false,
+  }));
+  barItems.splice(2, 0, {
+    key: 'add',
+    label: t('tabs.add'),
+    icon: TAB_ICONS.add,
+    active: false,
+    onPress: () => openAddBook(),
+    primary: true,
+  });
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.colors.background }}>
@@ -148,9 +166,6 @@ export default function TabsLayout() {
           <View key="library" style={{ flex: 1, backgroundColor: theme.colors.background }}>
             <LibraryScreen />
           </View>
-          <View key="add" style={{ flex: 1, backgroundColor: theme.colors.background }}>
-            <AddScreen />
-          </View>
           <View key="discover" style={{ flex: 1, backgroundColor: theme.colors.background }}>
             <DiscoverScreen />
           </View>
@@ -167,17 +182,10 @@ export default function TabsLayout() {
         </GestureDetector>
       </View>
 
-      <MobileTabBar
-        bottomInset={insets.bottom}
-        items={TAB_ROUTES.map((route, index) => ({
-          key: route,
-          label: labelFor(route),
-          icon: TAB_ICONS[route],
-          active: index === activeIndex,
-          onPress: () => goToTab(route),
-          primary: route === 'add',
-        }))}
-      />
+      <MobileTabBar bottomInset={insets.bottom} items={barItems} />
+
+      {/* Adding a book: a sheet over the current tab, opened by the round "+". */}
+      <AddBookDialog />
     </View>
   );
 }

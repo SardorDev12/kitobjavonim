@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useMemo, useState } from 'react';
 import { Modal, Pressable, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import ConfigureScreen from '@/app/add/configure';
 import ManualEntryScreen from '@/app/add/manual';
@@ -14,15 +15,17 @@ import { Text } from './ui';
 const DIALOG_WIDTH = 680;
 
 /**
- * The "add a book" dialog for wide web windows — see features/add/addFlow.ts.
- * Mounted once, in the web tabs layout; opened by openAddBook() (the sidebar's
- * "Add a book" button, and the "not found — add it" buttons on Library and
- * Reading). Esc and a click on the dimmed backdrop close it.
+ * The "add a book" dialog — see features/add/addFlow.ts. A centred dialog on
+ * wide windows and a bottom sheet on phones. Mounted once in each tabs layout;
+ * opened by openAddBook() (the round "+" on the phone bar, the sidebar's "Add a
+ * book" button, and the "not found — add it" buttons on Library and Reading).
+ * Esc / the Android back button / a tap on the dimmed backdrop close it.
  */
 export function AddBookDialog() {
   const theme = useTheme();
   const { t } = useI18n();
-  const { height } = useLayout();
+  const { height, isWide } = useLayout();
+  const insets = useSafeAreaInsets();
   const visible = useAddBookDialogOpen();
 
   const [step, setStep] = useState<AddStep>('search');
@@ -51,9 +54,9 @@ export function AddBookDialog() {
   const title = step === 'manual' ? t('manual.title') : t('add.title');
 
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={closeAddBook}>
+    <Modal visible={visible} transparent animationType={isWide ? 'fade' : 'slide'} onRequestClose={closeAddBook}>
       <Pressable
-        style={[styles.backdrop, { backgroundColor: theme.colors.overlay }]}
+        style={[styles.backdrop, isWide ? styles.backdropCentered : styles.backdropBottom, { backgroundColor: theme.colors.overlay }]}
         onPress={closeAddBook}
         accessibilityLabel={t('common.close')}
       >
@@ -62,13 +65,22 @@ export function AddBookDialog() {
           onPress={(event) => event.stopPropagation()}
           style={[
             styles.panel,
-            {
-              width: DIALOG_WIDTH,
-              height: Math.min(780, height * 0.9),
-              backgroundColor: theme.colors.surface,
-              borderRadius: theme.radius.xl,
-              ...theme.shadow.raised,
-            },
+            { backgroundColor: theme.colors.surface },
+            isWide
+              ? {
+                  width: DIALOG_WIDTH,
+                  height: Math.min(780, height * 0.9),
+                  borderRadius: theme.radius.xl,
+                  ...theme.shadow.raised,
+                }
+              : {
+                  // A sheet that rises from the bottom, leaving a strip of the page
+                  // visible above it.
+                  width: '100%',
+                  height: Math.max(0, height - insets.top - 24),
+                  borderTopLeftRadius: theme.radius.xl,
+                  borderTopRightRadius: theme.radius.xl,
+                },
           ]}
         >
           <View style={[styles.header, { borderBottomColor: theme.colors.border }]}>
@@ -109,7 +121,9 @@ export function AddBookDialog() {
 }
 
 const styles = StyleSheet.create({
-  backdrop: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
+  backdrop: { flex: 1, alignItems: 'center' },
+  backdropCentered: { justifyContent: 'center', padding: 24 },
+  backdropBottom: { justifyContent: 'flex-end' },
   panel: { maxWidth: '100%', overflow: 'hidden' },
   header: {
     flexDirection: 'row',
