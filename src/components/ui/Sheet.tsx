@@ -1,7 +1,6 @@
 import Ionicons from '@/components/Ionicons';
 import { useRef, type ReactNode, type RefObject } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ScrollRefContext } from '@/lib/scrollRefContext';
 import { useKeyboardHeight } from '@/lib/useKeyboardHeight';
@@ -28,60 +27,38 @@ export type SheetProps = {
 };
 
 /**
- * Modal panel used for pickers and short forms.
- *
- * On phones it rises from the bottom edge; past the `lg` breakpoint it becomes a
- * centred dialog, because a full-width sheet pinned to the bottom of a 27-inch
- * monitor reads as a mistake.
+ * Modal dialog used for pickers and short forms: a centred card over a dimmed
+ * backdrop on every screen size (it used to rise from the bottom edge on
+ * phones). Lifts above the keyboard when one is open.
  */
 export function Sheet({ visible, onClose, title, children, maxHeightRatio = 0.85, scrollRef }: SheetProps) {
   const theme = useTheme();
-  const insets = useSafeAreaInsets();
-  const { isWide, height } = useLayout();
-  // Same problem Screen solves and the same reason: under edge-to-edge, the
-  // OS no longer shrinks the window for the keyboard, so without this a
-  // field below the fold has no scroll room to be revealed into — the
-  // ScrollView's content is exactly as tall as the (keyboard-capped) sheet,
-  // keyboard or not.
+  const { width, height } = useLayout();
+  // Under edge-to-edge the OS no longer shrinks the window for the keyboard,
+  // so the dialog is centred in the space above it instead.
   const keyboardHeight = useKeyboardHeight();
   const ownScrollRef = useRef<ScrollView>(null);
   const resolvedScrollRef = scrollRef ?? ownScrollRef;
 
   return (
-    <Modal visible={visible} transparent animationType={isWide ? 'fade' : 'slide'} onRequestClose={onClose}>
+    <Modal visible={visible} transparent animationType="fade" statusBarTranslucent onRequestClose={onClose}>
       <Pressable
-        style={[styles.backdrop, { backgroundColor: theme.colors.overlay }, isWide && styles.backdropCentered]}
+        style={[styles.backdrop, { backgroundColor: theme.colors.overlay, paddingBottom: 16 + keyboardHeight }]}
         onPress={onClose}
         accessibilityLabel="Close"
       >
         <Pressable
           // Swallows the press so tapping inside the panel does not dismiss it.
           onPress={(e) => e.stopPropagation()}
-          style={[
-            {
-              backgroundColor: theme.colors.surface,
-              maxHeight: height * maxHeightRatio,
-              paddingBottom: isWide ? theme.spacing.lg : insets.bottom + theme.spacing.md,
-            },
-            isWide
-              ? {
-                  width: 460,
-                  borderRadius: theme.radius.xl,
-                  ...theme.shadow.raised,
-                }
-              : {
-                  width: '100%',
-                  borderTopLeftRadius: theme.radius.xl,
-                  borderTopRightRadius: theme.radius.xl,
-                },
-          ]}
+          style={{
+            backgroundColor: theme.colors.surface,
+            width: Math.min(460, width - 32),
+            maxHeight: (height - keyboardHeight - 32) * maxHeightRatio,
+            paddingTop: title ? 0 : theme.spacing.lg,
+            borderRadius: theme.radius.xl,
+            ...theme.shadow.raised,
+          }}
         >
-          {!isWide ? (
-            <View style={styles.grabberWrap}>
-              <View style={[styles.grabber, { backgroundColor: theme.colors.borderStrong }]} />
-            </View>
-          ) : null}
-
           {title ? (
             <View
               style={[
@@ -103,7 +80,7 @@ export function Sheet({ visible, onClose, title, children, maxHeightRatio = 0.85
             ref={resolvedScrollRef}
             contentContainerStyle={{
               paddingHorizontal: theme.spacing.lg,
-              paddingBottom: theme.spacing.lg + keyboardHeight,
+              paddingBottom: theme.spacing.lg,
             }}
             keyboardShouldPersistTaps="handled"
           >
@@ -117,10 +94,7 @@ export function Sheet({ visible, onClose, title, children, maxHeightRatio = 0.85
 }
 
 const styles = StyleSheet.create({
-  backdrop: { flex: 1, justifyContent: 'flex-end' },
-  backdropCentered: { justifyContent: 'center', alignItems: 'center' },
-  grabberWrap: { alignItems: 'center', paddingTop: 8 },
-  grabber: { width: 36, height: 4, borderRadius: 2 },
+  backdrop: { flex: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 16, paddingTop: 16 },
   header: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   headerTitle: { flex: 1 },
 });
