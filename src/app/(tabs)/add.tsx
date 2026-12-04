@@ -126,10 +126,6 @@ export default function AddScreen() {
             )
           }
         />
-
-        {/* In the sheet the "enter it yourself" option is always one tap away right
-            here, instead of in an empty-state block further down. */}
-        {embedded ? <Button title={t('add.manual')} variant="ghost" size="sm" onPress={enterManually} /> : null}
       </View>
 
       <FlatList
@@ -162,7 +158,7 @@ export default function AddScreen() {
         ]}
         renderItem={({ item }) => <CandidateRow candidate={item} onPress={() => choose(item)} />}
         ListFooterComponent={
-          results.length > 0 && !embedded ? (
+          results.length > 0 ? (
             <View style={{ padding: theme.spacing.lg, alignItems: 'center' }}>
               <Button
                 title={t('add.manual')}
@@ -184,10 +180,16 @@ export default function AddScreen() {
               icon="search-outline"
               title={t('add.noResults', { query })}
               body={t('add.noResultsBody')}
-              actionLabel={embedded ? undefined : t('add.manual')}
-              onAction={embedded ? undefined : enterManually}
+              actionLabel={t('add.manual')}
+              onAction={enterManually}
             />
-          ) : embedded ? null : (
+          ) : embedded ? (
+            // In the sheet the idle state is just this: the way to add a book you
+            // can't find, as a button in the middle of the free space.
+            <View style={styles.centerButton}>
+              <Button title={t('add.manual')} size="lg" onPress={enterManually} style={{ alignSelf: 'center' }} />
+            </View>
+          ) : (
             <EmptyState
               icon="book-outline"
               title={t('add.title')}
@@ -259,6 +261,7 @@ const styles = StyleSheet.create({
   // "center" style.
   center: { alignItems: 'center' },
   header: { gap: 12 },
+  centerButton: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   row: { flexDirection: 'row', alignItems: 'center' },
   rowBody: { flex: 1, gap: 2 },
 });
