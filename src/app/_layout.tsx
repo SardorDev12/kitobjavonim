@@ -8,7 +8,7 @@ import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
 import * as Updates from 'expo-updates';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, AppState, Platform, View, type AppStateStatus } from 'react-native';
+import { AppState, Platform, View, type AppStateStatus } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -23,7 +23,8 @@ import { InstallAppPrompt } from '@/components/InstallAppPrompt';
 import { restoreTabIndex } from '@/features/tabs/activeTab';
 import { markActive, RESUME_WINDOW_MS } from '@/features/tabs/resumeWindow';
 import { OfflineBanner } from '@/components/OfflineBanner';
-import { EmptyState, Screen } from '@/components/ui';
+import { EmptyState, Screen, ScreenSkeleton } from '@/components/ui';
+import { TopProgressBar } from '@/components/TopProgressBar';
 import { UpdateAvailableModal } from '@/components/UpdateAvailableModal';
 import { AuthProvider, useAuth } from '@/features/auth/AuthProvider';
 import { I18nProvider, useI18n } from '@/lib/i18n';
@@ -463,13 +464,9 @@ function RootNavigator({ updateChecked }: { updateChecked: boolean }) {
     }
   }, [session, needsOnboarding, initializing, navigationReady, segments, router]);
 
-  if (initializing || !localeReady) {
-    return (
-      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.colors.background }}>
-        <ActivityIndicator color={theme.colors.primary} />
-      </View>
-    );
-  }
+  // Until the saved session (and, the first time, the profile) is read, show the
+  // app's own shape instead of a lone spinner.
+  if (initializing || !localeReady) return <ScreenSkeleton />;
 
   // Stop here rather than letting the user into an app where nothing can load.
   if (setupError) {
@@ -494,6 +491,7 @@ function RootNavigator({ updateChecked }: { updateChecked: boolean }) {
     <>
       <StatusBar style={theme.scheme === 'dark' ? 'light' : 'dark'} />
       <OfflineBanner />
+      <TopProgressBar />
       <UpdateAvailableModal />
       {isAuthFlowRoute ? null : <InstallAppPrompt />}
       <Stack

@@ -12,7 +12,7 @@ import { BookGridCard } from '@/components/BookGridCard';
 import { GALLERY_TILE_WIDTH, GALLERY_TILE_WIDTH_WIDE } from '@/components/BookCover';
 import { BookTableHeader, BookTableRow } from '@/components/BookTableRow';
 import { PullToRefreshIndicator } from '@/components/PullToRefreshIndicator';
-import { Chip, Divider, EmptyState, ListRow, LoadingState, Sheet, Text, TextField } from '@/components/ui';
+import { Chip, Divider, EmptyState, ListRow, ScreenSkeleton, Sheet, Text, TextField } from '@/components/ui';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { openAddBook } from '@/features/add/addFlow';
 import { TAB_ROUTES, useActiveTabIndex } from '@/features/tabs/activeTab';
@@ -377,13 +377,7 @@ export default function LibraryScreen() {
     ]);
   }
 
-  if (isPending) {
-    return (
-      <View style={[styles.fill, { backgroundColor: theme.colors.background, paddingTop: insets.top }]}>
-        <LoadingState />
-      </View>
-    );
-  }
+  if (isPending) return <ScreenSkeleton />;
 
   if (isError && total === 0) {
     return (

@@ -5,7 +5,7 @@ import { Alert, FlatList, Platform, Pressable, StyleSheet, View } from 'react-na
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BookCover } from '@/components/BookCover';
-import { Button, Card, EmptyState, LoadingState, Sheet, Text, TextField } from '@/components/ui';
+import { Button, Card, EmptyState, ScreenSkeleton, Sheet, Text, TextField } from '@/components/ui';
 import { celebrateFinish } from '@/features/reading/celebration';
 import { openAddBook } from '@/features/add/addFlow';
 import { formatAuthors, formatDate } from '@/lib/format';
@@ -64,13 +64,7 @@ export default function ReadingTrackerScreen() {
   }, [library, search]);
   const searching = search.trim().length > 0;
 
-  if (isPending) {
-    return (
-      <View style={[styles.fill, { backgroundColor: theme.colors.background, paddingTop: insets.top }]}>
-        <LoadingState />
-      </View>
-    );
-  }
+  if (isPending) return <ScreenSkeleton />;
 
   // Title/stats icon/stat strip/search stay as a plain sibling above the
   // FlatList below, the same shape Library's own screen already uses (and
