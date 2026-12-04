@@ -10,13 +10,7 @@ import { useLayout, useTheme } from '@/theme';
 import type { LibraryEntry } from '@/types/database';
 
 import { BookCover } from './BookCover';
-import { Chip, Text } from './ui';
-
-const STATUS_TONE = {
-  want_to_read: 'neutral',
-  reading: 'primary',
-  finished: 'success',
-} as const;
+import { Text } from './ui';
 
 /**
  * Column sizes shared by the header and every row so they line up. The title
@@ -71,7 +65,7 @@ export function BookTableHeader({ sort, onSort }: { sort: SortKey; onSort: (sort
       ]}
     >
       <View style={styles.titleCell}>{heading(t('library.col.title'), sort === 'title' || sort === 'author', () => onSort('title'))}</View>
-      <View style={COLUMNS.status}>{heading(t('library.col.status'), false)}</View>
+      <View style={COLUMNS.status}>{heading('', false)}</View>
       <View style={COLUMNS.shelf}>{heading(t('library.col.shelf'), false)}</View>
       <View style={COLUMNS.rating}>{heading(t('library.col.rating'), false)}</View>
       <View style={COLUMNS.added}>{heading(t('library.col.added'), sort === 'recent', () => onSort('recent'))}</View>
@@ -134,7 +128,7 @@ export const BookTableRow = memo(function BookTableRow({
             color={selected ? theme.colors.primary : theme.colors.textSubtle}
           />
         ) : null}
-        <BookCover uri={entry.cover_url} title={entry.title} authors={entry.authors} width={36} radius={theme.radius.sm} />
+        <BookCover uri={entry.cover_url} title={entry.title} authors={entry.authors} width={36} radius={theme.radius.sm} read={entry.reading_status === 'finished'} />
         <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
           <Text variant="bodyStrong" numberOfLines={1}>
             {entry.title}
@@ -147,7 +141,6 @@ export const BookTableRow = memo(function BookTableRow({
       </View>
 
       <View style={[COLUMNS.status, { flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }]}>
-        <Chip readOnly label={t(`status.${entry.reading_status}`)} tone={STATUS_TONE[entry.reading_status]} />
         {isListed ? (
           <Ionicons
             name={entry.availability_type === 'exchange' ? 'swap-horizontal' : 'pricetag'}

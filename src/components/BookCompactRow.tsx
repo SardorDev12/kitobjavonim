@@ -11,8 +11,8 @@ import { Text } from './ui';
 import type { PressableState } from '@/lib/hover';
 
 /** The one optional field the compact list shows next to author and title. */
-export type CompactField = 'pages' | 'location' | 'status' | 'rating' | 'availability';
-export const COMPACT_FIELDS: CompactField[] = ['pages', 'location', 'status', 'rating', 'availability'];
+export type CompactField = 'pages' | 'location' | 'rating' | 'availability';
+export const COMPACT_FIELDS: CompactField[] = ['pages', 'location', 'rating', 'availability'];
 
 /**
  * Row for Library's compact view: three columns — author, title, and a single
@@ -64,13 +64,6 @@ export const BookCompactRow = memo(function BookCompactRow({
           </View>
         );
       }
-      break;
-    case 'status':
-      extra = (
-        <Text variant="caption" color={STATUS_COLOR[entry.reading_status]} numberOfLines={2}>
-          {t(`status.${entry.reading_status}`)}
-        </Text>
-      );
       break;
     case 'rating':
       if (entry.rating) {
@@ -144,12 +137,6 @@ export const BookCompactRow = memo(function BookCompactRow({
     </Pressable>
   );
 });
-
-const STATUS_COLOR = {
-  want_to_read: 'textMuted',
-  reading: 'primary',
-  finished: 'success',
-} as const;
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'stretch', borderBottomWidth: StyleSheet.hairlineWidth },

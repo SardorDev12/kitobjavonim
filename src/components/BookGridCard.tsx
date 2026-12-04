@@ -9,14 +9,8 @@ import { useTheme } from '@/theme';
 import type { LibraryEntry } from '@/types/database';
 
 import { BookCover } from './BookCover';
-import { Chip, Text } from './ui';
+import { Text } from './ui';
 import type { PressableState } from '@/lib/hover';
-
-const STATUS_TONE = {
-  want_to_read: 'neutral',
-  reading: 'primary',
-  finished: 'success',
-} as const;
 
 /**
  * A cover-first tile for the Library gallery view — same data as BookCard,
@@ -55,7 +49,7 @@ export const BookGridCard = memo(function BookGridCard({
       style={({ pressed, hovered }: PressableState) => [{ width, gap: theme.spacing.sm, opacity: pressed ? 0.85 : hovered ? 0.92 : 1 }]}
     >
       <View>
-        <BookCover uri={entry.cover_url} title={entry.title} authors={entry.authors} width={width} radius={theme.radius.md} />
+        <BookCover uri={entry.cover_url} title={entry.title} authors={entry.authors} width={width} radius={theme.radius.md} read={entry.reading_status === 'finished'} />
         {selectable ? (
           <View style={[styles.checkboxBadge, { backgroundColor: theme.colors.background }]}>
             <Ionicons
@@ -77,8 +71,6 @@ export const BookGridCard = memo(function BookGridCard({
             {formatAuthors(entry.authors)}
           </Text>
         ) : null}
-
-        <Chip readOnly label={t(`status.${entry.reading_status}`)} tone={STATUS_TONE[entry.reading_status]} />
 
         {addedByOther ? (
           <Text variant="caption" color="textSubtle" numberOfLines={1}>

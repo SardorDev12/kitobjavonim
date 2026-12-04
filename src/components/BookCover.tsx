@@ -44,7 +44,7 @@ function bindingColor(seed: string): string {
   return BINDING_COLORS[hash % BINDING_COLORS.length];
 }
 
-export function BookCover({
+function BookCoverArt({
   uri,
   title,
   authors,
@@ -117,7 +117,48 @@ export function BookCover({
   );
 }
 
+export function BookCover({
+  read = false,
+  ...props
+}: {
+  uri?: string | null;
+  title: string;
+  authors?: string[];
+  width: number;
+  radius?: number;
+  /** A green dot on the corner marks a book that has been read. */
+  read?: boolean;
+}) {
+  const theme = useTheme();
+  if (!read) return <BookCoverArt {...props} />;
+
+  const dot = Math.max(10, Math.round(props.width * 0.2));
+  const inset = Math.max(3, Math.round(props.width * 0.05));
+  return (
+    <View>
+      <BookCoverArt {...props} />
+      <View
+        accessibilityLabel="read"
+        style={[
+          styles.readDot,
+          {
+            top: inset,
+            right: inset,
+            width: dot,
+            height: dot,
+            borderRadius: dot / 2,
+            backgroundColor: theme.colors.success,
+            borderColor: COVER_TEXT,
+            borderWidth: Math.max(1.5, dot * 0.14),
+          },
+        ]}
+      />
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  readDot: { position: 'absolute' },
   cover: { overflow: 'hidden' },
   placeholder: { justifyContent: 'flex-start' },
   // A darker band down the left edge, like the shaded hinge of a hardback.

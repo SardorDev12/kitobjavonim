@@ -12,12 +12,6 @@ import { BookCover } from './BookCover';
 import { Chip, Text } from './ui';
 import type { PressableState } from '@/lib/hover';
 
-const STATUS_TONE = {
-  want_to_read: 'neutral',
-  reading: 'primary',
-  finished: 'success',
-} as const;
-
 /**
  * A row in My Library.
  *
@@ -85,7 +79,7 @@ export const BookCard = memo(function BookCard({
         </View>
       ) : null}
 
-      <BookCover uri={entry.cover_url} title={entry.title} authors={entry.authors} width={56} />
+      <BookCover uri={entry.cover_url} title={entry.title} authors={entry.authors} width={56} read={entry.reading_status === 'finished'} />
 
       <View style={styles.body}>
         <Text variant="bodyStrong" numberOfLines={2}>
@@ -99,8 +93,6 @@ export const BookCard = memo(function BookCard({
         ) : null}
 
         <View style={styles.meta}>
-          <Chip readOnly label={t(`status.${entry.reading_status}`)} tone={STATUS_TONE[entry.reading_status]} />
-
           {isListed ? (
             <Chip
               readOnly
