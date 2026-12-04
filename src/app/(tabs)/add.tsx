@@ -131,6 +131,9 @@ export default function AddScreen() {
       <FlatList
         data={results}
         keyExtractor={(item) => item.key}
+        // The sheet can be dragged down to close while this is at the top.
+        onScroll={embedded ? (event) => void (flow!.listAtTop.current = event.nativeEvent.contentOffset.y <= 1) : undefined}
+        scrollEventThrottle={16}
         // "handled" still lets the *first* tap on a result get eaten as a
         // keyboard-dismiss instead of reaching the row's onPress — the
         // search box is virtually always focused with the keyboard up

@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useEffect, useMemo, useState } from 'react';
-import { Modal, Pressable, StyleSheet, View } from 'react-native';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Animated, Modal, PanResponder, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import ConfigureScreen from '@/app/add/configure';
@@ -31,22 +31,56 @@ export function AddBookDialog() {
   const [step, setStep] = useState<AddStep>('search');
   const [params, setParams] = useState<{ title?: string }>({});
 
+  // Phones: drag the sheet down to close it. The title bar always drags; the
+  // body drags too, but only on the search step and only while its list is
+  // scrolled to the top (otherwise the same gesture is scrolling the list).
+  const translateY = useRef(new Animated.Value(0)).current;
+  const listAtTop = useRef(true);
+  const stepRef = useRef<AddStep>('search');
+  stepRef.current = step;
+
+  function makeDragResponder(allowed: () => boolean) {
+    const settle = () => Animated.spring(translateY, { toValue: 0, useNativeDriver: true, bounciness: 0 }).start();
+    return PanResponder.create({
+      onMoveShouldSetPanResponder: (_event, gesture) =>
+        gesture.dy > 8 && gesture.dy > Math.abs(gesture.dx) * 1.5 && allowed(),
+      onPanResponderMove: (_event, gesture) => translateY.setValue(Math.max(0, gesture.dy)),
+      onPanResponderRelease: (_event, gesture) => {
+        if (gesture.dy > 110 || gesture.vy > 0.9) {
+          Animated.timing(translateY, { toValue: height, duration: 180, useNativeDriver: true }).start(() => {
+            closeAddBook();
+          });
+        } else {
+          settle();
+        }
+      },
+      onPanResponderTerminate: settle,
+    });
+  }
+
+  const headerDrag = useRef(makeDragResponder(() => true)).current;
+  const bodyDrag = useRef(makeDragResponder(() => stepRef.current === 'search' && listAtTop.current)).current;
+
   // Start from the search step every time it opens.
   useEffect(() => {
     if (!visible) {
       setStep('search');
       setParams({});
     }
-  }, [visible]);
+    translateY.setValue(0);
+    listAtTop.current = true;
+  }, [visible, translateY]);
 
   const flow = useMemo<AddFlow>(
     () => ({
       go: (next, nextParams) => {
         setParams(nextParams ?? {});
         setStep(next);
+        listAtTop.current = true;
       },
       close: closeAddBook,
       params,
+      listAtTop,
     }),
     [params]
   );
@@ -60,6 +94,10 @@ export function AddBookDialog() {
         onPress={closeAddBook}
         accessibilityLabel={t('common.close')}
       >
+        <Animated.View
+          style={isWide ? undefined : { width: '100%', transform: [{ translateY }] }}
+          {...(isWide ? null : bodyDrag.panHandlers)}
+        >
         <Pressable
           // Swallows the press so a click inside the dialog does not close it.
           onPress={(event) => event.stopPropagation()}
@@ -83,6 +121,12 @@ export function AddBookDialog() {
                 },
           ]}
         >
+          <View {...(isWide ? null : headerDrag.panHandlers)}>
+          {isWide ? null : (
+            <View style={styles.grabberWrap}>
+              <View style={[styles.grabber, { backgroundColor: theme.colors.borderStrong }]} />
+            </View>
+          )}
           <View style={[styles.header, { borderBottomColor: theme.colors.border }]}>
             {step !== 'search' ? (
               <Pressable
@@ -108,6 +152,7 @@ export function AddBookDialog() {
               <Ionicons name="close" size={22} color={theme.colors.text} />
             </Pressable>
           </View>
+          </View>
 
           <AddFlowContext value={flow}>
             <View style={styles.body}>
@@ -115,6 +160,7 @@ export function AddBookDialog() {
             </View>
           </AddFlowContext>
         </Pressable>
+        </Animated.View>
       </Pressable>
     </Modal>
   );
@@ -134,5 +180,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
   },
   headerButton: { width: 32, height: 32, alignItems: 'center', justifyContent: 'center' },
+  grabberWrap: { alignItems: 'center', paddingTop: 8 },
+  grabber: { width: 36, height: 4, borderRadius: 2 },
   body: { flex: 1, minHeight: 0 },
 });

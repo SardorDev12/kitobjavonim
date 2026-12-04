@@ -19,6 +19,12 @@ export type AddFlow = {
   go: (step: AddStep, params?: { title?: string }) => void;
   close: () => void;
   params: { title?: string };
+  /**
+   * Whether the search results list is scrolled to its top. The phone sheet can
+   * be dragged down to close only while it is — otherwise the same gesture
+   * would be scrolling the list.
+   */
+  listAtTop: { current: boolean };
 };
 
 export const AddFlowContext = createContext<AddFlow | null>(null);
