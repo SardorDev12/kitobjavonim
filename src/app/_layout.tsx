@@ -19,12 +19,10 @@ import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-cont
 import stagingFaviconAsset from '@/assets/images/favicon-staging.png';
 import { ErrorBoundary, installGlobalErrorReporting, reportError } from '@/components/ErrorBoundary';
 import { InstallAppPrompt } from '@/components/InstallAppPrompt';
-import { startBackgroundUpdateCheck } from '@/features/updates/backgroundUpdate';
 import { OfflineBanner } from '@/components/OfflineBanner';
 import { EmptyState, Screen, ScreenSkeleton } from '@/components/ui';
 import { TopProgressBar } from '@/components/TopProgressBar';
 import { UpdateAvailableModal } from '@/components/UpdateAvailableModal';
-import { UpdateReadyPrompt } from '@/components/UpdateReadyPrompt';
 import { AuthProvider, useAuth } from '@/features/auth/AuthProvider';
 import { I18nProvider, useI18n } from '@/lib/i18n';
 import { ThemeProvider, useTheme } from '@/theme';
@@ -124,14 +122,6 @@ function onAppStateChange(status: AppStateStatus) {
 }
 
 export default function RootLayout() {
-  // Looks for an over-the-air update in the background once the app is up (see
-  // features/updates/backgroundUpdate.ts) — it no longer holds the splash screen.
-  // Delayed a moment so it doesn't compete with the first screen's own requests.
-  useEffect(() => {
-    const timer = setTimeout(startBackgroundUpdateCheck, 2000);
-    return () => clearTimeout(timer);
-  }, []);
-
   useEffect(() => {
     const subscription = AppState.addEventListener('change', onAppStateChange);
     return () => subscription.remove();
@@ -244,8 +234,6 @@ function RootNavigator() {
   // until `theme.modeLoaded`: once the stored light/dark preference has
   // actually been read and this native surface carries its color, everything
   // the splash could reveal is already in its final state.
-  // (It no longer waits for the over-the-air update check — that runs in the
-  // background after launch; see features/updates/backgroundUpdate.ts.)
   //
   // Hiding also waits two animation frames after that: this effect runs as
   // soon as the first render commits, but the commit isn't on screen yet, so
@@ -407,7 +395,6 @@ function RootNavigator() {
       <OfflineBanner />
       <TopProgressBar />
       <UpdateAvailableModal />
-      {isAuthFlowRoute ? null : <UpdateReadyPrompt />}
       {isAuthFlowRoute ? null : <InstallAppPrompt />}
       <Stack
         screenOptions={{
