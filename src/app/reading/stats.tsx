@@ -1,11 +1,13 @@
 import Ionicons from '@/components/Ionicons';
 import { useRouter } from 'expo-router';
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { Platform, Pressable, ScrollView, Share, View } from 'react-native';
+import { useEffect, useMemo, useState } from 'react';
+import { Pressable, Share, View } from 'react-native';
 
 import { BookCover } from '@/components/BookCover';
+import { FinishedTile } from '@/components/FinishedTile';
 import {
   BackHeader,
+  Button,
   Card,
   Divider,
   EmptyState,
@@ -37,7 +39,6 @@ import type { LibraryEntry } from '@/types/database';
 const PERIODS: PeriodType[] = ['day', 'week', 'month', 'year'];
 
 const CHART_HEIGHT = 132;
-const FINISHED_TILE_WIDTH = 92;
 
 /** 5240 -> "5 240": a thin grouping that reads the same in uz, ru and en. */
 function formatCount(value: number): string {
@@ -314,10 +315,12 @@ export default function ReadingStatsScreen() {
               {periodStats.finishedBooks.length === 0 ? (
                 <EmptyState icon="checkmark-done-outline" title={t('reading.statsPeriodEmpty')} body={t('reading.statsPeriodEmptyBody')} />
               ) : (
-                // A sideways carousel rather than a grid that grows with the
-                // period's whole shelf (or scrolls inside the page's own
-                // scroll): swiping it never fights the page scroll.
-                <FinishedCarousel books={periodStats.finishedBooks} onOpen={(id) => router.push(`/book/${id}`)} />
+                <FinishedPreview
+                  books={periodStats.finishedBooks}
+                  total={finishedBooks.length}
+                  onOpen={(id) => router.push(`/book/${id}`)}
+                  onShowAll={() => router.push('/reading/finished')}
+                />
               )}
             </View>
           ) : null}
@@ -855,107 +858,46 @@ function HighlightRow({
 }
 
 /**
- * The finished-books strip. A finger can swipe it, but a mouse wheel only
- * scrolls vertically, so on the web it also gets previous/next arrows (shown
- * only while there is more to see in that direction) and a visible scrollbar.
+ * The finished-books preview: the first few covers in a fixed row (no sideways
+ * scrolling) and a button to the full, paged list.
  */
-function FinishedCarousel({ books, onOpen }: { books: LibraryEntry[]; onOpen: (id: string) => void }) {
-  const theme = useTheme();
-  const ref = useRef<ScrollView>(null);
-  const [offset, setOffset] = useState(0);
-  const [contentWidth, setContentWidth] = useState(0);
-  const [viewWidth, setViewWidth] = useState(0);
-  const isWeb = Platform.OS === 'web';
-
-  const canGoBack = offset > 4;
-  const canGoForward = offset + viewWidth < contentWidth - 4;
-
-  function scrollBy(direction: 1 | -1) {
-    ref.current?.scrollTo({ x: Math.max(0, offset + direction * viewWidth * 0.8), animated: true });
-  }
-
-  const arrow = (direction: 1 | -1, visible: boolean) =>
-    isWeb && visible ? (
-      <Pressable
-        onPress={() => scrollBy(direction)}
-        accessibilityRole="button"
-        style={({ pressed }) => [
-          {
-            position: 'absolute',
-            top: 44,
-            [direction === 1 ? 'right' : 'left']: 4,
-            width: 36,
-            height: 36,
-            borderRadius: 18,
-            backgroundColor: theme.colors.surfaceRaised,
-            borderWidth: 1,
-            borderColor: theme.colors.border,
-            alignItems: 'center',
-            justifyContent: 'center',
-            ...shadow.card,
-          },
-          pressed && { opacity: 0.8 },
-        ]}
-      >
-        <Ionicons name={direction === 1 ? 'chevron-forward' : 'chevron-back'} size={18} color={theme.colors.text} />
-      </Pressable>
-    ) : null;
-
-  return (
-    <View>
-      <ScrollView
-        ref={ref}
-        horizontal
-        showsHorizontalScrollIndicator={isWeb}
-        scrollEventThrottle={16}
-        onScroll={(event) => setOffset(event.nativeEvent.contentOffset.x)}
-        onContentSizeChange={(width) => setContentWidth(width)}
-        onLayout={(event) => setViewWidth(event.nativeEvent.layout.width)}
-        contentContainerStyle={{ gap: theme.spacing.md, paddingRight: theme.spacing.lg, paddingBottom: isWeb ? theme.spacing.sm : 0 }}
-      >
-        {books.map((entry) => (
-          <FinishedTile key={entry.id} entry={entry} onPress={() => onOpen(entry.id)} />
-        ))}
-      </ScrollView>
-      {arrow(-1, canGoBack)}
-      {arrow(1, canGoForward)}
-    </View>
-  );
-}
-
-function FinishedTile({ entry, onPress }: { entry: LibraryEntry; onPress: () => void }) {
+function FinishedPreview({
+  books,
+  total,
+  onOpen,
+  onShowAll,
+}: {
+  books: LibraryEntry[];
+  total: number;
+  onOpen: (id: string) => void;
+  onShowAll: () => void;
+}) {
   const theme = useTheme();
   const { t } = useI18n();
+  const { isWide } = useLayout();
+  const [rowWidth, setRowWidth] = useState(0);
+
+  const count = isWide ? 5 : 3;
+  const gap = theme.spacing.md;
+  const tileWidth = rowWidth > 0 ? Math.floor((rowWidth - gap * (count - 1)) / count) : 0;
 
   return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      style={({ pressed }) => [{ width: FINISHED_TILE_WIDTH }, pressed && { opacity: 0.6 }]}
-    >
-      <View>
-        <BookCover uri={entry.cover_url} title={entry.title} width={FINISHED_TILE_WIDTH} radius={theme.radius.md} />
-        <View
-          accessibilityLabel={t('reading.statsFinishedBadge')}
-          style={{
-            position: 'absolute',
-            top: 6,
-            right: 6,
-            width: 22,
-            height: 22,
-            borderRadius: 11,
-            backgroundColor: theme.colors.success,
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-        >
-          <Ionicons name="checkmark" size={14} color={theme.colors.textInverted} />
-        </View>
+    <View style={{ gap: theme.spacing.md }}>
+      <View style={{ flexDirection: 'row', gap }} onLayout={(event) => setRowWidth(event.nativeEvent.layout.width)}>
+        {tileWidth > 0
+          ? books.slice(0, count).map((entry) => (
+              <FinishedTile key={entry.id} entry={entry} width={tileWidth} onPress={() => onOpen(entry.id)} />
+            ))
+          : null}
       </View>
-      <Text variant="caption" numberOfLines={2} style={{ marginTop: 6 }}>
-        {entry.title}
-      </Text>
-    </Pressable>
+      <Button
+        title={t('reading.statsShowAll', { count: total })}
+        variant="tint"
+        icon="chevron-forward"
+        iconPosition="trailing"
+        onPress={onShowAll}
+      />
+    </View>
   );
 }
 
