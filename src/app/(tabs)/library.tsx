@@ -2,7 +2,7 @@ import Ionicons from '@/components/Ionicons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, BackHandler, FlatList, type NativeScrollEvent, type NativeSyntheticEvent, Platform, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Alert, BackHandler, FlatList, Platform, Pressable, StyleSheet, View } from 'react-native';
 import DraggableFlatList, { type RenderItemParams } from 'react-native-draggable-flatlist';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -11,7 +11,6 @@ import { BookCompactRow, COMPACT_FIELDS, type CompactField } from '@/components/
 import { BookGridCard } from '@/components/BookGridCard';
 import { GALLERY_TILE_WIDTH, GALLERY_TILE_WIDTH_WIDE } from '@/components/BookCover';
 import { BookTableHeader, BookTableRow } from '@/components/BookTableRow';
-import { PullToRefreshIndicator } from '@/components/PullToRefreshIndicator';
 import { Chip, Divider, EmptyState, ListRow, ScreenSkeleton, Sheet, Text, TextField } from '@/components/ui';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { openAddBook } from '@/features/add/addFlow';
@@ -28,7 +27,7 @@ import {
   type LibrarySort,
 } from '@/lib/queries/library';
 import { usePersistedState } from '@/lib/usePersistedState';
-import { usePullToRefresh } from '@/lib/usePullToRefresh';
+import { scrollTopReporter } from '@/features/refresh/appRefresh';
 import { useLayout, useTheme } from '@/theme';
 import type { LibraryEntry } from '@/types/database';
 
@@ -76,10 +75,10 @@ export default function LibraryScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
 
-  const { data, isPending, isError, refetch, isRefetching } = useLibrary();
+  const { data, isPending, isError, refetch } = useLibrary();
   const { user } = useAuth();
   const { data: household } = useHousehold();
-  const { pullDistance, handlers: pullHandlers } = usePullToRefresh(refetch, isRefetching);
+  const reportScrollTop = useMemo(() => scrollTopReporter('library'), []);
   const bulkDelete = useBulkDeleteUserBooks();
   const bulkShare = useBulkShareWithHousehold();
   // The "not found, add it" empty state's button is the whole point of
@@ -244,14 +243,6 @@ export default function LibraryScreen() {
   const entries = useMemo(
     () => selectLibrary(data ?? [], { filter, sort, search }),
     [data, filter, sort, search]
-  );
-
-  const handleScroll = useCallback(
-    (event: NativeSyntheticEvent<NativeScrollEvent>) => {
-      pullHandlers.onScroll?.(event as never);
-    },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    []
   );
 
   const isFiltered = filter !== 'all' || search.trim().length > 0;
@@ -470,7 +461,6 @@ export default function LibraryScreen() {
           setListWidth(event.nativeEvent.layout.width);
         }}
       >
-      <PullToRefreshIndicator pullDistance={pullDistance} refreshing={isRefetching} />
       <FlatList
         ref={listRef}
         key={viewMode === 'gallery' ? `gallery-${galleryColumns}` : 'list'}
@@ -537,17 +527,7 @@ export default function LibraryScreen() {
           },
         ]}
         scrollEventThrottle={16}
-        {...pullHandlers}
-        onScroll={handleScroll}
-        refreshControl={
-          <RefreshControl
-            // Always false: the spinner badge (PullToRefreshIndicator) already shows
-            // the refresh, and the native one on top of it made two spinners.
-            refreshing={false}
-            onRefresh={refetch}
-            tintColor={theme.colors.primary}
-          />
-        }
+        onScroll={reportScrollTop}
         ListEmptyComponent={
           search.trim().length > 0 ? (
             // A text search that turns up nothing in the user's own library

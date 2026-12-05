@@ -1,13 +1,12 @@
 import { useRef, type ReactNode, type RefObject } from 'react';
-import { Platform, RefreshControl, ScrollView, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Platform, ScrollView, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ScrollRefContext } from '@/lib/scrollRefContext';
 import { useKeyboardHeight } from '@/lib/useKeyboardHeight';
-import { usePullToRefresh } from '@/lib/usePullToRefresh';
+import { scrollTopReporter } from '@/features/refresh/appRefresh';
 import { useLayout, useTheme, type ContentSize } from '@/theme';
 
-import { PullToRefreshIndicator } from '../PullToRefreshIndicator';
 
 // Some Android OEM skins (confirmed on MIUI, 3-button navigation) report a
 // bottom inset that's real but still shorter than the nav bar it's supposed
@@ -34,9 +33,8 @@ type ScreenProps = {
   style?: StyleProp<ViewStyle>;
   contentStyle?: StyleProp<ViewStyle>;
   footer?: ReactNode;
-  /** Pull-to-refresh, wired to a query's refetch. Requires `scroll`. */
-  onRefresh?: () => void;
-  refreshing?: boolean;
+  /** Reports the scroll position under this key, for the app-wide pull-to-refresh. */
+  scrollTopKey?: string;
   /**
    * Overrides the ScrollView ref this Screen would otherwise create for
    * itself and hand to every TextField inside it via ScrollRefContext (see
@@ -71,8 +69,7 @@ export function Screen({
   style,
   contentStyle,
   footer,
-  onRefresh,
-  refreshing = false,
+  scrollTopKey,
   scrollRef,
 }: ScreenProps) {
   const theme = useTheme();
@@ -82,7 +79,6 @@ export function Screen({
   const bottomInset =
     Platform.OS === 'android' ? Math.max(insets.bottom, MIN_ANDROID_BOTTOM_INSET) : insets.bottom;
   const keyboardHeight = useKeyboardHeight();
-  const { pullDistance, handlers: pullHandlers } = usePullToRefresh(onRefresh ?? noop, refreshing);
   const ownScrollRef = useRef<ScrollView>(null);
   const resolvedScrollRef = scrollRef ?? ownScrollRef;
 
@@ -117,14 +113,8 @@ export function Screen({
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
           scrollEventThrottle={16}
-          {...(onRefresh ? pullHandlers : null)}
-          refreshControl={
-            onRefresh ? (
-              <RefreshControl refreshing={false} onRefresh={onRefresh} tintColor={theme.colors.primary} />
-            ) : undefined
-          }
+          onScroll={scrollTopKey ? scrollTopReporter(scrollTopKey) : undefined}
         >
-          {onRefresh ? <PullToRefreshIndicator pullDistance={pullDistance} refreshing={refreshing} /> : null}
           {inner}
         </ScrollView>
         </ScrollRefContext.Provider>
@@ -157,8 +147,6 @@ export function Screen({
     </View>
   );
 }
-
-function noop() {}
 
 const styles = StyleSheet.create({
   root: { flex: 1 },

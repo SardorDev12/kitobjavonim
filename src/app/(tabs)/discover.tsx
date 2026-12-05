@@ -1,20 +1,19 @@
 import Ionicons from '@/components/Ionicons';
 import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
+import { FlatList, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { GALLERY_TILE_WIDTH, GALLERY_TILE_WIDTH_WIDE } from '@/components/BookCover';
 import { ListingCard } from '@/components/ListingCard';
 import { ListingRow } from '@/components/ListingRow';
-import { PullToRefreshIndicator } from '@/components/PullToRefreshIndicator';
 import { Button, Chip, ChipRow, EmptyState, LoadingState, Select, Sheet, Text, TextField } from '@/components/ui';
 import { goToTab } from '@/features/tabs/activeTab';
 import { useI18n } from '@/lib/i18n';
 import { emptyListingFilters, useListings, type ListingFilters } from '@/lib/queries/listings';
 import { useCategoryOptions, useLocationOptions } from '@/lib/queries/reference';
 import { usePersistedState } from '@/lib/usePersistedState';
-import { usePullToRefresh } from '@/lib/usePullToRefresh';
+import { scrollTopReporter } from '@/features/refresh/appRefresh';
 import { useLayout, useTheme } from '@/theme';
 import { BOOK_CONDITIONS, type BookCondition } from '@/types/database';
 
@@ -57,8 +56,8 @@ export default function DiscoverScreen() {
     return () => clearTimeout(timer);
   }, [searchInput]);
 
-  const { data, isPending, isError, refetch, isRefetching } = useListings(filters);
-  const { pullDistance, handlers: pullHandlers } = usePullToRefresh(refetch, isRefetching);
+  const { data, isPending, isError, refetch } = useListings(filters);
+  const reportScrollTop = useMemo(() => scrollTopReporter('discover'), []);
   const locations = useLocationOptions();
 
   const listings = data ?? [];
@@ -201,7 +200,6 @@ export default function DiscoverScreen() {
           />
         ) : (
           <>
-          <PullToRefreshIndicator pullDistance={pullDistance} refreshing={isRefetching} />
           <FlatList
             key={viewMode === 'gallery' ? `gallery-${galleryColumns}` : 'list'}
             data={listings}
@@ -217,10 +215,7 @@ export default function DiscoverScreen() {
               { paddingBottom: theme.spacing['2xl'], gap: viewMode === 'gallery' ? theme.spacing.xl : 0 },
             ]}
             scrollEventThrottle={16}
-            {...pullHandlers}
-            refreshControl={
-              <RefreshControl refreshing={false} onRefresh={refetch} tintColor={theme.colors.primary} />
-            }
+            onScroll={reportScrollTop}
             renderItem={({ item }) =>
               viewMode === 'gallery' ? (
                 galleryColumns > 0 ? (

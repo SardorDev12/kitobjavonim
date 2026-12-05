@@ -1,7 +1,7 @@
 import { useRouter } from 'expo-router';
 import * as Updates from 'expo-updates';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Linking, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Alert, Linking, Platform, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Avatar, Button, Card, Divider, ListRow, Screen, Sheet, Text } from '@/components/ui';
@@ -52,7 +52,7 @@ export default function ProfileScreen() {
   }
 
   return (
-    <Screen scroll size="page">
+    <Screen scroll size="page" scrollTopKey="profile">
       <View style={{ gap: theme.spacing.xl, paddingTop: insets.top + theme.spacing.md }}>
         <View style={[styles.identity, { gap: theme.spacing.md }]}>
           <Avatar uri={profile?.avatar_url} name={profile?.display_name} size={72} />

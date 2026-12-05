@@ -8,6 +8,7 @@ import { BookCover } from '@/components/BookCover';
 import { Button, Card, EmptyState, ScreenSkeleton, Sheet, Text, TextField } from '@/components/ui';
 import { celebrateFinish } from '@/features/reading/celebration';
 import { openAddBook } from '@/features/add/addFlow';
+import { scrollTopReporter } from '@/features/refresh/appRefresh';
 import { formatAuthors, formatDate } from '@/lib/format';
 import { useI18n } from '@/lib/i18n';
 import { selectLibrary, useLibrary, useUpdateReadingProgress, useUpdateUserBook } from '@/lib/queries/library';
@@ -51,6 +52,7 @@ export default function ReadingTrackerScreen() {
   const [heroEntry, ...restInProgress] = inProgress;
 
   const stats = useMemo(() => computeReadingStats(library ?? []), [library]);
+  const reportScrollTop = useMemo(() => scrollTopReporter('index'), []);
 
   // Books that match the search and aren't already being read — those are
   // what the in-progress list above is for. "Not found" here means "not in
@@ -131,6 +133,8 @@ export default function ReadingTrackerScreen() {
           keyExtractor={(entry) => entry.id}
           renderItem={({ item }) => <StartReadingRow entry={item} onStarted={() => setSearch('')} />}
           keyboardShouldPersistTaps="handled"
+          onScroll={reportScrollTop}
+          scrollEventThrottle={16}
           contentContainerStyle={[
             searchResults.length === 0 && styles.fill,
             { paddingHorizontal: pagePadding, paddingTop: theme.spacing.lg, paddingBottom: theme.spacing['2xl'], gap: theme.spacing.md },
@@ -166,6 +170,8 @@ export default function ReadingTrackerScreen() {
             )
           }
           keyboardShouldPersistTaps="handled"
+          onScroll={reportScrollTop}
+          scrollEventThrottle={16}
           contentContainerStyle={[
             inProgress.length === 0 && styles.fill,
             { paddingHorizontal: pagePadding, paddingTop: theme.spacing.lg, paddingBottom: theme.spacing['2xl'], gap: theme.spacing.lg },

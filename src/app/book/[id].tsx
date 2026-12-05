@@ -53,7 +53,7 @@ export default function BookDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { user, profile } = useAuth();
 
-  const { data: entry, isPending, isError, refetch, isRefetching } = useLibraryEntry(id);
+  const { data: entry, isPending, isError } = useLibraryEntry(id);
   const { data: household } = useHousehold();
   const updateBook = useUpdateUserBook();
   const updateProgress = useUpdateReadingProgress();
@@ -468,7 +468,7 @@ export default function BookDetailScreen() {
     <View style={styles.fill}>
       {header}
 
-      <Screen scroll size="detail" onRefresh={refetch} refreshing={isRefetching}>
+      <Screen scroll size="detail">
       {/* Phones: one stack. Wide windows: the book's identity (cover, title,
           status) in a column of its own that stays in view, and the detail
           cards beside it. The same two blocks are used for both. */}

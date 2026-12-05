@@ -5,6 +5,7 @@ import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AddBookDialog } from '@/components/AddBookDialog';
+import { AppRefresh } from '@/components/AppRefresh';
 import { FinishCelebration } from '@/components/FinishCelebration';
 import { MobileTabBar, TAB_ICONS, type TabBarItem } from '@/components/MobileTabBar';
 import { openAddBook } from '@/features/add/addFlow';
@@ -98,7 +99,7 @@ export default function TabsLayout() {
   return (
     <View style={{ flex: 1, backgroundColor: theme.colors.background }}>
       <FinishCelebration />
-      <View style={{ flex: 1 }}>
+      <AppRefresh scrollKey={TAB_ROUTES[activeIndex]}>
         <PagerView
           ref={registerTabsPager}
           style={{ flex: 1 }}
@@ -119,7 +120,7 @@ export default function TabsLayout() {
             <ProfileScreen />
           </View>
         </PagerView>
-      </View>
+      </AppRefresh>
 
       <MobileTabBar bottomInset={insets.bottom} items={barItems} />
 
