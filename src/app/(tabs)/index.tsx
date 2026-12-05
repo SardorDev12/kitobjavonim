@@ -1,26 +1,26 @@
 import Ionicons from '@/components/Ionicons';
 import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Alert, FlatList, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, FlatList, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BookCover } from '@/components/BookCover';
-import { Button, Card, EmptyState, ScreenSkeleton, Sheet, Text, TextField } from '@/components/ui';
+import { Button, ScreenSkeleton, Sheet, Text, TextField } from '@/components/ui';
+import { goToTab } from '@/features/tabs/activeTab';
 import { celebrateFinish } from '@/features/reading/celebration';
-import { openAddBook } from '@/features/add/addFlow';
 import { scrollTopReporter } from '@/features/refresh/appRefresh';
-import { formatAuthors, formatDate } from '@/lib/format';
+import { formatAuthors } from '@/lib/format';
 import { useI18n } from '@/lib/i18n';
-import { selectLibrary, useLibrary, useUpdateReadingProgress, useUpdateUserBook } from '@/lib/queries/library';
-import { computeReadingStats } from '@/lib/readingStats';
+import { useLibrary, useUpdateReadingProgress, useUpdateUserBook } from '@/lib/queries/library';
 import { useLayout, useTheme } from '@/theme';
 import type { LibraryEntry } from '@/types/database';
 
+const COLUMN_MAX_WIDTH = 520;
+
 /**
- * Books currently being read, with progress/pace and a way to update them —
- * its own tab rather than spread across each book's own detail page, since
- * reading state is per-person (0020_reading_progress.sql) and this is the
- * one place to manage it across every in-progress book at once.
+ * Books currently being read: the newest one is a large "spotlight" (cover,
+ * one big percentage, one bar, one primary button), any others are compact
+ * rows beneath it.
  *
  * No new query — reuses useLibrary() (already loads the whole library into
  * cache) filtered client-side, the same "small enough to hold in cache"
@@ -28,20 +28,17 @@ import type { LibraryEntry } from '@/types/database';
  */
 export default function ReadingTrackerScreen() {
   const theme = useTheme();
-  const { maxContentWidth, isWide, pagePadding } = useLayout();
+  const { maxContentWidth, pagePadding } = useLayout();
   const { t } = useI18n();
   const router = useRouter();
   const insets = useSafeAreaInsets();
 
   const { data: library, isPending } = useLibrary();
   const [activeEntry, setActiveEntry] = useState<LibraryEntry | null>(null);
-  const [search, setSearch] = useState('');
 
   // date_started rather than updated_at: it's always set the moment a copy
-  // enters 'reading' (changeStatus in book/[id].tsx, start()/reread() below)
-  // and, unlike updated_at (which only reflects user_books changes), it
-  // moves whenever a reader actually picks a book back up — so the freshest
-  // date_started is a reliable "what am I reading right now" signal.
+  // enters 'reading' and moves whenever a reader picks a book back up — so the
+  // freshest date_started is a reliable "what am I reading right now" signal.
   const inProgress = useMemo(
     () =>
       (library ?? [])
@@ -50,151 +47,59 @@ export default function ReadingTrackerScreen() {
     [library]
   );
   const [heroEntry, ...restInProgress] = inProgress;
-
-  const stats = useMemo(() => computeReadingStats(library ?? []), [library]);
   const reportScrollTop = useMemo(() => scrollTopReporter('index'), []);
-
-  // Books that match the search and aren't already being read — those are
-  // what the in-progress list above is for. "Not found" here means "not in
-  // your library yet," same as Library's own search: there's nothing to
-  // start reading for a catalog book nobody owns a copy of.
-  const searchResults = useMemo(() => {
-    if (!search.trim()) return [];
-    return selectLibrary(library ?? [], { filter: 'all', sort: 'title', search }).filter(
-      (entry) => entry.reading_status !== 'reading'
-    );
-  }, [library, search]);
-  const searching = search.trim().length > 0;
 
   if (isPending) return <ScreenSkeleton />;
 
-  // Title/stats icon/stat strip/search stay as a plain sibling above the
-  // FlatList below, the same shape Library's own screen already uses (and
-  // ships fine on real devices) — not a ScrollView + separate header prop,
-  // which measured 0 height on at least one real Android device.
   return (
     <View style={[styles.fill, styles.center, { backgroundColor: theme.colors.background, paddingTop: insets.top }]}>
-    <View style={[styles.fill, { width: '100%', maxWidth: maxContentWidth }]}>
-      <View style={{ gap: theme.spacing.md, paddingHorizontal: pagePadding, paddingTop: theme.spacing.md }}>
-        <View style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' }}>
-          <View style={{ gap: theme.spacing.xs, flex: 1 }}>
-            <Text variant="display">{t('reading.title')}</Text>
-          </View>
+      <View style={[styles.fill, { width: '100%', maxWidth: maxContentWidth }]}>
+        <View style={[styles.header, { paddingHorizontal: pagePadding, paddingTop: theme.spacing.md }]}>
+          <Text variant="display" style={{ flex: 1 }}>
+            {t('reading.title')}
+          </Text>
           <Pressable
             onPress={() => router.push('/reading/stats')}
-            hitSlop={14}
+            hitSlop={8}
             accessibilityRole="button"
             accessibilityLabel={t('reading.statsTitle')}
-            style={{ padding: theme.spacing.xs }}
+            style={({ pressed }) => [
+              styles.iconButton,
+              { backgroundColor: theme.colors.surfaceRaised, borderColor: theme.colors.border },
+              pressed && { opacity: 0.6 },
+            ]}
           >
-            <Ionicons name="stats-chart-outline" size={22} color={theme.colors.text} />
+            <Ionicons name="stats-chart-outline" size={20} color={theme.colors.text} />
           </Pressable>
         </View>
 
-        {inProgress.length > 0 ? (
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md }}>
-            <StatChip icon="book-outline" count={inProgress.length} label={t('reading.statInProgress')} theme={theme} />
-            {stats.finished.month > 0 ? (
-              <>
-                <View style={{ width: 3, height: 3, borderRadius: 2, backgroundColor: theme.colors.border }} />
-                <StatChip
-                  icon="checkmark-circle-outline"
-                  count={stats.finished.month}
-                  label={t('reading.statFinishedMonth')}
-                  theme={theme}
-                />
-              </>
-            ) : null}
-          </View>
-        ) : null}
-
-        <TextField
-          placeholder={t('library.searchPlaceholder')}
-          value={search}
-          onChangeText={setSearch}
-          autoCapitalize="none"
-          autoCorrect={false}
-          returnKeyType="search"
-          trailing={
-            search ? (
-              <Pressable onPress={() => setSearch('')} hitSlop={8} accessibilityLabel={t('common.clear')}>
-                <Ionicons name="close-circle" size={18} color={theme.colors.textSubtle} />
-              </Pressable>
-            ) : (
-              <Ionicons name="search" size={18} color={theme.colors.textSubtle} />
-            )
-          }
-        />
-      </View>
-
-      {searching ? (
-        <FlatList
-          data={searchResults}
-          keyExtractor={(entry) => entry.id}
-          renderItem={({ item }) => <StartReadingRow entry={item} onStarted={() => setSearch('')} />}
-          keyboardShouldPersistTaps="handled"
-          onScroll={reportScrollTop}
-          scrollEventThrottle={16}
-          contentContainerStyle={[
-            searchResults.length === 0 && styles.fill,
-            { paddingHorizontal: pagePadding, paddingTop: theme.spacing.lg, paddingBottom: theme.spacing['2xl'], gap: theme.spacing.md },
-          ]}
-          ListEmptyComponent={
-            <EmptyState
-              icon="search-outline"
-              title={t('library.noResults')}
-              body={t('library.noResultsAddBody')}
-              actionLabel={t('library.noResultsAddCta')}
-              onAction={() => {
-                openAddBook(search.trim());
-              }}
-            />
-          }
-        />
-      ) : (
-        <FlatList
-          // Wide screens show the other books being read as two columns under
-          // the hero card; a changed numColumns needs a fresh list, hence the key.
-          key={isWide ? 'columns-2' : 'columns-1'}
-          data={restInProgress}
-          numColumns={isWide ? 2 : 1}
-          columnWrapperStyle={isWide ? { gap: theme.spacing.lg } : undefined}
-          keyExtractor={(entry) => entry.id}
-          renderItem={({ item }) =>
-            isWide ? (
-              <View style={{ flex: 1, maxWidth: '50%' }}>
-                <ReadingRow entry={item} onUpdate={() => setActiveEntry(item)} />
+        {heroEntry ? (
+          <FlatList
+            data={restInProgress}
+            keyExtractor={(entry) => entry.id}
+            renderItem={({ item }) => (
+              <View style={styles.column}>
+                <ReadingMiniRow entry={item} onUpdate={() => setActiveEntry(item)} />
               </View>
-            ) : (
-              <ReadingRow entry={item} onUpdate={() => setActiveEntry(item)} />
-            )
-          }
-          keyboardShouldPersistTaps="handled"
-          onScroll={reportScrollTop}
-          scrollEventThrottle={16}
-          contentContainerStyle={[
-            inProgress.length === 0 && styles.fill,
-            { paddingHorizontal: pagePadding, paddingTop: theme.spacing.lg, paddingBottom: theme.spacing['2xl'], gap: theme.spacing.lg },
-          ]}
-          ListHeaderComponent={
-            heroEntry ? (
-              <View style={{ gap: theme.spacing.lg }}>
-                <SectionLabel icon="book" label={t('reading.continueReading')} tone="accent" theme={theme} />
-                <HeroReadingCard entry={heroEntry} onUpdate={() => setActiveEntry(heroEntry)} />
+            )}
+            onScroll={reportScrollTop}
+            scrollEventThrottle={16}
+            contentContainerStyle={{ paddingHorizontal: pagePadding, paddingTop: theme.spacing.sm, paddingBottom: theme.spacing['2xl'] }}
+            ListHeaderComponent={
+              <View style={styles.column}>
+                <HeroReading entry={heroEntry} onUpdate={() => setActiveEntry(heroEntry)} />
                 {restInProgress.length > 0 ? (
-                  <SectionLabel label={t('reading.alsoReading')} tone="muted" theme={theme} />
+                  <Text variant="micro" color="textSubtle" style={{ letterSpacing: 0.8, marginTop: theme.spacing.xl, marginBottom: theme.spacing.sm }}>
+                    {t('reading.alsoReading').toUpperCase()}
+                  </Text>
                 ) : null}
               </View>
-            ) : null
-          }
-          ListEmptyComponent={
-            inProgress.length === 0 ? (
-              <EmptyState icon="book-outline" title={t('reading.empty')} body={t('reading.emptyBody')} />
-            ) : null
-          }
-        />
-      )}
-    </View>
+            }
+          />
+        ) : (
+          <EmptyReading onPick={() => goToTab('library')} />
+        )}
+      </View>
 
       <ProgressSheet visible={activeEntry !== null} onClose={() => setActiveEntry(null)} entry={activeEntry} />
     </View>
@@ -203,293 +108,204 @@ export default function ReadingTrackerScreen() {
 
 const styles = StyleSheet.create({
   fill: { flex: 1, flexGrow: 1 },
-  // Same web-container treatment as library.tsx's own "center" style — see
-  // its comment for why this screen (a FlatList owner, not a Screen user)
-  // has to apply maxContentWidth by hand.
   center: { alignItems: 'center' },
+  column: { width: '100%', maxWidth: COLUMN_MAX_WIDTH, alignSelf: 'center' },
+  header: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  glow: { position: 'absolute', borderRadius: 999 },
+  iconButton: { width: 40, height: 40, borderRadius: 20, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
 });
 
-function StatChip({
-  icon,
-  count,
-  label,
-  theme,
-}: {
-  icon: keyof typeof Ionicons.glyphMap;
-  count: number;
-  label: string;
-  theme: ReturnType<typeof useTheme>;
-}) {
-  return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-      <Ionicons name={icon} size={14} color={theme.colors.textMuted} />
-      <Text variant="caption" color="textMuted">
-        <Text variant="label" style={{ fontWeight: '700' }}>
-          {count}
-        </Text>{' '}
-        {label}
-      </Text>
-    </View>
-  );
-}
-
-/** A small uppercase label above a group of cards — an open-book icon marks the accent-toned one. */
-function SectionLabel({
-  icon,
-  label,
-  tone,
-  theme,
-}: {
-  icon?: keyof typeof Ionicons.glyphMap;
-  label: string;
-  tone: 'accent' | 'muted';
-  theme: ReturnType<typeof useTheme>;
-}) {
-  const color = tone === 'accent' ? theme.colors.primary : theme.colors.textSubtle;
-  return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-      {icon ? <Ionicons name={icon} size={13} color={color} /> : null}
-      <Text variant="micro" style={{ color, letterSpacing: 0.6 }}>
-        {label.toUpperCase()}
-      </Text>
-    </View>
-  );
-}
-
-/** The most recently started in-progress book, enlarged with a thicker progress bar and full-width actions. */
-function HeroReadingCard({ entry, onUpdate }: { entry: LibraryEntry; onUpdate: () => void }) {
-  const theme = useTheme();
-  const { isWide } = useLayout();
-  const { t, locale } = useI18n();
-  const router = useRouter();
-  const updateProgress = useUpdateReadingProgress();
-
-  const progressLabel = useMemo(() => describeProgress(entry, t), [entry, t]);
-  const percent = useMemo(() => effectivePercent(entry), [entry]);
-  const paceEstimate = useMemo(() => describePace(entry, t), [entry, t]);
-
-  function finish() {
-    updateProgress.mutate(
-      {
-        userBookId: entry.id,
-        patch: { reading_status: 'finished', date_finished: entry.date_finished ?? new Date().toISOString().slice(0, 10) },
-      },
-      { onSuccess: () => celebrateFinish({ id: entry.id, title: entry.title, authors: entry.authors }) }
-    );
-  }
-
-  return (
-    <Card style={theme.shadow.card}>
-      {/* A separate Pressable, not Card's own onPress — the buttons below need
-          to keep working as their own tap targets, and nesting them inside a
-          single Pressable that also opens the book leaves the buttons' taps
-          racing the card's, same reasoning BookCard's own row never bundles
-          a whole card into one pressable when it holds inner controls. */}
-      <Pressable
-        onPress={() => router.push(`/book/${entry.id}`)}
-        accessibilityRole="button"
-        style={({ pressed }) => [{ flexDirection: 'row', gap: theme.spacing.md }, pressed && { opacity: 0.6 }]}
-      >
-        <BookCover uri={entry.cover_url} title={entry.title} authors={entry.authors} width={84} radius={theme.radius.sm} />
-
-        <View style={{ flex: 1, gap: 2, paddingTop: 2 }}>
-          <Text variant="heading" numberOfLines={2}>
-            {entry.title}
-          </Text>
-          {entry.authors.length > 0 ? (
-            <Text variant="caption" color="textMuted" numberOfLines={1}>
-              {formatAuthors(entry.authors)}
-            </Text>
-          ) : null}
-
-          <Text variant="body" style={{ marginTop: 6 }}>
-            {progressLabel}
-          </Text>
-          {entry.date_started ? (
-            <Text variant="caption" color="textSubtle">
-              {t('book.startedOn', { date: formatDate(entry.date_started, locale) })}
-            </Text>
-          ) : null}
-          {paceEstimate ? (
-            <Text variant="caption" color="textSubtle">
-              {paceEstimate}
-            </Text>
-          ) : null}
-        </View>
-      </Pressable>
-
-      {percent != null ? <ProgressBar percent={percent} theme={theme} size="lg" /> : null}
-
-      <View style={{ flexDirection: 'row', gap: theme.spacing.sm, marginTop: theme.spacing.md }}>
-        {/* Phones: the two buttons share the row. Wide windows: each is as wide as
-            its label (minimum 120), side by side at the left, instead of two
-            500 px slabs. */}
-        <Button title={t('reading.updateProgress')} variant="tint" onPress={onUpdate} style={isWide ? undefined : { flex: 1 }} />
-        <Button
-          title={t('reading.finishBook')}
-          variant="secondary"
-          loading={updateProgress.isPending}
-          onPress={finish}
-          style={isWide ? undefined : { flex: 1 }}
-        />
-      </View>
-    </Card>
-  );
-}
-
-function ReadingRow({ entry, onUpdate }: { entry: LibraryEntry; onUpdate: () => void }) {
-  const theme = useTheme();
-  const { isWide } = useLayout();
-  const { t, locale } = useI18n();
-  const router = useRouter();
-  const updateProgress = useUpdateReadingProgress();
-
-  const progressLabel = useMemo(() => describeProgress(entry, t), [entry, t]);
-  const percent = useMemo(() => effectivePercent(entry), [entry]);
-  const paceEstimate = useMemo(() => describePace(entry, t), [entry, t]);
-
-  function finish() {
-    updateProgress.mutate(
-      {
-        userBookId: entry.id,
-        patch: { reading_status: 'finished', date_finished: entry.date_finished ?? new Date().toISOString().slice(0, 10) },
-      },
-      { onSuccess: () => celebrateFinish({ id: entry.id, title: entry.title, authors: entry.authors }) }
-    );
-  }
-
-  return (
-    <Card style={theme.shadow.card}>
-      {/* Own Pressable, not Card's onPress — see HeroReadingCard's identical comment. */}
-      <Pressable
-        onPress={() => router.push(`/book/${entry.id}`)}
-        accessibilityRole="button"
-        style={({ pressed }) => [{ flexDirection: 'row', gap: theme.spacing.md }, pressed && { opacity: 0.6 }]}
-      >
-        <BookCover uri={entry.cover_url} title={entry.title} width={56} radius={theme.radius.sm} />
-
-        <View style={{ flex: 1, gap: 2 }}>
-          <Text variant="bodyStrong" numberOfLines={2}>
-            {entry.title}
-          </Text>
-          {entry.authors.length > 0 ? (
-            <Text variant="caption" color="textMuted" numberOfLines={1}>
-              {formatAuthors(entry.authors)}
-            </Text>
-          ) : null}
-
-          <Text variant="body" style={{ marginTop: 4 }}>
-            {progressLabel}
-          </Text>
-          {percent != null ? <ProgressBar percent={percent} theme={theme} /> : null}
-          {entry.date_started ? (
-            <Text variant="caption" color="textSubtle">
-              {t('book.startedOn', { date: formatDate(entry.date_started, locale) })}
-            </Text>
-          ) : null}
-          {paceEstimate ? (
-            <Text variant="caption" color="textSubtle">
-              {paceEstimate}
-            </Text>
-          ) : null}
-        </View>
-      </Pressable>
-
-      <View style={{ flexDirection: 'row', gap: theme.spacing.sm, marginTop: theme.spacing.md }}>
-        <Button title={t('reading.updateProgress')} variant="secondary" size="sm" onPress={onUpdate} style={isWide ? undefined : { flex: 1 }} />
-        <Button
-          title={t('reading.finishBook')}
-          variant="secondary"
-          size="sm"
-          loading={updateProgress.isPending}
-          onPress={finish}
-          style={isWide ? undefined : { flex: 1 }}
-        />
-      </View>
-    </Card>
-  );
-}
-
-/**
- * A search match not currently being read — one tap starts it, same
- * date_started-if-not-already-set rule book/[id].tsx's changeStatus uses.
- * onStarted clears the search afterward, which is "back to the tracker's
- * default page": the search UI drops away and the in-progress list (now
- * including this book) is what's showing.
- */
-function StartReadingRow({ entry, onStarted }: { entry: LibraryEntry; onStarted: () => void }) {
+/** Nothing being read: a small stack of covers and one clear way to pick a book. */
+function EmptyReading({ onPick }: { onPick: () => void }) {
   const theme = useTheme();
   const { t } = useI18n();
-  const updateProgress = useUpdateReadingProgress();
-
-  // Fire-and-forget, same as the in-progress list's own "Finish book"
-  // button above — clearing the search happens immediately on tap rather
-  // than waiting on the mutation to resolve, so "back to the tracker's
-  // default page" isn't held up by (or silently stuck on) a network
-  // round-trip.
-  function start() {
-    if (entry.reading_status === 'finished') {
-      const message = t('reading.rereadBody', { title: entry.title });
-      if (Platform.OS === 'web') {
-        if (globalThis.confirm(message)) reread();
-        return;
-      }
-      Alert.alert(t('reading.rereadTitle'), message, [
-        { text: t('common.cancel'), style: 'cancel' },
-        { text: t('reading.rereadConfirm'), onPress: reread },
-      ]);
-      return;
-    }
-
-    updateProgress.mutate({
-      userBookId: entry.id,
-      patch: { reading_status: 'reading', date_started: entry.date_started ?? new Date().toISOString().slice(0, 10) },
-    });
-    onStarted();
-  }
-
-  // A fresh read, not a resumed one: date_started resets to today and
-  // current_page/progress_percent are cleared so the progress bar doesn't
-  // start out looking nearly done. rating/review/date_finished must also go
-  // — the review_requires_finished check constraint (0020_reading_progress.sql)
-  // rejects any of them staying set once reading_status isn't 'finished',
-  // the same rule book/[id].tsx's changeStatus already follows when leaving
-  // "finished" for any other status.
-  function reread() {
-    updateProgress.mutate({
-      userBookId: entry.id,
-      patch: {
-        reading_status: 'reading',
-        date_started: new Date().toISOString().slice(0, 10),
-        date_finished: null,
-        current_page: null,
-        progress_percent: null,
-        rating: null,
-        review: null,
-      },
-    });
-    onStarted();
-  }
+  const { pagePadding } = useLayout();
+  const card = { width: 76, height: 114, position: 'absolute' as const, borderRadius: theme.radius.sm };
 
   return (
-    <Card>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md }}>
-        <BookCover uri={entry.cover_url} title={entry.title} width={48} radius={theme.radius.sm} />
+    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: pagePadding + 8, paddingBottom: 60, gap: theme.spacing.sm }}>
+      <View style={{ width: 150, height: 140, marginBottom: theme.spacing.md }}>
+        <View style={[card, { left: 4, top: 18, backgroundColor: '#4A4F57', transform: [{ rotate: '-9deg' }] }]} />
+        <View style={[card, { right: 4, top: 18, backgroundColor: '#7A2635', transform: [{ rotate: '9deg' }] }]} />
+        <View style={[card, { left: 37, top: 0, backgroundColor: '#1F5C4A' }]} />
+      </View>
+      <Text variant="heading" style={{ textAlign: 'center' }}>
+        {t('reading.empty')}
+      </Text>
+      <Text variant="body" color="textMuted" style={{ textAlign: 'center' }}>
+        {t('reading.emptyBodyPick')}
+      </Text>
+      <Button title={t('reading.pickBook')} onPress={onPick} style={{ marginTop: theme.spacing.md, alignSelf: 'stretch' }} />
+    </View>
+  );
+}
 
-        <View style={{ flex: 1, gap: 2 }}>
-          <Text variant="bodyStrong" numberOfLines={2}>
-            {entry.title}
-          </Text>
-          {entry.authors.length > 0 ? (
-            <Text variant="caption" color="textMuted" numberOfLines={1}>
-              {formatAuthors(entry.authors)}
-            </Text>
-          ) : null}
+/** Marks a book finished (today, unless already dated) and celebrates. */
+function useFinishBook(entry: LibraryEntry) {
+  const updateProgress = useUpdateReadingProgress();
+  function finish() {
+    updateProgress.mutate(
+      {
+        userBookId: entry.id,
+        patch: { reading_status: 'finished', date_finished: entry.date_finished ?? new Date().toISOString().slice(0, 10) },
+      },
+      { onSuccess: () => celebrateFinish({ id: entry.id, title: entry.title, authors: entry.authors }) }
+    );
+  }
+  return { finish, finishing: updateProgress.isPending };
+}
+
+/** The book being read right now: big cover with a soft glow, one percentage, one bar, one button. */
+function HeroReading({ entry, onUpdate }: { entry: LibraryEntry; onUpdate: () => void }) {
+  const theme = useTheme();
+  const { isWide } = useLayout();
+  const { t } = useI18n();
+  const router = useRouter();
+  const { finish, finishing } = useFinishBook(entry);
+
+  const percent = useMemo(() => effectivePercent(entry), [entry]);
+  const total = effectiveTotal(entry);
+  const paceEstimate = useMemo(() => describePace(entry, t), [entry, t]);
+  const coverWidth = isWide ? 150 : 128;
+  const coverHeight = Math.round(coverWidth * 1.5);
+  const clamped = percent == null ? null : Math.max(0, Math.min(100, percent));
+
+  return (
+    <View style={{ alignItems: 'center', paddingTop: theme.spacing.md }}>
+      <Pressable
+        onPress={() => router.push(`/book/${entry.id}`)}
+        accessibilityRole="button"
+        accessibilityLabel={entry.title}
+        style={({ pressed }) => [{ alignItems: 'center' }, pressed && { opacity: 0.7 }]}
+      >
+        <View style={{ width: coverWidth + 120, height: coverHeight + 36, alignItems: 'center', justifyContent: 'center' }}>
+          {/* A soft glow in the brand green: two stacked, translucent discs. */}
+          <View style={[styles.glow, { width: coverHeight + 36, height: coverHeight + 36, backgroundColor: theme.colors.primary, opacity: 0.09 }]} />
+          <View style={[styles.glow, { width: coverHeight - 24, height: coverHeight - 24, backgroundColor: theme.colors.primary, opacity: 0.13 }]} />
+          <View style={{ borderRadius: theme.radius.md, ...theme.shadow.raised }}>
+            <BookCover uri={entry.cover_url} title={entry.title} authors={entry.authors} width={coverWidth} radius={theme.radius.md} />
+          </View>
         </View>
 
-        <Button title={t('reading.startReading')} variant="secondary" size="sm" loading={updateProgress.isPending} onPress={start} />
+        <Text variant="title" numberOfLines={2} style={{ textAlign: 'center', marginTop: theme.spacing.sm }}>
+          {entry.title}
+        </Text>
+        {entry.authors.length > 0 ? (
+          <Text variant="body" color="textMuted" numberOfLines={1} style={{ textAlign: 'center' }}>
+            {formatAuthors(entry.authors)}
+          </Text>
+        ) : null}
+      </Pressable>
+
+      <View style={{ width: '100%', marginTop: theme.spacing.lg }}>
+        {clamped != null ? (
+          <>
+            <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' }}>
+              <Text style={{ fontSize: 36, lineHeight: 42, fontWeight: '800', letterSpacing: -0.5, color: theme.colors.primary }}>
+                {clamped}%
+              </Text>
+              {total && entry.current_page ? (
+                <Text variant="caption" color="textMuted">
+                  {t('reading.pageOfTotal', { page: entry.current_page, total })}
+                </Text>
+              ) : null}
+            </View>
+            <View style={{ height: 12, borderRadius: 6, backgroundColor: theme.colors.surfaceSunken, overflow: 'hidden', marginTop: 6 }}>
+              <View style={{ height: '100%', width: `${clamped}%`, borderRadius: 6, backgroundColor: theme.colors.primary }} />
+            </View>
+            {paceEstimate ? (
+              <Text variant="caption" color="textSubtle" style={{ marginTop: 8 }}>
+                {paceEstimate}
+              </Text>
+            ) : null}
+          </>
+        ) : (
+          <Text variant="body" color="textMuted" style={{ textAlign: 'center' }}>
+            {t('book.progressEmpty')}
+          </Text>
+        )}
       </View>
-    </Card>
+
+      <View style={{ flexDirection: 'row', gap: theme.spacing.sm, marginTop: theme.spacing.lg, width: '100%' }}>
+        <Button title={t('reading.updateProgress')} size="lg" onPress={onUpdate} style={{ flex: 1 }} />
+        <Pressable
+          onPress={finish}
+          disabled={finishing}
+          accessibilityRole="button"
+          accessibilityLabel={t('reading.finishBook')}
+          style={({ pressed }) => [
+            {
+              width: 54,
+              height: 54,
+              borderRadius: theme.radius.lg,
+              borderWidth: 1,
+              borderColor: theme.colors.border,
+              backgroundColor: theme.colors.surfaceRaised,
+              alignItems: 'center',
+              justifyContent: 'center',
+            },
+            pressed && { opacity: 0.6 },
+          ]}
+        >
+          {finishing ? (
+            <ActivityIndicator size="small" color={theme.colors.primary} />
+          ) : (
+            <Ionicons name="checkmark" size={24} color={theme.colors.text} />
+          )}
+        </Pressable>
+      </View>
+    </View>
+  );
+}
+
+/** Another book in progress: small cover, title, thin bar; tap opens the book, the % opens the page editor. */
+function ReadingMiniRow({ entry, onUpdate }: { entry: LibraryEntry; onUpdate: () => void }) {
+  const theme = useTheme();
+  const router = useRouter();
+  const { t } = useI18n();
+  const percent = useMemo(() => effectivePercent(entry), [entry]);
+  const clamped = percent == null ? 0 : Math.max(0, Math.min(100, percent));
+
+  return (
+    <Pressable
+      onPress={() => router.push(`/book/${entry.id}`)}
+      accessibilityRole="button"
+      style={({ pressed }) => [
+        {
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: theme.spacing.md,
+          padding: theme.spacing.sm,
+          marginBottom: theme.spacing.sm,
+          borderRadius: theme.radius.lg,
+          borderWidth: 1,
+          borderColor: theme.colors.border,
+          backgroundColor: theme.colors.surfaceRaised,
+        },
+        pressed && { opacity: 0.7 },
+      ]}
+    >
+      <BookCover uri={entry.cover_url} title={entry.title} width={40} radius={theme.radius.sm} />
+      <View style={{ flex: 1 }}>
+        <Text variant="bodyStrong" numberOfLines={1}>
+          {entry.title}
+        </Text>
+        <View style={{ height: 6, borderRadius: 3, backgroundColor: theme.colors.surfaceSunken, overflow: 'hidden', marginTop: 8 }}>
+          <View style={{ height: '100%', width: `${clamped}%`, borderRadius: 3, backgroundColor: theme.colors.primary }} />
+        </View>
+      </View>
+      <Pressable
+        onPress={onUpdate}
+        hitSlop={10}
+        accessibilityRole="button"
+        accessibilityLabel={t('reading.updateProgress')}
+        style={{ paddingHorizontal: 6, paddingVertical: 8 }}
+      >
+        <Text variant="bodyStrong" style={{ color: theme.colors.primary }}>
+          {percent == null ? '—' : `${clamped}%`}
+        </Text>
+      </Pressable>
+    </Pressable>
   );
 }
 
@@ -505,75 +321,12 @@ function effectivePercent(entry: LibraryEntry): number | null {
   return entry.progress_percent;
 }
 
-function describeProgress(entry: LibraryEntry, t: ReturnType<typeof useI18n>['t']): string {
-  const total = effectiveTotal(entry);
-  if (total && entry.current_page) {
-    const percent = Math.round((entry.current_page / total) * 100);
-    return t('book.progressPageOf', { page: entry.current_page, total, percent });
-  }
-  if (entry.progress_percent != null) return t('book.progressPercent', { percent: entry.progress_percent });
-  return t('book.progressEmpty');
-}
-
 function describePace(entry: LibraryEntry, t: ReturnType<typeof useI18n>['t']): string | null {
   const total = effectiveTotal(entry);
   if (!total || !entry.current_page) return null;
 
   const pagesLeft = Math.max(0, total - entry.current_page);
   return pagesLeft > 0 ? t('book.pagesLeft', { count: pagesLeft }) : null;
-}
-
-/**
- * A fill bar showing progress toward the effective total — full once the reader
- * hits the last page. The hero card uses the thicker `lg` size with a trailing
- * percent pill; compact rows use the default thin bar.
- */
-function ProgressBar({
-  percent,
-  theme,
-  size = 'sm',
-}: {
-  percent: number;
-  theme: ReturnType<typeof useTheme>;
-  size?: 'sm' | 'lg';
-}) {
-  const clamped = Math.max(0, Math.min(100, percent));
-  const height = size === 'lg' ? 8 : 6;
-  const track = (
-    <View
-      style={{
-        flex: 1,
-        height,
-        borderRadius: height / 2,
-        backgroundColor: theme.colors.surfaceSunken,
-        overflow: 'hidden',
-      }}
-    >
-      <View style={{ height: '100%', width: `${clamped}%`, borderRadius: height / 2, backgroundColor: theme.colors.primary }} />
-    </View>
-  );
-
-  if (size !== 'lg') {
-    return <View style={{ marginTop: 6 }}>{track}</View>;
-  }
-
-  return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm, marginTop: theme.spacing.sm }}>
-      {track}
-      <View
-        style={{
-          backgroundColor: theme.colors.primarySoft,
-          paddingHorizontal: theme.spacing.sm,
-          paddingVertical: 3,
-          borderRadius: theme.radius.pill,
-        }}
-      >
-        <Text variant="caption" style={{ color: theme.colors.primaryOnSoft, fontWeight: '700' }}>
-          {clamped}%
-        </Text>
-      </View>
-    </View>
-  );
 }
 
 function ProgressSheet({ visible, onClose, entry }: { visible: boolean; onClose: () => void; entry: LibraryEntry | null }) {

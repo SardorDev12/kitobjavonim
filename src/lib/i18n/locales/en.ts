@@ -321,6 +321,9 @@ export const en = {
   'reading.shareStreak_other': '{{count}} day streak',
   'reading.continueReading': 'Continue reading',
   'reading.alsoReading': 'Also reading',
+  'reading.pageOfTotal': '{{page}} / {{total}} pages',
+  'reading.pickBook': 'Pick a book',
+  'reading.emptyBodyPick': 'Pick a book from your library and start reading.',
   'reading.statInProgress': 'in progress',
   'reading.statFinishedMonth': 'finished this month',
 

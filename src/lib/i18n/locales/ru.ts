@@ -336,6 +336,9 @@ export const ru: LocaleCatalogue = {
   'reading.shareStreak_other': '{{count}} дней подряд',
   'reading.continueReading': 'Продолжить чтение',
   'reading.alsoReading': 'Также читаете',
+  'reading.pageOfTotal': '{{page}} / {{total}} стр.',
+  'reading.pickBook': 'Выбрать книгу',
+  'reading.emptyBodyPick': 'Выберите книгу из библиотеки и начните читать.',
   'reading.statInProgress': 'в процессе',
   'reading.statFinishedMonth': 'завершено в этом месяце',
 

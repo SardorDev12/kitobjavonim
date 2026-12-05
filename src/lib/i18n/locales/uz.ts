@@ -324,6 +324,9 @@ export const uz: LocaleCatalogue = {
   'reading.shareStreak_other': '{{count}} kunlik ketma-ketlik',
   'reading.continueReading': 'Oʻqishni davom ettirish',
   'reading.alsoReading': 'Yana oʻqilmoqda',
+  'reading.pageOfTotal': '{{page}} / {{total}} bet',
+  'reading.pickBook': 'Kitob tanlash',
+  'reading.emptyBodyPick': 'Kutubxonangizdan kitob tanlang va o‘qishni boshlang.',
   'reading.statInProgress': 'oʻqilmoqda',
   'reading.statFinishedMonth': 'shu oy tugatilgan',
 
