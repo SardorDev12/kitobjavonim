@@ -44,7 +44,6 @@ export const en = {
   'auth.welcomeTitle': 'Your library, in your pocket',
   'auth.welcomeSubtitle':
     'Catalogue the books you own, remember where each one sits, and pass on the ones you no longer need.',
-  'auth.panel.scan': 'Scan a cover to add a book',
   'auth.panel.progress': 'Track every page you read',
   'auth.panel.swap': 'Swap or sell books you\'ve finished',
   'auth.signIn': 'Sign in',
@@ -242,11 +241,6 @@ export const en = {
   'manual.addCoverWeb': 'Add or drag in a cover',
   'manual.coverNotImage': "That doesn't look like an image file — try dragging a JPG or PNG.",
   'manual.changeCover': 'Change cover',
-  'manual.scanCover': 'Scan cover for title & author',
-  'manual.scanning': 'Reading cover…',
-  'manual.scanFilled': 'Filled in from the cover — check it over.',
-  'manual.scanEmpty': "Couldn't make out clear text — fill in manually.",
-  'manual.scanFailed': 'Scan failed — fill in manually.',
 
   'manual.titleRequired': 'A title is required',
 

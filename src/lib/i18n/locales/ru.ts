@@ -43,7 +43,6 @@ export const ru: LocaleCatalogue = {
   'auth.welcomeTitle': 'Ваша библиотека в кармане',
   'auth.welcomeSubtitle':
     'Составьте каталог своих книг, помните, где стоит каждая, и отдавайте те, что больше не нужны.',
-  'auth.panel.scan': 'Добавляйте книги, сканируя обложку',
   'auth.panel.progress': 'Отслеживайте каждую прочитанную страницу',
   'auth.panel.swap': 'Меняйте или продавайте прочитанные книги',
   'auth.signIn': 'Войти',
@@ -247,11 +246,6 @@ export const ru: LocaleCatalogue = {
   'manual.addCoverWeb': 'Добавьте или перетащите обложку',
   'manual.coverNotImage': 'Это не похоже на файл изображения — попробуйте JPG или PNG.',
   'manual.changeCover': 'Изменить обложку',
-  'manual.scanCover': 'Распознать название и автора с обложки',
-  'manual.scanning': 'Читаем обложку…',
-  'manual.scanFilled': 'Заполнено по обложке — проверьте.',
-  'manual.scanEmpty': 'Не удалось разобрать текст — заполните вручную.',
-  'manual.scanFailed': 'Не удалось распознать — заполните вручную.',
 
   'manual.titleRequired': 'Укажите название',
 

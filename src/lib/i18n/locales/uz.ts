@@ -47,7 +47,6 @@ export const uz: LocaleCatalogue = {
   'auth.welcomeTitle': 'Kutubxonangiz choʻntagingizda',
   'auth.welcomeSubtitle':
     'Oʻzingizdagi kitoblarni roʻyxatga oling, har biri qayerda turishini eslab qoling va keraksizlarini boshqalarga bering.',
-  'auth.panel.scan': 'Muqovani skanerlab kitob qoʻshing',
   'auth.panel.progress': 'Oʻqigan har bir betingizni kuzating',
   'auth.panel.swap': 'Oʻqib boʻlgan kitoblarni almashing yoki soting',
   'auth.signIn': 'Kirish',
@@ -245,11 +244,6 @@ export const uz: LocaleCatalogue = {
   'manual.addCoverWeb': 'Qoʻshing yoki muqovani shu yerga tashlang',
   'manual.coverNotImage': "Bu rasm fayliga oʻxshamayapti — JPG yoki PNG bilan urinib koʻring.",
   'manual.changeCover': 'Muqovani almashtirish',
-  'manual.scanCover': 'Muqovadan nom va muallifni aniqlash',
-  'manual.scanning': 'Muqova oʻqilmoqda…',
-  'manual.scanFilled': 'Muqovadan toʻldirildi — tekshirib chiqing.',
-  'manual.scanEmpty': 'Aniq matn topilmadi — qoʻlda toʻldiring.',
-  'manual.scanFailed': 'Aniqlab boʻlmadi — qoʻlda toʻldiring.',
 
   'manual.titleRequired': 'Kitob nomi kerak',
 

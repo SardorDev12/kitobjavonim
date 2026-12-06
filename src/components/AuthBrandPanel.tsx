@@ -20,7 +20,6 @@ export function AuthBrandPanel() {
   const { t } = useI18n();
 
   const points: { icon: keyof typeof Ionicons.glyphMap; text: string }[] = [
-    { icon: 'scan-outline', text: t('auth.panel.scan') },
     { icon: 'book-outline', text: t('auth.panel.progress') },
     { icon: 'swap-horizontal', text: t('auth.panel.swap') },
   ];

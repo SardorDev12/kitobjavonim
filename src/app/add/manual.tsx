@@ -13,7 +13,6 @@ import { describeError } from '@/lib/errors';
 import { parseAuthors } from '@/lib/format';
 import { useI18n } from '@/lib/i18n';
 import { pickAndUploadBookCover, uploadDroppedBookCover } from '@/lib/images';
-import { scanCoverText } from '@/lib/ocr';
 import { findWishlistMatch, useWishlist } from '@/lib/queries/wishlist';
 import { useImageDropZone } from '@/lib/useImageDropZone';
 import { useLayout, useTheme } from '@/theme';
@@ -45,15 +44,12 @@ export default function ManualEntryScreen() {
   const [coverUrl, setCoverUrl] = useState<string | null>(null);
   const [coverUploading, setCoverUploading] = useState(false);
   const [coverError, setCoverError] = useState<string | null>(null);
-  const [scanning, setScanning] = useState(false);
-  const [scanMessage, setScanMessage] = useState<string | null>(null);
 
   async function pickCover() {
     if (!user || coverUploading) return;
 
     setCoverUploading(true);
     setCoverError(null);
-    setScanMessage(null);
     try {
       const url = await pickAndUploadBookCover(user.id, t);
       if (url) setCoverUrl(url);
@@ -69,7 +65,6 @@ export default function ManualEntryScreen() {
 
     setCoverUploading(true);
     setCoverError(null);
-    setScanMessage(null);
     try {
       const url = await uploadDroppedBookCover(user.id, file);
       if (url) setCoverUrl(url);
@@ -82,40 +77,6 @@ export default function ManualEntryScreen() {
   }
 
   const { ref: coverDropRef, isDragOver: coverDragOver } = useImageDropZone(dropCover, !coverUploading);
-
-  // Overwrites title/authors with whatever the current cover reads as — the
-  // user pressed "scan" for this exact cover, so that result should win over
-  // whatever was there before, not defer to it.
-  async function scanCover() {
-    if (!coverUrl || scanning) return;
-
-    setScanning(true);
-    setScanMessage(null);
-    try {
-      const result = await scanCoverText(coverUrl);
-      const filledTitle = !!result?.title;
-      const filledAuthors = (result?.authors.length ?? 0) > 0;
-
-      if (filledTitle) setTitle(result!.title!);
-      if (filledAuthors) setAuthors(result!.authors.join(', '));
-
-      setScanMessage(filledTitle || filledAuthors ? t('manual.scanFilled') : t('manual.scanEmpty'));
-    } catch (cause) {
-      // Surfaces the Edge Function's own message (e.g. a Gemini quota/model
-      // error) when there is one, rather than a generic failure notice that
-      // looks identical whether the service is down or just misconfigured —
-      // routed through describeError so a plain connectivity failure still
-      // gets the app's normal friendly wording instead of the raw "Failed to
-      // fetch"/"Network request failed" a browser or RN's fetch throws.
-      // describeError's own fallback (no message at all on the thrown value)
-      // is the generic error copy; manual.scanFailed says the same thing
-      // more usefully here, since it also points at what to do next.
-      const description = describeError(cause, t);
-      setScanMessage(description === t('error.generic') ? t('manual.scanFailed') : description);
-    } finally {
-      setScanning(false);
-    }
-  }
 
   function proceed(candidate: BookCandidate) {
     setPendingBook(candidate);
@@ -225,24 +186,6 @@ export default function ManualEntryScreen() {
           <Text variant="caption" color="danger">
             {coverError}
           </Text>
-        ) : null}
-
-        {coverUrl ? (
-          <View style={{ gap: 4 }}>
-            <Button
-              title={scanning ? t('manual.scanning') : t('manual.scanCover')}
-              variant="secondary"
-              size="sm"
-              icon="text-outline"
-              loading={scanning}
-              onPress={scanCover}
-            />
-            {scanMessage ? (
-              <Text variant="caption" color="textSubtle">
-                {scanMessage}
-              </Text>
-            ) : null}
-          </View>
         ) : null}
 
         <TextField
