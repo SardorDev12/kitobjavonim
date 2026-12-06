@@ -38,7 +38,7 @@ export default function ManualEntryScreen() {
   const { data: wishlist } = useWishlist();
 
   const [title, setTitle] = useState(flow?.params.title ?? params.title ?? '');
-  const [authors, setAuthors] = useState('');
+  const [authors, setAuthors] = useState(flow?.params.authors ?? '');
   const [pages, setPages] = useState('');
   const [titleError, setTitleError] = useState<string | null>(null);
   const [coverUrl, setCoverUrl] = useState<string | null>(null);
@@ -107,7 +107,7 @@ export default function ManualEntryScreen() {
     // Even when the user skips or dismisses this, add/configure.tsx clears
     // the matching wishlist entry unconditionally once the book is actually
     // saved — this prompt is just an earlier, optional heads-up.
-    const match = findWishlistMatch(wishlist, candidate.title, candidate.authors);
+    const match = flow?.params.fromWishlist ? null : findWishlistMatch(wishlist, candidate.title, candidate.authors);
     if (!match) {
       proceed(candidate);
       return;

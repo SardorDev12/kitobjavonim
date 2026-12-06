@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import ConfigureScreen from '@/app/add/configure';
 import ManualEntryScreen from '@/app/add/manual';
-import { closeAddBook, AddFlowContext, useAddBookDialogOpen, type AddFlow, type AddStep } from '@/features/add/addFlow';
+import { closeAddBook, AddFlowContext, takePendingAddExtra, useAddBookDialogOpen, type AddFlow, type AddParams, type AddStep } from '@/features/add/addFlow';
 import { usePendingAddQuery } from '@/features/add/pendingAddQuery';
 import { useI18n } from '@/lib/i18n';
 import { useLayout, useTheme } from '@/theme';
@@ -29,7 +29,7 @@ export function AddBookDialog() {
   const visible = useAddBookDialogOpen();
 
   const [step, setStep] = useState<AddStep>('manual');
-  const [params, setParams] = useState<{ title?: string }>({});
+  const [params, setParams] = useState<AddParams>({});
 
   // Phones: drag the title bar down to close the sheet.
   //
@@ -97,7 +97,7 @@ export function AddBookDialog() {
 
   // A title carried in from "not found — add it" on Library/Reading. Declared
   // after the effect above so that effect's reset can't wipe it.
-  usePendingAddQuery((query) => setParams({ title: query }));
+  usePendingAddQuery((query) => setParams({ title: query, ...takePendingAddExtra() }));
 
   const flow = useMemo<AddFlow>(
     () => ({
@@ -200,7 +200,7 @@ export function AddBookDialog() {
               {/* The form stays mounted (just hidden) while on the details step, so
                   going back finds what was typed. A new title from outside remounts it. */}
               <View style={[styles.body, step === 'configure' && { display: 'none' }]}>
-                <ManualEntryScreen key={params.title ?? ''} />
+                <ManualEntryScreen key={`${params.title ?? ''}|${params.authors ?? ''}`} />
               </View>
               {step === 'configure' ? <ConfigureScreen /> : null}
             </View>
