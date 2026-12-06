@@ -1,4 +1,4 @@
-import { Tabs } from 'expo-router';
+import { Tabs, useRouter } from 'expo-router';
 import { Image } from 'expo-image';
 import type { ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
@@ -153,6 +153,7 @@ function Sidebar({ state, descriptors, navigation, insets }: TabBarProps) {
   const { t } = useI18n();
   const { profile } = useAuth();
   const { data: library } = useLibrary();
+  const router = useRouter();
 
   function go(routeName: string) {
     const index = state.routes.findIndex((route) => route.name === routeName);
@@ -223,6 +224,8 @@ function Sidebar({ state, descriptors, navigation, insets }: TabBarProps) {
             onPress={() => go(route.name)}
           />
         ))}
+        {/* Not a tab — opens its own page. */}
+        <SidebarRow label={t('wishlist.title')} focused={false} onPress={() => router.push('/wishlist')} />
       </View>
 
       <View style={{ flex: 1 }} />

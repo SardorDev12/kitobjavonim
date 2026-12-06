@@ -367,6 +367,26 @@ export default function LibraryScreen() {
             </View>
 
             <View style={styles.headerActions}>
+              {/* Phones: the wishlist lives here; on wide windows it's in the sidebar. */}
+              {isWide ? null : (
+                <Pressable
+                  onPress={() => router.push('/wishlist')}
+                  hitSlop={8}
+                  accessibilityRole="button"
+                  accessibilityLabel={t('wishlist.title')}
+                  style={({ pressed }) => [
+                    styles.iconButton,
+                    {
+                      backgroundColor: theme.colors.surface,
+                      borderColor: theme.colors.border,
+                      borderRadius: theme.radius.md,
+                      opacity: pressed ? 0.7 : 1,
+                    },
+                  ]}
+                >
+                  <Ionicons name="heart-outline" size={18} color={theme.colors.textMuted} />
+                </Pressable>
+              )}
               <Pressable
                 onPress={() => setViewMenuOpen(true)}
                 hitSlop={8}
