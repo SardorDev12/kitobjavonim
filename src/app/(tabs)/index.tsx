@@ -5,10 +5,14 @@ import { ActivityIndicator, Alert, FlatList, Platform, Pressable, StyleSheet, Vi
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BookCover } from '@/components/BookCover';
+import { ProgressRing } from '@/components/ProgressRing';
 import { Button, ScreenSkeleton, Sheet, Text, TextField } from '@/components/ui';
 import { goToTab } from '@/features/tabs/activeTab';
 import { celebrateFinish } from '@/features/reading/celebration';
 import { scrollTopReporter } from '@/features/refresh/appRefresh';
+import { useMinutesLog } from '@/features/reading/readingMinutes';
+import { DAILY_GOAL_MINUTES, minutesStreak, minutesToday } from '@/features/reading/readingMinutesCalc';
+import { remainingSeconds, startSession, useNow, useReadingSession } from '@/features/reading/readingTimer';
 import { formatAuthors } from '@/lib/format';
 import { useI18n } from '@/lib/i18n';
 import { useLibrary, useUpdateReadingProgress, useUpdateUserBook } from '@/lib/queries/library';
@@ -87,6 +91,7 @@ export default function ReadingTrackerScreen() {
             contentContainerStyle={{ paddingHorizontal: pagePadding, paddingTop: theme.spacing.sm, paddingBottom: theme.spacing['2xl'] }}
             ListHeaderComponent={
               <View style={styles.column}>
+                <GoalCard />
                 <HeroReading entry={heroEntry} onUpdate={() => setActiveEntry(heroEntry)} />
                 {restInProgress.length > 0 ? (
                   <Text variant="micro" color="textSubtle" style={{ letterSpacing: 0.8, marginTop: theme.spacing.xl, marginBottom: theme.spacing.sm }}>
@@ -112,8 +117,84 @@ const styles = StyleSheet.create({
   column: { width: '100%', maxWidth: COLUMN_MAX_WIDTH, alignSelf: 'center' },
   header: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   glow: { position: 'absolute', borderRadius: 999 },
+  goal: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, marginTop: 4 },
+  streak: { paddingHorizontal: 10, paddingVertical: 4 },
   iconButton: { width: 40, height: 40, borderRadius: 20, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
 });
+
+/** Today's reading minutes against the daily goal, and the streak. */
+function GoalCard() {
+  const theme = useTheme();
+  const { t } = useI18n();
+  const log = useMinutesLog();
+  const done = minutesToday(log);
+  const streak = minutesStreak(log);
+
+  return (
+    <View
+      style={[
+        styles.goal,
+        { backgroundColor: theme.colors.surfaceRaised, borderColor: theme.colors.border, borderRadius: theme.radius.lg, padding: theme.spacing.md, gap: theme.spacing.md },
+      ]}
+    >
+      <ProgressRing size={46} progress={done / DAILY_GOAL_MINUTES} color={theme.colors.primary} trackColor={theme.colors.surfaceSunken} thickness={7} segments={36} />
+      <View style={{ flex: 1 }}>
+        <Text variant="caption" color="textMuted">
+          {t('reading.timer.goal')}
+        </Text>
+        <Text variant="bodyStrong">{t('reading.timer.minutesOf', { done: Math.min(done, 9999), goal: DAILY_GOAL_MINUTES })}</Text>
+      </View>
+      {streak > 0 ? (
+        <View style={[styles.streak, { backgroundColor: theme.colors.accentSoft, borderRadius: theme.radius.pill }]}>
+          <Text variant="caption" style={{ color: theme.colors.accent, fontWeight: '700' }}>
+            🔥 {t('reading.timer.streakDays', { count: streak })}
+          </Text>
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+/** Starts a 30-minute session, or returns to the one already running. */
+function TimerButton({ entry }: { entry: LibraryEntry }) {
+  const session = useReadingSession();
+  return session ? <RunningTimerButton /> : <IdleTimerButton entry={entry} />;
+}
+
+function IdleTimerButton({ entry }: { entry: LibraryEntry }) {
+  const { t } = useI18n();
+  const router = useRouter();
+  return (
+    <Button
+      title={t('reading.timer.start')}
+      size="lg"
+      icon="timer-outline"
+      block
+      onPress={() => {
+        startSession(entry.id);
+        router.push('/reading/timer');
+      }}
+    />
+  );
+}
+
+function RunningTimerButton() {
+  const { t } = useI18n();
+  const router = useRouter();
+  const session = useReadingSession();
+  const now = useNow(1000);
+  const left = session ? remainingSeconds(session, now) : 0;
+  const time = `${String(Math.floor(left / 60)).padStart(2, '0')}:${String(left % 60).padStart(2, '0')}`;
+  return (
+    <Button
+      title={left > 0 ? t('reading.timer.banner', { time }) : t('reading.timer.doneSub')}
+      size="lg"
+      icon="timer-outline"
+      block
+      onPress={() => router.push('/reading/timer')}
+    />
+  );
+}
 
 /** Nothing being read: a small stack of covers and one clear way to pick a book. */
 function EmptyReading({ onPick }: { onPick: () => void }) {
@@ -241,8 +322,12 @@ function HeroReading({ entry, onUpdate }: { entry: LibraryEntry; onUpdate: () =>
         )}
       </View>
 
-      <View style={{ flexDirection: 'row', gap: theme.spacing.sm, marginTop: theme.spacing.lg, width: '100%' }}>
-        <Button title={t('reading.updateProgress')} size="lg" onPress={onUpdate} style={{ flex: 1 }} />
+      <View style={{ width: '100%', marginTop: theme.spacing.lg }}>
+        <TimerButton entry={entry} />
+      </View>
+
+      <View style={{ flexDirection: 'row', gap: theme.spacing.sm, marginTop: theme.spacing.sm, width: '100%' }}>
+        <Button title={t('reading.updateProgress')} variant="secondary" size="lg" onPress={onUpdate} style={{ flex: 1 }} />
         <Pressable
           onPress={finish}
           disabled={finishing}

@@ -436,6 +436,7 @@ function RootNavigator() {
         <Stack.Screen name="wishlist/index" options={{ headerShown: false, title: '' }} />
         <Stack.Screen name="reading/stats" options={{ headerShown: false, title: '' }} />
         <Stack.Screen name="reading/finished" options={{ headerShown: false, title: '' }} />
+        <Stack.Screen name="reading/timer" options={{ headerShown: false, title: '', gestureEnabled: false, animation: 'fade' }} />
         <Stack.Screen name="settings/profile" options={{ headerShown: false, title: '' }} />
         <Stack.Screen name="settings/security" options={{ headerShown: false, title: '' }} />
         <Stack.Screen name="settings/household" options={{ headerShown: false, title: '' }} />

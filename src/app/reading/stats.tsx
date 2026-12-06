@@ -5,6 +5,7 @@ import { Pressable, Share, View } from 'react-native';
 
 import { BookCover } from '@/components/BookCover';
 import { FinishedTile } from '@/components/FinishedTile';
+import { ReadingTimeCard } from '@/components/ReadingTimeCard';
 import {
   BackHeader,
   Button,
@@ -243,6 +244,8 @@ export default function ReadingStatsScreen() {
               note={t('reading.statsTotal')}
             />
           </View>
+
+          <ReadingTimeCard />
 
           {showFinished && periodStats.finishedBooks.some((entry) => entry.rating != null) ? (
             <Pressable

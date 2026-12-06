@@ -1,0 +1,318 @@
+import * as Haptics from 'expo-haptics';
+import { useRouter } from 'expo-router';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Alert, BackHandler, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import Ionicons from '@/components/Ionicons';
+import { BookCover } from '@/components/BookCover';
+import { ProgressRing } from '@/components/ProgressRing';
+import { Button, Text, TextField } from '@/components/ui';
+import { recordReadingMinutes, useMinutesLog } from '@/features/reading/readingMinutes';
+import { minutesStreak, minutesToday } from '@/features/reading/readingMinutesCalc';
+import {
+  clearSession,
+  elapsedSeconds,
+  finishEarly,
+  markLogged,
+  pauseSession,
+  remainingSeconds,
+  resumeSession,
+  useNow,
+  useReadingSession,
+} from '@/features/reading/readingTimer';
+import { describeError } from '@/lib/errors';
+import { useI18n } from '@/lib/i18n';
+import { useLibrary, useUpdateReadingProgress } from '@/lib/queries/library';
+import { useLayout, useTheme } from '@/theme';
+
+function clock(totalSeconds: number): string {
+  const m = Math.floor(totalSeconds / 60);
+  const s = totalSeconds % 60;
+  return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+}
+
+async function keepScreenOn(on: boolean) {
+  try {
+    const KeepAwake = await import('expo-keep-awake');
+    if (on) await KeepAwake.activateKeepAwakeAsync('reading-timer');
+    else await KeepAwake.deactivateKeepAwake('reading-timer');
+  } catch {
+    // Not available in this build: the phone's own screen timeout applies.
+  }
+}
+
+/**
+ * A timed reading session: a countdown ring while reading, then — when the time
+ * is up or "Tugatish" is pressed — a question for the page reached.
+ * The clock is wall-clock (see features/reading/readingTimer.ts), so locking the
+ * phone or switching apps never stops it.
+ */
+export default function ReadingTimerScreen() {
+  const { colors: C } = useTheme();
+  const router = useRouter();
+  const { t } = useI18n();
+  const insets = useSafeAreaInsets();
+  const { width } = useLayout();
+  const session = useReadingSession();
+  const now = useNow(250);
+  const { data: library } = useLibrary();
+
+  const entry = useMemo(() => library?.find((book) => book.id === session?.entryId) ?? null, [library, session?.entryId]);
+
+  const remaining = session ? remainingSeconds(session, now) : 0;
+  const elapsed = session ? elapsedSeconds(session, now) : 0;
+  const done = Boolean(session) && remaining === 0;
+
+  // No session (opened by mistake, or already cleared): nothing to show.
+  useEffect(() => {
+    if (!session && router.canGoBack()) router.back();
+  }, [session, router]);
+
+  // The screen stays on while reading.
+  useEffect(() => {
+    if (!session || done) return;
+    void keepScreenOn(true);
+    return () => void keepScreenOn(false);
+  }, [session, done]);
+
+  // Time is up: log the minutes once and let the person feel it.
+  const logged = useRef(false);
+  useEffect(() => {
+    if (!session || !done || session.logged || logged.current) return;
+    logged.current = true;
+    recordReadingMinutes(Math.max(1, Math.round(session.durationSec / 60)));
+    markLogged();
+    try {
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    } catch {
+      // No haptics on this device.
+    }
+  }, [session, done]);
+
+  function confirmQuit() {
+    const message = t('reading.timer.quitConfirm');
+    const leave = () => {
+      clearSession();
+    };
+    if (Platform.OS === 'web') {
+      if (globalThis.confirm(message)) leave();
+      return;
+    }
+    Alert.alert('', message, [
+      { text: t('reading.timer.keepReading'), style: 'cancel' },
+      { text: t('reading.timer.quitYes'), style: 'destructive', onPress: leave },
+    ]);
+  }
+
+  // Android back: asks before throwing the session away; once done it just closes after saving the minutes.
+  useEffect(() => {
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (!session) return false;
+      if (done) {
+        clearSession();
+        return true;
+      }
+      confirmQuit();
+      return true;
+    });
+    return () => subscription.remove();
+    // confirmQuit only reads t and clearSession.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [session, done]);
+
+  if (!session) return <View style={[styles.fill, { backgroundColor: C.background }]} />;
+
+  if (done) {
+    return <DoneView entryTitle={entry?.title} minutes={Math.max(1, Math.round(session.durationSec / 60))} entry={entry} />;
+  }
+
+  const ringSize = Math.min(width - 72, 320);
+  const paused = session.pausedAt !== null;
+
+  return (
+    <View style={[styles.fill, { backgroundColor: C.background, paddingTop: insets.top + 12, paddingBottom: insets.bottom + 24 }]}>
+      <View style={styles.top}>
+        <View style={[styles.pill, { backgroundColor: C.surfaceRaised, borderColor: C.border }]}>
+          {entry ? <BookCover uri={entry.cover_url} title={entry.title} authors={entry.authors} width={20} radius={3} /> : null}
+          <Text variant="label" numberOfLines={1} style={{ color: C.text, maxWidth: width - 160 }}>
+            {entry?.title ?? ''}
+          </Text>
+        </View>
+        <Pressable onPress={confirmQuit} hitSlop={12} accessibilityRole="button" accessibilityLabel={t('common.close')}>
+          <Ionicons name="close" size={26} color={C.textMuted} />
+        </Pressable>
+      </View>
+
+      <View style={styles.middle}>
+        <ProgressRing size={ringSize} progress={elapsed / session.durationSec} color={C.primary} trackColor={C.borderStrong} thickness={14} segments={120}>
+          <Text style={{ fontSize: Math.round(ringSize * 0.23), lineHeight: Math.round(ringSize * 0.27), fontWeight: '800', letterSpacing: -1, color: C.text, fontVariant: ['tabular-nums'] }}>
+            {clock(remaining)}
+          </Text>
+          <Text variant="body" style={{ color: C.textMuted }}>
+            {paused ? t('reading.timer.paused') : t('reading.timer.remaining')}
+          </Text>
+        </ProgressRing>
+
+        <Text variant="body" style={{ color: C.textMuted, textAlign: 'center', marginTop: 28, paddingHorizontal: 32 }}>
+          {t('reading.timer.hint')}
+        </Text>
+      </View>
+
+      <View style={styles.actions}>
+        <RoundButton icon={paused ? 'play' : 'pause'} label={paused ? t('reading.timer.resume') : t('reading.timer.pause')} onPress={paused ? () => resumeSession() : () => pauseSession()} />
+        <RoundButton icon="checkmark" label={t('reading.timer.finish')} accent onPress={() => finishEarly()} />
+      </View>
+    </View>
+  );
+}
+
+function RoundButton({ icon, label, onPress, accent = false }: { icon: 'play' | 'pause' | 'checkmark'; label: string; onPress: () => void; accent?: boolean }) {
+  const { colors: C } = useTheme();
+  return (
+    <View style={{ alignItems: 'center', gap: 8 }}>
+      <Pressable
+        onPress={onPress}
+        accessibilityRole="button"
+        accessibilityLabel={label}
+        style={({ pressed }) => [styles.round, { backgroundColor: C.surfaceRaised, borderColor: C.border }, pressed && { opacity: 0.7 }]}
+      >
+        <Ionicons name={icon} size={28} color={accent ? C.primary : C.text} />
+      </Pressable>
+      <Text variant="caption" style={{ color: C.textMuted }}>
+        {label}
+      </Text>
+    </View>
+  );
+}
+
+/** Time is up: ask for the page reached and show what today added up to. */
+function DoneView({ entry, entryTitle, minutes }: { entry: import('@/types/database').LibraryEntry | null; entryTitle?: string; minutes: number }) {
+  const { t } = useI18n();
+  const { colors: C } = useTheme();
+  const insets = useSafeAreaInsets();
+  const log = useMinutesLog();
+  const updateProgress = useUpdateReadingProgress();
+
+  const total = entry?.page_count ?? null;
+  const startPage = entry?.current_page ?? 0;
+  const [pageText, setPageText] = useState(String(startPage || ''));
+  const [error, setError] = useState<string | null>(null);
+
+  const page = Math.max(0, Math.floor(Number(pageText) || 0));
+  const clamped = total ? Math.min(page, total) : page;
+  const pagesRead = Math.max(0, clamped - startPage);
+
+  function bump(by: number) {
+    const next = (Number(pageText) || startPage) + by;
+    setPageText(String(total ? Math.min(next, total) : next));
+  }
+
+  async function save() {
+    setError(null);
+    try {
+      if (entry && clamped !== startPage) {
+        await updateProgress.mutateAsync({
+          userBookId: entry.id,
+          patch: { current_page: clamped > 0 ? clamped : null, progress_percent: null },
+        });
+      }
+      clearSession();
+    } catch (cause) {
+      setError(describeError(cause, t));
+    }
+  }
+
+  const streak = minutesStreak(log);
+
+  return (
+    <View style={[styles.fill, { backgroundColor: C.background, paddingTop: insets.top + 36, paddingBottom: insets.bottom + 20, paddingHorizontal: 24 }]}>
+      <View style={{ alignItems: 'center', gap: 6 }}>
+        <Text style={{ fontSize: 46 }}>🎉</Text>
+        <Text variant="title" style={{ color: C.text, textAlign: 'center' }}>
+          {t('reading.timer.doneTitle', { minutes })}
+        </Text>
+        <Text variant="body" style={{ color: C.textMuted, textAlign: 'center' }}>
+          {entryTitle ? `${entryTitle} · ` : ''}
+          {t('reading.timer.doneSub')}
+        </Text>
+      </View>
+
+      <View style={{ marginTop: 30, gap: 12 }}>
+        <View style={styles.pageRow}>
+          <TextField
+            containerStyle={{ flex: 1 }}
+            label={t('reading.timer.pageLabel')}
+            hint={total ? t('book.currentPageHint', { total }) : undefined}
+            value={pageText}
+            onChangeText={(value) => setPageText(value.replace(/[^0-9]/g, ''))}
+            keyboardType="number-pad"
+            inputMode="numeric"
+            maxLength={total ? String(total).length : 5}
+            returnKeyType="done"
+          />
+        </View>
+        <View style={styles.chips}>
+          {[10, 20, 30].map((n) => (
+            <Pressable
+              key={n}
+              onPress={() => bump(n)}
+              accessibilityRole="button"
+              style={({ pressed }) => [styles.chip, { backgroundColor: C.primarySoft }, pressed && { opacity: 0.7 }]}
+            >
+              <Text variant="label" style={{ color: C.primaryOnSoft, fontWeight: '700' }}>
+                +{n}
+              </Text>
+            </Pressable>
+          ))}
+        </View>
+      </View>
+
+      <View style={[styles.summary, { backgroundColor: C.surfaceRaised, borderColor: C.border }]}>
+        <View style={{ flex: 1 }}>
+          <Text variant="caption" style={{ color: C.textMuted }}>
+            {t('reading.timer.readToday')}
+          </Text>
+          <Text variant="bodyStrong" style={{ color: C.text }}>
+            {t('reading.timer.todaySummary', { pages: pagesRead, minutes: minutesToday(log) })}
+          </Text>
+        </View>
+        {streak > 0 ? (
+          <View style={[styles.streak, { backgroundColor: C.accentSoft }]}>
+            <Text variant="caption" style={{ color: C.accent, fontWeight: '700' }}>
+              🔥 {t('reading.timer.streakDays', { count: streak })}
+            </Text>
+          </View>
+        ) : null}
+      </View>
+
+      {error ? (
+        <Text variant="caption" style={{ color: C.danger, marginTop: 10 }}>
+          {error}
+        </Text>
+      ) : null}
+
+      <View style={{ flex: 1 }} />
+      <Button title={t('common.save')} block loading={updateProgress.isPending} onPress={() => void save()} />
+      <Pressable onPress={() => clearSession()} accessibilityRole="button" style={{ alignItems: 'center', paddingVertical: 16 }}>
+        <Text variant="body" style={{ color: C.textMuted }}>
+          {t('reading.timer.later')}
+        </Text>
+      </Pressable>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  fill: { flex: 1 },
+  top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20 },
+  pill: { flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderRadius: 99, paddingVertical: 6, paddingLeft: 8, paddingRight: 14 },
+  middle: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  actions: { flexDirection: 'row', justifyContent: 'center', gap: 36 },
+  round: { width: 68, height: 68, borderRadius: 34, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  pageRow: { flexDirection: 'row' },
+  chips: { flexDirection: 'row', gap: 8 },
+  chip: { paddingHorizontal: 18, paddingVertical: 9, borderRadius: 99 },
+  summary: { flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1, borderRadius: 18, padding: 14, marginTop: 20 },
+  streak: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 99 },
+});
