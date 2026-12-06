@@ -221,13 +221,6 @@ export const uz: LocaleCatalogue = {
   'profile.changePhoto': 'Suratni oʻzgartirish',
 
   'add.title': 'Kitob qoʻshish',
-  'add.subtitle': 'Nomi, muallifi yoki ISBN boʻyicha qidiring.',
-  'add.searchPlaceholder': 'Nomi, muallifi yoki ISBN',
-  'add.searching': 'Qidirilmoqda…',
-  'add.manual': 'Maʼlumotlarni qoʻlda kiritish',
-  'add.noResults': '«{{query}}» boʻyicha hech narsa topilmadi',
-  'add.noResultsBody':
-    'Mahalliy nashr etilgan kitoblar onlayn kataloglarda koʻpincha boʻlmaydi. Uni qoʻlda qoʻshishingiz mumkin.',
   'add.duplicate': 'Kutubxonangizda allaqachon bor',
   'add.duplicateBody': '«{{title}}» allaqachon qoʻshilgan. Ikkinchi nusxa qoʻshilsinmi?',
   'add.addAnyway': 'Yana bir nusxa qoʻshish',

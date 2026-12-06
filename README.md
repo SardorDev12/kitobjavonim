@@ -16,7 +16,7 @@ Uzbek regions and districts.
 | **App** | Expo SDK 57, React Native 0.86, Expo Router (file-based routes with real URLs on web) |
 | **Backend** | Supabase — Postgres, Auth, Storage, Row Level Security |
 | **Data layer** | React Query, with the library and shelves persisted to disk for offline reading |
-| **Book metadata** | Google Books, falling back to Open Library, with results cached into your own `books` table |
+| **Book entry** | Typed in by hand on the add form, cached into your own `books` table |
 | **Sign-in** | Email + password, Google, Sign in with Apple, Telegram |
 
 Everything runs on free tiers. The only unavoidable costs are the app stores:
@@ -285,10 +285,7 @@ browse `listings`, `request_contact` refuses without a session. Needs
 
 ## Things you will hit
 
-**Book metadata coverage for local publishing is poor.** Google Books and Open
-Library between them have very little Uzbek-language or locally-published stock.
-Manual entry is a routine path here, not an edge case, which is why
-`add/manual.tsx` is a first-class screen. Every book added by hand is cached into
+**Books are entered by hand.** There is no catalogue lookup — Uzbek-language and locally-published stock is poorly covered by public catalogues anyway. Every book added is cached into
 your `books` table, so the catalogue becomes more useful as it is used — that
 shared table is the real long-term asset.
 
@@ -311,14 +308,14 @@ src/
   app/              routes (expo-router)
     (auth)/         sign in, sign up, password reset
     (tabs)/         library, discover, add, profile
-    add/            scan, manual entry, configure-and-save
+    add/            manual entry, configure-and-save
     book/[id]       your copy — status, review, location, listing
     listing/[id]    someone else's listing — contact owner
     bookshelves/    shelf and position configuration
   components/       BookCard, ListingCard, BookCover, ui/ primitives
   features/         auth session and providers
   lib/
-    books/          Google Books + Open Library lookup
+    books/          the BookCandidate type used by the add flow
     i18n/           uz / ru / en catalogues
     queries/        React Query hooks, one file per domain
   theme/            design tokens, light + dark

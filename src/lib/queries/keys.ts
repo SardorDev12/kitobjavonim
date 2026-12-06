@@ -17,7 +17,6 @@ export const queryKeys = {
     photos: (userBookId: string) => ['listings', 'photos', userBookId] as const,
   },
   search: {
-    books: (query: string) => ['search', 'books', query] as const,
     authors: (query: string) => ['search', 'authors', query] as const,
   },
   household: {

@@ -5,8 +5,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import ConfigureScreen from '@/app/add/configure';
 import ManualEntryScreen from '@/app/add/manual';
-import AddScreen from '@/app/(tabs)/add';
 import { closeAddBook, AddFlowContext, useAddBookDialogOpen, type AddFlow, type AddStep } from '@/features/add/addFlow';
+import { usePendingAddQuery } from '@/features/add/pendingAddQuery';
 import { useI18n } from '@/lib/i18n';
 import { useLayout, useTheme } from '@/theme';
 
@@ -28,12 +28,10 @@ export function AddBookDialog() {
   const insets = useSafeAreaInsets();
   const visible = useAddBookDialogOpen();
 
-  const [step, setStep] = useState<AddStep>('search');
+  const [step, setStep] = useState<AddStep>('manual');
   const [params, setParams] = useState<{ title?: string }>({});
 
-  // Phones: drag the sheet down to close it. The title bar always drags; the
-  // body drags too, but only on the search step and only while its list is
-  // scrolled to the top (otherwise the same gesture is scrolling the list).
+  // Phones: drag the title bar down to close the sheet.
   //
   // The slide in/out and the dimming behind the sheet are driven by this one
   // value (the Modal itself has no animation on phones). Letting the Modal slide
@@ -44,9 +42,6 @@ export function AddBookDialog() {
   const isWideRef = useRef(isWide);
   isWideRef.current = isWide;
   const translateY = useRef(new Animated.Value(height)).current;
-  const listAtTop = useRef(true);
-  const stepRef = useRef<AddStep>('search');
-  stepRef.current = step;
 
   // Closes the dialog: on phones the sheet slides down (taking the dimming with
   // it) and only then is the Modal hidden.
@@ -81,14 +76,11 @@ export function AddBookDialog() {
   }
 
   const headerDrag = useRef(makeDragResponder(() => true)).current;
-  const bodyDrag = useRef(makeDragResponder(() => stepRef.current === 'search' && listAtTop.current)).current;
 
-  // Start from the search step every time it opens.
+  // Start from the form every time it opens.
   useEffect(() => {
-    listAtTop.current = true;
-
     if (!visible) {
-      setStep('search');
+      setStep('manual');
       setParams({});
       // Parked below the screen, ready for the next time it slides up.
       translateY.setValue(heightRef.current);
@@ -103,21 +95,22 @@ export function AddBookDialog() {
     Animated.timing(translateY, { toValue: 0, duration: 240, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
   }, [visible, translateY]);
 
+  // A title carried in from "not found — add it" on Library/Reading. Declared
+  // after the effect above so that effect's reset can't wipe it.
+  usePendingAddQuery((query) => setParams({ title: query }));
+
   const flow = useMemo<AddFlow>(
     () => ({
       go: (next, nextParams) => {
-        setParams(nextParams ?? {});
+        if (nextParams) setParams(nextParams);
         setStep(next);
-        listAtTop.current = true;
       },
       close: closeAddBook,
       params,
-      listAtTop,
     }),
     [params]
   );
 
-  const title = step === 'manual' ? t('manual.title') : t('add.title');
 
   // The dimming fades out as the sheet is dragged or slides away.
   const backdropOpacity = translateY.interpolate({
@@ -145,7 +138,6 @@ export function AddBookDialog() {
         )}
         <Animated.View
           style={isWide ? undefined : { width: '100%', transform: [{ translateY }] }}
-          {...(isWide ? null : bodyDrag.panHandlers)}
         >
         <Pressable
           // Swallows the press so a click inside the dialog does not close it.
@@ -177,9 +169,9 @@ export function AddBookDialog() {
             </View>
           )}
           <View style={[styles.header, { borderBottomColor: theme.colors.border }]}>
-            {step !== 'search' ? (
+            {step === 'configure' ? (
               <Pressable
-                onPress={() => flow.go('search')}
+                onPress={() => flow.go('manual')}
                 hitSlop={8}
                 accessibilityRole="button"
                 accessibilityLabel={t('common.back')}
@@ -189,7 +181,7 @@ export function AddBookDialog() {
               </Pressable>
             ) : null}
             <Text variant="heading" style={{ flex: 1 }} numberOfLines={1}>
-              {title}
+              {t('add.title')}
             </Text>
             <Pressable
               onPress={dismiss}
@@ -205,7 +197,12 @@ export function AddBookDialog() {
 
           <AddFlowContext value={flow}>
             <View style={styles.body}>
-              {step === 'search' ? <AddScreen /> : step === 'manual' ? <ManualEntryScreen /> : <ConfigureScreen />}
+              {/* The form stays mounted (just hidden) while on the details step, so
+                  going back finds what was typed. A new title from outside remounts it. */}
+              <View style={[styles.body, step === 'configure' && { display: 'none' }]}>
+                <ManualEntryScreen key={params.title ?? ''} />
+              </View>
+              {step === 'configure' ? <ConfigureScreen /> : null}
             </View>
           </AddFlowContext>
         </Pressable>

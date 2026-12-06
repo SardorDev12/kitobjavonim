@@ -218,13 +218,6 @@ export const en = {
   'profile.changePhoto': 'Change photo',
 
   'add.title': 'Add a book',
-  'add.subtitle': 'Search by title, author, or ISBN.',
-  'add.searchPlaceholder': 'Title, author or ISBN',
-  'add.searching': 'Searching…',
-  'add.manual': 'Enter details manually',
-  'add.noResults': 'Nothing found for “{{query}}”',
-  'add.noResultsBody':
-    'Books published locally are often missing from online catalogues. You can add this one by hand.',
   'add.duplicate': 'Already in your library',
   'add.duplicateBody': 'You added “{{title}}” already. Add a second copy?',
   'add.addAnyway': 'Add another copy',

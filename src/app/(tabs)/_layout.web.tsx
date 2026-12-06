@@ -83,7 +83,6 @@ export default function TabsLayout() {
       <Tabs.Screen name="index" options={{ title: t('reading.tabLabel') }} />
       <Tabs.Screen name="library" options={{ title: t('tabs.library') }} />
       {/* Not a tab any more: adding a book is a dialog (features/add/addFlow.ts). */}
-      <Tabs.Screen name="add" options={{ title: t('tabs.add'), href: null }} />
       <Tabs.Screen name="discover" options={{ title: t('tabs.discover') }} />
       <Tabs.Screen name="profile" options={{ title: t('tabs.profile') }} />
     </Tabs>

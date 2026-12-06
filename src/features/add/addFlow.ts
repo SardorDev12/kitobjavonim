@@ -6,25 +6,19 @@ import { setPendingBook } from './pendingBook';
 /**
  * Adding a book happens in a dialog on top of whatever page you are on (a
  * centred dialog on wide windows, a bottom sheet on phones), not on a page of
- * its own: search → (manual entry) → details.
- * The three screens of that flow (the Add tab's search, add/manual and
- * add/configure) are ordinary screens; inside the dialog they find this
- * context and, instead of pushing routes, ask the dialog to switch step or
- * close.
+ * its own: manual entry → details. There is no catalogue search — books are
+ * typed in by hand.
+ * The two screens of that flow (add/manual and add/configure) are ordinary
+ * screens; inside the dialog they find this context and, instead of pushing
+ * routes, ask the dialog to switch step or close.
  */
-export type AddStep = 'search' | 'manual' | 'configure';
+export type AddStep = 'manual' | 'configure';
 
 export type AddFlow = {
-  /** Switch to another step, optionally handing it a title typed so far. */
+  /** Switch to another step; a title, if given, replaces the one the form starts with. */
   go: (step: AddStep, params?: { title?: string }) => void;
   close: () => void;
   params: { title?: string };
-  /**
-   * Whether the search results list is scrolled to its top. The phone sheet can
-   * be dragged down to close only while it is — otherwise the same gesture
-   * would be scrolling the list.
-   */
-  listAtTop: { current: boolean };
 };
 
 export const AddFlowContext = createContext<AddFlow | null>(null);
@@ -55,8 +49,8 @@ export function useAddBookDialogOpen(): boolean {
 }
 
 /**
- * Starts adding a book: opens the dialog, with the search box already filled
- * if a query is given (the "not found — add it" buttons on Library and Reading).
+ * Starts adding a book: opens the dialog, with the title already filled in
+ * if one is given (the "not found — add it" buttons on Library and Reading).
  */
 export function openAddBook(query?: string) {
   if (query) setPendingAddQuery(query);

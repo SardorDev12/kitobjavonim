@@ -223,13 +223,6 @@ export const ru: LocaleCatalogue = {
   'profile.changePhoto': 'Изменить фото',
 
   'add.title': 'Добавить книгу',
-  'add.subtitle': 'Найдите по названию, автору или ISBN.',
-  'add.searchPlaceholder': 'Название, автор или ISBN',
-  'add.searching': 'Поиск…',
-  'add.manual': 'Ввести данные вручную',
-  'add.noResults': 'По запросу «{{query}}» ничего не найдено',
-  'add.noResultsBody':
-    'Книг местных издательств часто нет в онлайн-каталогах. Вы можете добавить её вручную.',
   'add.duplicate': 'Уже есть в библиотеке',
   'add.duplicateBody': '«{{title}}» уже добавлена. Добавить второй экземпляр?',
   'add.addAnyway': 'Добавить ещё экземпляр',

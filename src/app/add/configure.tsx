@@ -75,7 +75,7 @@ export default function ConfigureScreen() {
   useEffect(() => {
     if (!candidate) {
       if (flow) {
-        flow.go('search');
+        flow.go('manual');
         return;
       }
       router.replace('/(tabs)');
@@ -223,8 +223,7 @@ export default function ConfigureScreen() {
                 {formatAuthors(candidate.authors)}
               </Text>
             ) : null}
-            {/* External metadata (Google Books/OpenLibrary) is often wrong
-                for regional or translated editions. Editing here always adds
+            {/* Details typed in by hand can still be corrected here. Editing always adds
                 (or keeps) this as the user's own entry rather than rewriting
                 someone else's shared catalog row, which RLS wouldn't allow
                 anyway (0003_rls.sql: books can only be updated by their
