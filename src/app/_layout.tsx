@@ -22,6 +22,7 @@ import { InstallAppPrompt } from '@/components/InstallAppPrompt';
 import { OfflineBanner } from '@/components/OfflineBanner';
 import { EmptyState, Screen, ScreenSkeleton } from '@/components/ui';
 import { TopProgressBar } from '@/components/TopProgressBar';
+import { DialogHost } from '@/components/DialogHost';
 import { UpdateAvailableModal } from '@/components/UpdateAvailableModal';
 import { AuthProvider, useAuth } from '@/features/auth/AuthProvider';
 import { I18nProvider, useI18n } from '@/lib/i18n';
@@ -395,6 +396,7 @@ function RootNavigator() {
       <OfflineBanner />
       <TopProgressBar />
       <UpdateAvailableModal />
+      <DialogHost />
       {isAuthFlowRoute ? null : <InstallAppPrompt />}
       <Stack
         screenOptions={{

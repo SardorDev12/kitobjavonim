@@ -1,11 +1,12 @@
 import Ionicons from '@/components/Ionicons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
 
 import { BookCover } from '@/components/BookCover';
 import { AuthorsField, BackHeader, Button, Screen, Text, TextField } from '@/components/ui';
 import { useAuth } from '@/features/auth/AuthProvider';
+import { confirmDialog } from '@/features/dialog/dialog';
 import { useAddFlow } from '@/features/add/addFlow';
 import { setPendingBook } from '@/features/add/pendingBook';
 import { emptyCandidate, type BookCandidate } from '@/lib/books/metadata';
@@ -113,15 +114,15 @@ export default function ManualEntryScreen() {
       return;
     }
 
-    const message = t('wishlist.matchBody', { title: match.title });
-    if (Platform.OS === 'web') {
-      if (globalThis.confirm(message)) proceed(candidate);
-      return;
-    }
-    Alert.alert(t('wishlist.matchTitle'), message, [
-      { text: t('common.cancel'), style: 'cancel' },
-      { text: t('wishlist.matchContinue'), onPress: () => proceed(candidate) },
-    ]);
+    void confirmDialog({
+      icon: 'heart',
+      title: t('wishlist.matchTitle'),
+      message: t('wishlist.matchBody', { title: match.title }),
+      confirmLabel: t('wishlist.matchContinue'),
+      cancelLabel: t('common.cancel'),
+    }).then((ok) => {
+      if (ok) proceed(candidate);
+    });
   }
 
   return (

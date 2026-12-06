@@ -2,7 +2,7 @@ import Ionicons from '@/components/Ionicons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, BackHandler, FlatList, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, BackHandler, FlatList, Platform, Pressable, StyleSheet, View } from 'react-native';
 import DraggableFlatList, { type RenderItemParams } from 'react-native-draggable-flatlist';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -13,6 +13,7 @@ import { GALLERY_TILE_WIDTH, GALLERY_TILE_WIDTH_WIDE } from '@/components/BookCo
 import { BookTableHeader, BookTableRow } from '@/components/BookTableRow';
 import { Chip, Divider, EmptyState, ListRow, ScreenSkeleton, Sheet, Text, TextField } from '@/components/ui';
 import { useAuth } from '@/features/auth/AuthProvider';
+import { confirmDialog } from '@/features/dialog/dialog';
 import { openAddBook } from '@/features/add/addFlow';
 import { TAB_ROUTES, useActiveTabIndex } from '@/features/tabs/activeTab';
 import { useI18n } from '@/lib/i18n';
@@ -283,17 +284,16 @@ export default function LibraryScreen() {
     const message = t('library.deleteSelectedConfirm', { count: ids.length });
     const remove = () => bulkDelete.mutate(ids, { onSuccess: exitSelectMode });
 
-    // React Native's Alert is a no-op on web, same reasoning as
-    // book/[id].tsx's own confirmDelete().
-    if (Platform.OS === 'web') {
-      if (globalThis.confirm(`${message}\n\n${t('common.confirmDelete')}`)) remove();
-      return;
-    }
-
-    Alert.alert(t('library.deleteSelected'), `${message}\n\n${t('common.confirmDelete')}`, [
-      { text: t('common.cancel'), style: 'cancel' },
-      { text: t('common.delete'), style: 'destructive', onPress: remove },
-    ]);
+    void confirmDialog({
+      icon: 'trash-outline',
+      tone: 'danger',
+      title: t('library.deleteSelected'),
+      message: `${message}\n\n${t('common.confirmDelete')}`,
+      confirmLabel: t('common.delete'),
+      cancelLabel: t('common.cancel'),
+    }).then((ok) => {
+      if (ok) remove();
+    });
   }
 
   if (isPending) return <ScreenSkeleton />;

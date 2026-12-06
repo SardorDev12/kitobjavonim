@@ -1,9 +1,10 @@
 import { useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Alert, Platform, StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 
 import { Avatar, BackHeader, Button, Card, Screen, Select, Text, TextField, Toggle } from '@/components/ui';
 import { useAuth } from '@/features/auth/AuthProvider';
+import { confirmDialog } from '@/features/dialog/dialog';
 import { hasContactMethod } from '@/lib/contactMethod';
 import { describeError } from '@/lib/errors';
 import { useI18n } from '@/lib/i18n';
@@ -142,17 +143,15 @@ export default function EditProfileScreen() {
                 loading={removeAvatar.isPending}
                 onPress={() => {
                   const currentUrl = profile.avatar_url;
-                  const doRemove = () => removeAvatar.mutate(currentUrl);
-
-                  if (Platform.OS === 'web') {
-                    if (globalThis.confirm(t('profile.removePhotoConfirm'))) doRemove();
-                    return;
-                  }
-
-                  Alert.alert('', t('profile.removePhotoConfirm'), [
-                    { text: t('common.cancel'), style: 'cancel' },
-                    { text: t('common.remove'), style: 'destructive', onPress: doRemove },
-                  ]);
+                  void confirmDialog({
+                    icon: 'trash-outline',
+                    tone: 'danger',
+                    message: t('profile.removePhotoConfirm'),
+                    confirmLabel: t('common.remove'),
+                    cancelLabel: t('common.cancel'),
+                  }).then((ok) => {
+                    if (ok) removeAvatar.mutate(currentUrl);
+                  });
                 }}
               />
             ) : null}

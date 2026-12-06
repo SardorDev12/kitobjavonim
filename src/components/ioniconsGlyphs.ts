@@ -40,6 +40,7 @@ export const ioniconsGlyphs = {
   'heart-outline': 62327,
   'image-outline': 62351,
   'images': 62353,
+  'images-outline': 62354,
   'key': 62371,
   'language': 62377,
   'language-outline': 62378,

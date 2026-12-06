@@ -1,7 +1,9 @@
 import { decode } from 'base64-arraybuffer';
 import * as ImageManipulator from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
-import { Alert, Platform } from 'react-native';
+import { Platform } from 'react-native';
+
+import { showDialog } from '@/features/dialog/dialog';
 
 import type { MessageKey } from '@/lib/i18n';
 import { supabase } from '@/lib/supabase';
@@ -50,25 +52,15 @@ export type ImageSource = 'camera' | 'library';
 function chooseImageSource(t: (key: MessageKey) => string): Promise<ImageSource | null> {
   if (Platform.OS === 'web') return Promise.resolve('library');
 
-  return new Promise((resolve) => {
-    let settled = false;
-    const resolveOnce = (value: ImageSource | null) => {
-      if (settled) return;
-      settled = true;
-      resolve(value);
-    };
-
-    Alert.alert(
-      t('common.addPhoto'),
-      undefined,
-      [
-        { text: t('common.takePhoto'), onPress: () => resolveOnce('camera') },
-        { text: t('common.chooseFromLibrary'), onPress: () => resolveOnce('library') },
-        { text: t('common.cancel'), style: 'cancel', onPress: () => resolveOnce(null) },
-      ],
-      { cancelable: true, onDismiss: () => resolveOnce(null) }
-    );
-  });
+  return showDialog({
+    title: t('common.addPhoto'),
+    icon: 'camera-outline',
+    cancelLabel: t('common.cancel'),
+    actions: [
+      { key: 'camera', label: t('common.takePhoto'), icon: 'camera-outline' },
+      { key: 'library', label: t('common.chooseFromLibrary'), icon: 'images-outline' },
+    ],
+  }).then((key) => (key === 'camera' || key === 'library' ? key : null));
 }
 
 /** Only downscale — enlarging a small photo just wastes bytes. */

@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { Alert, Platform, Pressable, Share, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, Share, StyleSheet, View } from 'react-native';
 
 import { Avatar, BackHeader, Button, Card, Divider, LoadingState, Screen, Text, TextField } from '@/components/ui';
 import { useAuth } from '@/features/auth/AuthProvider';
+import { confirmDialog } from '@/features/dialog/dialog';
 import { describeError } from '@/lib/errors';
 import { useI18n } from '@/lib/i18n';
 import {
@@ -39,14 +40,15 @@ export default function HouseholdScreen() {
   const [error, setError] = useState<string | null>(null);
 
   function confirm(message: string, onConfirm: () => void) {
-    if (Platform.OS === 'web') {
-      if (globalThis.confirm(message)) onConfirm();
-      return;
-    }
-    Alert.alert('', message, [
-      { text: t('common.cancel'), style: 'cancel' },
-      { text: t('common.remove'), style: 'destructive', onPress: onConfirm },
-    ]);
+    void confirmDialog({
+      icon: 'trash-outline',
+      tone: 'danger',
+      message,
+      confirmLabel: t('common.remove'),
+      cancelLabel: t('common.cancel'),
+    }).then((ok) => {
+      if (ok) onConfirm();
+    });
   }
 
   async function submitCreate() {

@@ -1,7 +1,7 @@
 import Ionicons from '@/components/Ionicons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Alert, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
 
 import { BookCover } from '@/components/BookCover';
 import { CategoryPicker } from '@/components/CategoryPicker';
@@ -25,6 +25,7 @@ import {
   Toggle,
 } from '@/components/ui';
 import { celebrateFinish } from '@/features/reading/celebration';
+import { confirmDialog } from '@/features/dialog/dialog';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { goToTab } from '@/features/tabs/activeTab';
 import { hasContactMethod } from '@/lib/contactMethod';
@@ -248,17 +249,16 @@ export default function BookDetailScreen() {
       goToTab('library');
     };
 
-    // React Native's Alert is a no-op on web, so the browser's own confirm is
-    // the only thing that will actually stop a destructive action there.
-    if (Platform.OS === 'web') {
-      if (globalThis.confirm(`${message}\n\n${t('common.confirmDelete')}`)) void remove();
-      return;
-    }
-
-    Alert.alert(title, `${message}\n\n${t('common.confirmDelete')}`, [
-      { text: t('common.cancel'), style: 'cancel' },
-      { text: t('common.delete'), style: 'destructive', onPress: () => void remove() },
-    ]);
+    void confirmDialog({
+      icon: 'trash-outline',
+      tone: 'danger',
+      title,
+      message: `${message}\n\n${t('common.confirmDelete')}`,
+      confirmLabel: t('common.delete'),
+      cancelLabel: t('common.cancel'),
+    }).then((ok) => {
+      if (ok) void remove();
+    });
   }
 
   const identity = (

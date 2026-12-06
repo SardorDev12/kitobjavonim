@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { Alert, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import Ionicons from '@/components/Ionicons';
 import { BookCover } from '@/components/BookCover';
 import { AuthorsField, BackHeader, Button, LoadingState, Screen, Sheet, Text, TextField, Toggle } from '@/components/ui';
 import { useAuth } from '@/features/auth/AuthProvider';
+import { confirmDialog } from '@/features/dialog/dialog';
 import { openAddBook } from '@/features/add/addFlow';
 import { describeError } from '@/lib/errors';
 import { formatAuthors, parseAuthors } from '@/lib/format';
@@ -335,15 +336,15 @@ function EditForm({ entry, onClose }: { entry: WishlistEntry; onClose: () => voi
   }
 
   function confirmRemove() {
-    const message = t('wishlist.removeConfirm', { title: entry.title });
-    if (Platform.OS === 'web') {
-      if (globalThis.confirm(message)) void remove();
-      return;
-    }
-    Alert.alert('', message, [
-      { text: t('common.cancel'), style: 'cancel' },
-      { text: t('common.delete'), style: 'destructive', onPress: () => void remove() },
-    ]);
+    void confirmDialog({
+      icon: 'trash-outline',
+      tone: 'danger',
+      message: t('wishlist.removeConfirm', { title: entry.title }),
+      confirmLabel: t('common.delete'),
+      cancelLabel: t('common.cancel'),
+    }).then((ok) => {
+      if (ok) void remove();
+    });
   }
 
   return (

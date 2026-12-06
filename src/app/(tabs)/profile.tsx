@@ -3,11 +3,12 @@ import Constants from 'expo-constants';
 import { useRouter } from 'expo-router';
 import * as Updates from 'expo-updates';
 import { useMemo, useState, type ReactNode } from 'react';
-import { ActivityIndicator, Alert, Linking, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Linking, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Avatar, Button, Divider, ListRow, Screen, Sheet, Text } from '@/components/ui';
 import { useAuth } from '@/features/auth/AuthProvider';
+import { confirmDialog } from '@/features/dialog/dialog';
 import { useManualUpdateCheck } from '@/features/updates/manualUpdate';
 import { formatMonthYear } from '@/lib/format';
 import { LOCALE_LABELS, LOCALES, useI18n, type Locale } from '@/lib/i18n';
@@ -52,15 +53,15 @@ export default function ProfileScreen() {
   }, [library]);
 
   function confirmSignOut() {
-    if (Platform.OS === 'web') {
-      if (globalThis.confirm(t('profile.signOutConfirm'))) void signOut();
-      return;
-    }
-
-    Alert.alert('', t('profile.signOutConfirm'), [
-      { text: t('common.cancel'), style: 'cancel' },
-      { text: t('auth.signOut'), style: 'destructive', onPress: () => void signOut() },
-    ]);
+    void confirmDialog({
+      icon: 'log-out-outline',
+      tone: 'danger',
+      message: t('profile.signOutConfirm'),
+      confirmLabel: t('auth.signOut'),
+      cancelLabel: t('common.cancel'),
+    }).then((ok) => {
+      if (ok) void signOut();
+    });
   }
 
   function chooseLocale(next: Locale) {

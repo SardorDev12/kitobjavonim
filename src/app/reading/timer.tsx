@@ -1,13 +1,14 @@
 import * as Haptics from 'expo-haptics';
 import { useRouter } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, BackHandler, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { BackHandler, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import Ionicons from '@/components/Ionicons';
 import { BookCover } from '@/components/BookCover';
 import { ProgressRing } from '@/components/ProgressRing';
 import { Button, Text, TextField } from '@/components/ui';
+import { confirmDialog } from '@/features/dialog/dialog';
 import { recordReadingMinutes, useMinutesLog } from '@/features/reading/readingMinutes';
 import { minutesStreak, minutesToday } from '@/features/reading/readingMinutesCalc';
 import {
@@ -91,18 +92,15 @@ export default function ReadingTimerScreen() {
   }, [session, done]);
 
   function confirmQuit() {
-    const message = t('reading.timer.quitConfirm');
-    const leave = () => {
-      clearSession();
-    };
-    if (Platform.OS === 'web') {
-      if (globalThis.confirm(message)) leave();
-      return;
-    }
-    Alert.alert('', message, [
-      { text: t('reading.timer.keepReading'), style: 'cancel' },
-      { text: t('reading.timer.quitYes'), style: 'destructive', onPress: leave },
-    ]);
+    void confirmDialog({
+      icon: 'timer-outline',
+      tone: 'danger',
+      message: t('reading.timer.quitConfirm'),
+      confirmLabel: t('reading.timer.quitYes'),
+      cancelLabel: t('reading.timer.keepReading'),
+    }).then((ok) => {
+      if (ok) clearSession();
+    });
   }
 
   // Android back: asks before throwing the session away; once done it just closes after saving the minutes.

@@ -1,13 +1,14 @@
 import Ionicons from '@/components/Ionicons';
 import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { ActivityIndicator, Alert, FlatList, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, FlatList, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BookCover } from '@/components/BookCover';
 import { ProgressRing } from '@/components/ProgressRing';
 import { Button, ScreenSkeleton, Sheet, Text, TextField } from '@/components/ui';
 import { goToTab } from '@/features/tabs/activeTab';
+import { confirmDialog } from '@/features/dialog/dialog';
 import { celebrateFinish } from '@/features/reading/celebration';
 import { scrollTopReporter } from '@/features/refresh/appRefresh';
 import { useMinutesLog } from '@/features/reading/readingMinutes';
@@ -238,15 +239,15 @@ function useFinishBook(entry: LibraryEntry) {
 
   // Finishing is hard to take back (it dates the book and clears nothing else), so it asks first.
   function finish() {
-    const message = t('reading.finishConfirm', { title: entry.title });
-    if (Platform.OS === 'web') {
-      if (globalThis.confirm(message)) finishNow();
-      return;
-    }
-    Alert.alert(t('reading.finishBook'), message, [
-      { text: t('common.cancel'), style: 'cancel' },
-      { text: t('reading.finishConfirmYes'), onPress: finishNow },
-    ]);
+    void confirmDialog({
+      icon: 'checkmark-circle-outline',
+      title: t('reading.finishBook'),
+      message: t('reading.finishConfirm', { title: entry.title }),
+      confirmLabel: t('reading.finishConfirmYes'),
+      cancelLabel: t('common.cancel'),
+    }).then((ok) => {
+      if (ok) finishNow();
+    });
   }
   return { finish, finishing: updateProgress.isPending };
 }
