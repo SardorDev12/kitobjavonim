@@ -417,6 +417,11 @@ export const ru: LocaleCatalogue = {
   'profile.appearance.system': 'Как на устройстве',
 
   'profile.appearance': 'Оформление',
+  'profile.section.account': 'Аккаунт',
+  'profile.section.app': 'Приложение',
+  'profile.section.help': 'Помощь',
+  'profile.stat.books': 'Книг',
+  'profile.appearance.systemShort': 'Авто',
   'profile.sendInquiry': 'Отправить обращение',
   'profile.signOutConfirm': 'Выйти из аккаунта?',
   'profile.memberSince': 'Читатель с {{date}}',

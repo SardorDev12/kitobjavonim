@@ -1,36 +1,55 @@
+import Ionicons from '@/components/Ionicons';
+import Constants from 'expo-constants';
 import { useRouter } from 'expo-router';
 import * as Updates from 'expo-updates';
-import { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Linking, Platform, StyleSheet, View } from 'react-native';
+import { useMemo, useState, type ReactNode } from 'react';
+import { ActivityIndicator, Alert, Linking, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Avatar, Button, Card, Divider, ListRow, Screen, Sheet, Text } from '@/components/ui';
+import { Avatar, Button, Divider, ListRow, Screen, Sheet, Text } from '@/components/ui';
 import { useAuth } from '@/features/auth/AuthProvider';
-import { getTelegramOidcConfig } from '@/features/auth/telegramOidc';
 import { useManualUpdateCheck } from '@/features/updates/manualUpdate';
 import { formatMonthYear } from '@/lib/format';
 import { LOCALE_LABELS, LOCALES, useI18n, type Locale } from '@/lib/i18n';
 import { SUPPORT_EMAIL } from '@/lib/legalContent';
+import { useLibrary } from '@/lib/queries/library';
 import { useUpdateProfile } from '@/lib/queries/profile';
 import { useLocationOptions } from '@/lib/queries/reference';
-import { THEME_MODES, useTheme } from '@/theme';
+import { THEME_MODES, useLayout, useTheme, type ThemeMode } from '@/theme';
 
+type IconName = keyof typeof Ionicons.glyphMap;
+
+/**
+ * Who you are (a card with your reading numbers) and the app's settings,
+ * grouped by purpose: Account, Library, App, Help. On phones it is one column;
+ * on wide windows the profile card stays on the left and the groups sit in two
+ * columns beside it.
+ */
 export default function ProfileScreen() {
   const theme = useTheme();
   const { t, locale, setLocale } = useI18n();
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { isWide } = useLayout();
 
   const { profile, signOut } = useAuth();
+  const { data: library } = useLibrary();
   const locations = useLocationOptions();
   const updateProfile = useUpdateProfile();
 
   const [languageOpen, setLanguageOpen] = useState(false);
-  const [appearanceOpen, setAppearanceOpen] = useState(false);
   const updateCheck = useManualUpdateCheck();
 
-
   const location = locations.describe(profile?.district_id ?? null, profile?.region_id ?? null);
+
+  const counts = useMemo(() => {
+    const entries = library ?? [];
+    return {
+      books: entries.length,
+      finished: entries.filter((entry) => entry.reading_status === 'finished').length,
+      reading: entries.filter((entry) => entry.reading_status === 'reading').length,
+    };
+  }, [library]);
 
   function confirmSignOut() {
     if (Platform.OS === 'web') {
@@ -51,118 +70,157 @@ export default function ProfileScreen() {
     setLanguageOpen(false);
   }
 
-  return (
-    <Screen scroll size="page" scrollTopKey="profile">
-      <View style={{ gap: theme.spacing.xl, paddingTop: insets.top + theme.spacing.md }}>
-        <View style={[styles.identity, { gap: theme.spacing.md }]}>
-          <Avatar uri={profile?.avatar_url} name={profile?.display_name} size={72} />
+  const updating = ['checking', 'downloading', 'restarting'].includes(updateCheck.status);
+  const updateValue =
+    updateCheck.status === 'checking'
+      ? t('update.checking')
+      : updateCheck.status === 'downloading'
+        ? t('update.downloading')
+        : updateCheck.status === 'restarting'
+          ? t('update.restarting')
+          : updateCheck.status === 'upToDate'
+            ? t('update.upToDate')
+            : updateCheck.status === 'error'
+              ? t('update.checkFailed')
+              : undefined;
 
-          <View style={styles.identityText}>
-            <Text variant="title">{profile?.display_name || t('profile.title')}</Text>
-            {location ? (
-              <Text variant="body" color="textMuted">
-                {location}
-              </Text>
-            ) : null}
-            {profile?.created_at ? (
-              <Text variant="caption" color="textSubtle">
+  const editRow = <Row icon="person-outline" label={t('profile.edit')} onPress={() => router.push('/settings/profile')} />;
+  const securityRow = <Row icon="lock-closed-outline" label={t('security.title')} onPress={() => router.push('/settings/security')} />;
+
+  const accountGroup = (
+    <Group title={t('profile.section.account')}>
+      {isWide ? null : editRow}
+      {securityRow}
+    </Group>
+  );
+  const libraryGroup = (
+    <Group title={t('tabs.library')}>
+      <Row icon="cloud-upload-outline" tone="gold" label={t('import.title')} onPress={() => router.push('/library/import')} />
+      <Row icon="people-outline" tone="gold" label={t('household.title')} onPress={() => router.push('/settings/household')} />
+    </Group>
+  );
+  const appGroup = (
+    <Group title={t('profile.section.app')}>
+      <Row icon="language-outline" label={t('profile.language')} value={LOCALE_LABELS[locale]} onPress={() => setLanguageOpen(true)} />
+      <AppearanceRow />
+      {updateCheck.supported ? (
+        <Row
+          icon="cloud-download-outline"
+          label={t('update.check')}
+          value={updateValue}
+          disabled={updating}
+          onPress={() => void updateCheck.check()}
+          trailing={updating ? <ActivityIndicator size="small" color={theme.colors.primary} /> : undefined}
+        />
+      ) : null}
+    </Group>
+  );
+  const helpGroup = (
+    <Group title={t('profile.section.help')}>
+      <Row icon="document-text-outline" label={t('legal.termsOfService')} onPress={() => router.push('/legal/terms')} />
+      <Row icon="shield-checkmark-outline" label={t('legal.privacyPolicy')} onPress={() => router.push('/legal/privacy')} />
+      <Row icon="mail-outline" label={t('profile.sendInquiry')} onPress={() => void Linking.openURL(`mailto:${SUPPORT_EMAIL}`)} />
+    </Group>
+  );
+
+  const signOutButton = (
+    <Pressable
+      onPress={confirmSignOut}
+      accessibilityRole="button"
+      style={({ pressed }) => [
+        styles.signOut,
+        { borderColor: theme.colors.border, backgroundColor: theme.colors.surfaceRaised, borderRadius: theme.radius.lg },
+        pressed && { opacity: 0.7 },
+      ]}
+    >
+      <Ionicons name="log-out-outline" size={20} color={theme.colors.danger} />
+      <Text variant="bodyStrong" style={{ color: theme.colors.danger }}>
+        {t('auth.signOut')}
+      </Text>
+    </Pressable>
+  );
+
+  const profileCard = (
+    <View
+      style={[
+        styles.hero,
+        {
+          backgroundColor: theme.colors.surfaceRaised,
+          borderColor: theme.colors.border,
+          borderRadius: theme.radius.xl,
+          padding: theme.spacing.lg,
+        },
+      ]}
+    >
+      {/* A soft wash of the brand green in the corner — decoration only. */}
+      <View pointerEvents="none" style={[styles.wash, { backgroundColor: theme.colors.primarySoft }]} />
+
+      <View style={isWide ? styles.whoWide : styles.who}>
+        <Avatar uri={profile?.avatar_url} name={profile?.display_name} size={isWide ? 92 : 68} />
+        <View style={[styles.whoText, isWide && { alignItems: 'center' }]}>
+          <Text variant="title" numberOfLines={2} style={isWide ? { textAlign: 'center' } : undefined}>
+            {profile?.display_name || t('profile.title')}
+          </Text>
+          {location ? (
+            <Text variant="body" color="textMuted" style={isWide ? { textAlign: 'center' } : undefined}>
+              {location}
+            </Text>
+          ) : null}
+          {profile?.created_at ? (
+            <View style={[styles.since, { backgroundColor: theme.colors.primarySoft, borderRadius: theme.radius.pill }]}>
+              <Text variant="micro" style={{ color: theme.colors.primaryOnSoft, fontWeight: '600' }}>
                 {t('profile.memberSince', { date: formatMonthYear(profile.created_at, locale) })}
               </Text>
-            ) : null}
+            </View>
+          ) : null}
+        </View>
+      </View>
+
+      <View style={[styles.stats, { borderTopColor: theme.colors.border }]}>
+        <Stat value={counts.books} label={t('profile.stat.books')} />
+        <View style={[styles.statDivider, { backgroundColor: theme.colors.border }]} />
+        <Stat value={counts.finished} label={t('status.finished')} />
+        <View style={[styles.statDivider, { backgroundColor: theme.colors.border }]} />
+        <Stat value={counts.reading} label={t('status.reading')} />
+      </View>
+
+      {isWide ? (
+        <View style={{ gap: theme.spacing.sm, marginTop: theme.spacing.lg }}>
+          <Button title={t('profile.edit')} block onPress={() => router.push('/settings/profile')} />
+          {signOutButton}
+        </View>
+      ) : null}
+    </View>
+  );
+
+  return (
+    <Screen scroll size={isWide ? 'browse' : 'page'} scrollTopKey="profile">
+      {isWide ? (
+        <View style={[styles.wide, { paddingTop: theme.spacing.xl, gap: theme.spacing.xl }]}>
+          <View style={styles.side}>{profileCard}</View>
+          <View style={styles.groups}>
+            <View style={styles.groupColumn}>
+              {accountGroup}
+              {libraryGroup}
+            </View>
+            <View style={styles.groupColumn}>
+              {appGroup}
+              {helpGroup}
+            </View>
           </View>
         </View>
-
-        <Card padded={false}>
-          <ListRow
-            icon="person-outline"
-            label={t('profile.edit')}
-            onPress={() => router.push('/settings/profile')}
-          />
-          <Divider inset={theme.spacing.lg} />
-          <ListRow
-            icon="lock-closed-outline"
-            label={t('security.title')}
-            onPress={() => router.push('/settings/security')}
-          />
-          <Divider inset={theme.spacing.lg} />
-          <ListRow
-            icon="cloud-upload-outline"
-            label={t('import.title')}
-            onPress={() => router.push('/library/import')}
-          />
-          <Divider inset={theme.spacing.lg} />
-          <ListRow
-            icon="people-outline"
-            label={t('household.title')}
-            onPress={() => router.push('/settings/household')}
-          />
-          <Divider inset={theme.spacing.lg} />
-          <ListRow
-            icon="language-outline"
-            label={t('profile.language')}
-            value={LOCALE_LABELS[locale]}
-            onPress={() => setLanguageOpen(true)}
-          />
-          <Divider inset={theme.spacing.lg} />
-          <ListRow
-            icon={theme.scheme === 'dark' ? 'moon-outline' : 'sunny-outline'}
-            label={t('profile.appearance')}
-            value={t(`profile.appearance.${theme.mode}`)}
-            onPress={() => setAppearanceOpen(true)}
-          />
-          <Divider inset={theme.spacing.lg} />
-          {updateCheck.supported ? (
-            <>
-              <ListRow
-                icon="cloud-download-outline"
-                label={t('update.check')}
-                value={
-                  updateCheck.status === 'checking'
-                    ? t('update.checking')
-                    : updateCheck.status === 'downloading'
-                      ? t('update.downloading')
-                      : updateCheck.status === 'restarting'
-                        ? t('update.restarting')
-                        : updateCheck.status === 'upToDate'
-                        ? t('update.upToDate')
-                        : updateCheck.status === 'error'
-                          ? t('update.checkFailed')
-                          : undefined
-                }
-                disabled={['checking', 'downloading', 'restarting'].includes(updateCheck.status)}
-                onPress={() => void updateCheck.check()}
-                trailing={
-                  ['checking', 'downloading', 'restarting'].includes(updateCheck.status) ? (
-                    <ActivityIndicator size="small" color={theme.colors.primary} />
-                  ) : undefined
-                }
-              />
-              <Divider inset={theme.spacing.lg} />
-            </>
-          ) : null}
-          <ListRow
-            icon="document-text-outline"
-            label={t('legal.termsOfService')}
-            onPress={() => router.push('/legal/terms')}
-          />
-          <Divider inset={theme.spacing.lg} />
-          <ListRow
-            icon="shield-checkmark-outline"
-            label={t('legal.privacyPolicy')}
-            onPress={() => router.push('/legal/privacy')}
-          />
-          <Divider inset={theme.spacing.lg} />
-          <ListRow
-            icon="mail-outline"
-            label={t('profile.sendInquiry')}
-            onPress={() => void Linking.openURL(`mailto:${SUPPORT_EMAIL}`)}
-          />
-        </Card>
-
-        <Button title={t('auth.signOut')} variant="secondary" fullWidth onPress={confirmSignOut} />
-
-        <BuildInfo />
-      </View>
+      ) : (
+        <View style={{ gap: theme.spacing.lg, paddingTop: insets.top + theme.spacing.md }}>
+          {profileCard}
+          {accountGroup}
+          {libraryGroup}
+          {appGroup}
+          {helpGroup}
+          {signOutButton}
+          <VersionLine />
+        </View>
+      )}
+      {isWide ? <VersionLine /> : null}
 
       <Sheet visible={languageOpen} onClose={() => setLanguageOpen(false)} title={t('profile.language')}>
         {LOCALES.map((option, index) => (
@@ -182,68 +240,169 @@ export default function ProfileScreen() {
           </View>
         ))}
       </Sheet>
-
-      <Sheet visible={appearanceOpen} onClose={() => setAppearanceOpen(false)} title={t('profile.appearance')}>
-        {THEME_MODES.map((option, index) => (
-          <View key={option}>
-            {index > 0 ? <Divider /> : null}
-            <ListRow
-              label={t(`profile.appearance.${option}`)}
-              onPress={() => {
-                theme.setMode(option);
-                setAppearanceOpen(false);
-              }}
-              trailing={
-                option === theme.mode ? (
-                  <Text variant="label" color="primary">
-                    ✓
-                  </Text>
-                ) : null
-              }
-            />
-          </View>
-        ))}
-      </Sheet>
-
     </Screen>
   );
 }
 
-/** Same row rhythm as ListRow, plus a swatch of the theme's own primary
- *  color — a hex/name alone doesn't actually show what's being picked. */
-const styles = StyleSheet.create({
-  identity: { flexDirection: 'row', alignItems: 'center' },
-  identityText: { flex: 1, gap: 2 },
-});
+/** A titled group of settings rows in one card. */
+function Group({ title, children }: { title: string; children: ReactNode }) {
+  const theme = useTheme();
+  const rows = (Array.isArray(children) ? children : [children]).filter(Boolean) as ReactNode[];
 
-/**
- * A one-line build stamp at the bottom of Profile: the installed version, which
- * JavaScript is running (the code built into the app, or an over-the-air update
- * and its id), and which return link Telegram sign-in would use. Small and grey
- * on purpose — it's for diagnosing "did the update arrive?", not for reading.
- */
-function BuildInfo() {
-  const [telegramLink, setTelegramLink] = useState<string>('…');
-  useEffect(() => {
-    let cancelled = false;
-    getTelegramOidcConfig()
-      .then((config) => {
-        if (cancelled) return;
-        if (!config) setTelegramLink('off');
-        else setTelegramLink(Platform.OS === 'android' && config.nativeRedirect ? 'app link' : 'scheme');
-      })
-      .catch(() => {
-        if (!cancelled) setTelegramLink('?');
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  const code = Updates.isEmbeddedLaunch ? 'built-in' : (Updates.updateId ?? '').slice(0, 8) || 'update';
   return (
-    <Text variant="caption" color="textSubtle" align="center">
-      {`v${Updates.runtimeVersion ?? '?'} · ${code} · Telegram: ${telegramLink}`}
+    <View style={{ gap: theme.spacing.sm }}>
+      <Text variant="micro" color="textSubtle" style={{ letterSpacing: 0.8, marginLeft: 6 }}>
+        {title.toUpperCase()}
+      </Text>
+      <View
+        style={{
+          borderWidth: 1,
+          borderColor: theme.colors.border,
+          backgroundColor: theme.colors.surfaceRaised,
+          borderRadius: theme.radius.lg,
+          overflow: 'hidden',
+        }}
+      >
+        {rows.map((row, index) => (
+          <View key={index} style={index > 0 ? { borderTopWidth: 1, borderTopColor: theme.colors.border } : undefined}>
+            {row}
+          </View>
+        ))}
+      </View>
+    </View>
+  );
+}
+
+/** A settings row: a tinted icon tile, the label, an optional value, and a chevron. */
+function Row({
+  icon,
+  label,
+  value,
+  onPress,
+  tone = 'green',
+  trailing,
+  disabled = false,
+}: {
+  icon: IconName;
+  label: string;
+  value?: string;
+  onPress: () => void;
+  tone?: 'green' | 'gold';
+  trailing?: ReactNode;
+  disabled?: boolean;
+}) {
+  const theme = useTheme();
+
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={disabled}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      style={({ pressed }) => [styles.row, pressed && { backgroundColor: theme.colors.surfaceSunken }]}
+    >
+      <IconTile icon={icon} tone={tone} />
+      <Text variant="bodyStrong" style={{ flex: 1 }} numberOfLines={1}>
+        {label}
+      </Text>
+      {value ? (
+        <Text variant="body" color="textMuted" numberOfLines={1}>
+          {value}
+        </Text>
+      ) : null}
+      {trailing ?? <Ionicons name="chevron-forward" size={16} color={theme.colors.textSubtle} />}
+    </Pressable>
+  );
+}
+
+function IconTile({ icon, tone }: { icon: IconName; tone: 'green' | 'gold' }) {
+  const theme = useTheme();
+  const gold = tone === 'gold';
+  return (
+    <View style={[styles.tile, { backgroundColor: gold ? theme.colors.accentSoft : theme.colors.primarySoft }]}>
+      <Ionicons name={icon} size={18} color={gold ? theme.colors.accent : theme.colors.primaryOnSoft} />
+    </View>
+  );
+}
+
+/** Light / Dark / System as an inline switch — one tap, no popup. */
+function AppearanceRow() {
+  const theme = useTheme();
+  const { t } = useI18n();
+
+  const label = (mode: ThemeMode) => (mode === 'system' ? t('profile.appearance.systemShort') : t(`profile.appearance.${mode}`));
+
+  return (
+    <View style={styles.row}>
+      <IconTile icon={theme.scheme === 'dark' ? 'moon-outline' : 'sunny-outline'} tone="green" />
+      <Text variant="bodyStrong" style={{ flex: 1 }} numberOfLines={1}>
+        {t('profile.appearance')}
+      </Text>
+      <View style={[styles.segmented, { backgroundColor: theme.colors.surfaceSunken }]}>
+        {THEME_MODES.map((mode) => {
+          const selected = theme.mode === mode;
+          return (
+            <Pressable
+              key={mode}
+              onPress={() => theme.setMode(mode)}
+              accessibilityRole="button"
+              accessibilityState={{ selected }}
+              accessibilityLabel={t(`profile.appearance.${mode}`)}
+              style={[styles.segment, selected && { backgroundColor: theme.colors.surfaceRaised, ...theme.shadow.card }]}
+            >
+              <Text variant="caption" color={selected ? 'text' : 'textMuted'} style={{ fontWeight: '600' }}>
+                {label(mode)}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
+
+function Stat({ value, label }: { value: number; label: string }) {
+  const theme = useTheme();
+  return (
+    <View style={styles.stat}>
+      <Text style={{ fontSize: 24, lineHeight: 30, fontWeight: '800', letterSpacing: -0.4, color: theme.colors.primary, fontVariant: ['tabular-nums'] }}>
+        {value}
+      </Text>
+      <Text variant="caption" color="textMuted" numberOfLines={1}>
+        {label}
+      </Text>
+    </View>
+  );
+}
+
+/** "Shelfie 1.4.2", plus the short id of the over-the-air update when one is running. */
+function VersionLine() {
+  const version = Constants.expoConfig?.version ?? Updates.runtimeVersion ?? '';
+  const update = !Updates.isEmbeddedLaunch && Updates.updateId ? ` · ${Updates.updateId.slice(0, 8)}` : '';
+  return (
+    <Text variant="caption" color="textSubtle" align="center" style={{ marginTop: 4 }}>
+      {`Shelfie ${version}${update}`.trim()}
     </Text>
   );
 }
+
+const styles = StyleSheet.create({
+  hero: { borderWidth: 1, overflow: 'hidden' },
+  wash: { position: 'absolute', width: 260, height: 260, borderRadius: 130, top: -130, right: -90, opacity: 0.9 },
+  who: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  whoWide: { alignItems: 'center', gap: 12 },
+  whoText: { flex: 1, gap: 2 },
+  since: { alignSelf: 'flex-start', paddingHorizontal: 9, paddingVertical: 2, marginTop: 6 },
+  stats: { flexDirection: 'row', marginTop: 16, paddingTop: 14, borderTopWidth: 1 },
+  stat: { flex: 1, alignItems: 'center' },
+  statDivider: { width: 1 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, minHeight: 54, paddingVertical: 8 },
+  tile: { width: 32, height: 32, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  segmented: { flexDirection: 'row', borderRadius: 10, padding: 3, gap: 2 },
+  segment: { paddingHorizontal: 9, paddingVertical: 5, borderRadius: 8 },
+  signOut: { height: 50, borderWidth: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  wide: { flexDirection: 'row', alignItems: 'flex-start' },
+  side: { width: 300 },
+  groups: { flex: 1, flexDirection: 'row', gap: 20, alignItems: 'flex-start' },
+  groupColumn: { flex: 1, gap: 18 },
+});

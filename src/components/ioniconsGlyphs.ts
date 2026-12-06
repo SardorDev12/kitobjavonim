@@ -48,6 +48,7 @@ export const ioniconsGlyphs = {
   'location': 62404,
   'location-outline': 62405,
   'lock-closed-outline': 62408,
+  'log-out-outline': 62417,
   'logo-apple': 62424,
   'logo-google': 62453,
   'mail-outline': 62516,

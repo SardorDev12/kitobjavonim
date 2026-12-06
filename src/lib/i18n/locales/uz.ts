@@ -404,6 +404,11 @@ export const uz: LocaleCatalogue = {
   'profile.appearance.system': 'Qurilma sozlamasi',
 
   'profile.appearance': 'Koʻrinish',
+  'profile.section.account': 'Hisob',
+  'profile.section.app': 'Ilova',
+  'profile.section.help': 'Yordam',
+  'profile.stat.books': 'Kitob',
+  'profile.appearance.systemShort': 'Tizim',
   'profile.sendInquiry': 'Murojaat yoʻllash',
   'profile.signOutConfirm': 'Hisobdan chiqasizmi?',
   'profile.memberSince': '{{date}} dan beri kitobxon',

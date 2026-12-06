@@ -399,6 +399,11 @@ export const en = {
   'profile.appearance.system': 'Match device',
 
   'profile.appearance': 'Appearance',
+  'profile.section.account': 'Account',
+  'profile.section.app': 'App',
+  'profile.section.help': 'Help',
+  'profile.stat.books': 'Books',
+  'profile.appearance.systemShort': 'Auto',
   'profile.sendInquiry': 'Send an inquiry',
   'profile.signOutConfirm': 'Sign out of this account?',
   'profile.memberSince': 'Reader since {{date}}',
