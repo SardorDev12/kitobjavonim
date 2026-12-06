@@ -68,7 +68,8 @@ function BookCoverArt({
         source={{ uri }}
         style={[styles.cover, { width, height, borderRadius, backgroundColor: theme.colors.skeleton }]}
         contentFit="cover"
-        transition={200}
+        transition={80}
+        cachePolicy="memory-disk"
         recyclingKey={uri}
       />
     );

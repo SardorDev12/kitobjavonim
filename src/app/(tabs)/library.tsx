@@ -468,7 +468,16 @@ export default function LibraryScreen() {
           contentContainerStyle={{ gap: theme.spacing.sm, paddingRight: theme.spacing.lg }}
           onDragEnd={({ data }) => reorderFilters(data)}
           renderItem={({ item, drag, isActive }: RenderItemParams<LibraryFilter>) => (
-            <Pressable onLongPress={drag} disabled={isActive} onPress={() => setFilter(item)}>
+            <Pressable
+              onLongPress={drag}
+              disabled={isActive}
+              onPress={() => {
+                // Tapping a filter chip returns to the top of the list — animated when
+                // it is the chip already selected ("Hammasi" again), instant when switching.
+                listRef.current?.scrollToOffset({ offset: 0, animated: filter === item });
+                setFilter(item);
+              }}
+            >
               <Chip label={t(`library.filter.${item}`)} selected={filter === item} />
             </Pressable>
           )}
@@ -546,8 +555,15 @@ export default function LibraryScreen() {
             gap: viewMode === 'gallery' ? theme.spacing.xl : 0,
           },
         ]}
-        scrollEventThrottle={16}
+        scrollEventThrottle={64}
         onScroll={reportScrollTop}
+        // Keep fewer rows alive at once and build them in small batches: with hundreds
+        // of books (each with a cover image) the defaults render too much per frame.
+        initialNumToRender={10}
+        maxToRenderPerBatch={6}
+        updateCellsBatchingPeriod={50}
+        windowSize={7}
+        removeClippedSubviews={Platform.OS === 'android'}
         ListEmptyComponent={
           search.trim().length > 0 ? (
             // A text search that turns up nothing in the user's own library

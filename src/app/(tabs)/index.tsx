@@ -1,7 +1,7 @@
 import Ionicons from '@/components/Ionicons';
 import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Alert, FlatList, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BookCover } from '@/components/BookCover';
@@ -143,7 +143,9 @@ function EmptyReading({ onPick }: { onPick: () => void }) {
 /** Marks a book finished (today, unless already dated) and celebrates. */
 function useFinishBook(entry: LibraryEntry) {
   const updateProgress = useUpdateReadingProgress();
-  function finish() {
+  const { t } = useI18n();
+
+  function finishNow() {
     updateProgress.mutate(
       {
         userBookId: entry.id,
@@ -151,6 +153,19 @@ function useFinishBook(entry: LibraryEntry) {
       },
       { onSuccess: () => celebrateFinish({ id: entry.id, title: entry.title, authors: entry.authors }) }
     );
+  }
+
+  // Finishing is hard to take back (it dates the book and clears nothing else), so it asks first.
+  function finish() {
+    const message = t('reading.finishConfirm', { title: entry.title });
+    if (Platform.OS === 'web') {
+      if (globalThis.confirm(message)) finishNow();
+      return;
+    }
+    Alert.alert(t('reading.finishBook'), message, [
+      { text: t('common.cancel'), style: 'cancel' },
+      { text: t('reading.finishConfirmYes'), onPress: finishNow },
+    ]);
   }
   return { finish, finishing: updateProgress.isPending };
 }
@@ -429,7 +444,7 @@ function ProgressSheetForm({
       </View>
 
       <TextField
-        label={t('book.readToday')}
+        label={t('book.nowOnPage')}
         hint={enteredTotal > 0 ? t('book.currentPageHint', { total: enteredTotal }) : undefined}
         value={page}
         onChangeText={setPage}
