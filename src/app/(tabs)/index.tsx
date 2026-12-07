@@ -159,47 +159,65 @@ function GoalCard() {
   );
 }
 
-/** A square icon button for the action row. */
-function IconAction({
+/** One of the three equal action tiles: an icon (with an optional short value beside it) and its title underneath. */
+function ActionTile({
   icon,
+  value,
   label,
+  accessibilityLabel,
   onPress,
+  primary = false,
   disabled,
   busy,
 }: {
-  icon: 'refresh' | 'checkmark';
+  icon: 'timer-outline' | 'refresh' | 'checkmark';
+  value?: string;
   label: string;
+  accessibilityLabel?: string;
   onPress: () => void;
+  primary?: boolean;
   disabled?: boolean;
   busy?: boolean;
 }) {
   const theme = useTheme();
+  const ink = primary ? theme.colors.textInverted : theme.colors.text;
   return (
     <Pressable
       onPress={onPress}
       disabled={disabled}
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={accessibilityLabel ?? label}
       style={({ pressed }) => [
         {
           flex: 1,
-          height: 54,
+          height: 66,
           borderRadius: theme.radius.lg,
           borderWidth: 1,
-          borderColor: theme.colors.border,
-          backgroundColor: theme.colors.surfaceRaised,
+          borderColor: primary ? theme.colors.primary : theme.colors.border,
+          backgroundColor: primary ? theme.colors.primary : theme.colors.surfaceRaised,
           alignItems: 'center',
           justifyContent: 'center',
+          gap: 4,
         },
-        pressed && { opacity: 0.6 },
+        pressed && { opacity: 0.7 },
       ]}
     >
-      {busy ? <ActivityIndicator size="small" color={theme.colors.primary} /> : <Ionicons name={icon} size={24} color={theme.colors.text} />}
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, height: 26 }}>
+        {busy ? <ActivityIndicator size="small" color={theme.colors.primary} /> : <Ionicons name={icon} size={22} color={ink} />}
+        {value ? (
+          <Text variant="bodyStrong" style={{ color: ink, fontVariant: ['tabular-nums'] }}>
+            {value}
+          </Text>
+        ) : null}
+      </View>
+      <Text variant="caption" numberOfLines={1} style={{ color: primary ? ink : theme.colors.textMuted, fontWeight: '600' }}>
+        {label}
+      </Text>
     </Pressable>
   );
 }
 
-/** "⏱ 30" starts a 30-minute session (the timer page starts it); while one runs it shows the time left and returns to it. */
+/** "Mutolaa ⏱ 30" starts a 30-minute session (the timer page starts it); while one runs it shows the time left and returns to it. */
 function TimerButton({ entry }: { entry: LibraryEntry }) {
   const { t } = useI18n();
   const router = useRouter();
@@ -208,13 +226,13 @@ function TimerButton({ entry }: { entry: LibraryEntry }) {
   const left = session ? remainingSeconds(session, now) : 0;
   const time = `${String(Math.floor(left / 60)).padStart(2, '0')}:${String(left % 60).padStart(2, '0')}`;
   return (
-    <Button
-      title={session ? (left > 0 ? time : '✓') : '30'}
-      size="lg"
+    <ActionTile
+      primary
       icon="timer-outline"
+      value={session ? (left > 0 ? time : '✓') : '30'}
+      label={t('reading.actionRead')}
       accessibilityLabel={session ? t('reading.timer.banner', { time }) : t('reading.timer.start')}
       onPress={() => router.push(session ? '/reading/timer' : { pathname: '/reading/timer', params: { entryId: entry.id } })}
-      style={{ flex: 1.4 }}
     />
   );
 }
@@ -347,8 +365,8 @@ function HeroReading({ entry, onUpdate }: { entry: LibraryEntry; onUpdate: () =>
 
       <View style={{ flexDirection: 'row', gap: theme.spacing.sm, marginTop: theme.spacing.lg, width: '100%' }}>
         <TimerButton entry={entry} />
-        <IconAction icon="refresh" label={t('reading.updateProgress')} onPress={onUpdate} />
-        <IconAction icon="checkmark" label={t('reading.finishBook')} onPress={finish} disabled={finishing} busy={finishing} />
+        <ActionTile icon="refresh" label={t('reading.actionUpdate')} accessibilityLabel={t('reading.updateProgress')} onPress={onUpdate} />
+        <ActionTile icon="checkmark" label={t('reading.actionFinish')} accessibilityLabel={t('reading.finishBook')} onPress={finish} disabled={finishing} busy={finishing} />
       </View>
     </View>
   );
