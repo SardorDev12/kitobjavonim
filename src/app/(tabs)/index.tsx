@@ -140,21 +140,19 @@ function GoalCard() {
     >
       <ProgressRing size={42} progress={done / DAILY_GOAL_MINUTES} color={theme.colors.primary} trackColor={theme.colors.surfaceSunken} thickness={6} segments={36} />
       <View style={{ flex: 1, gap: 2 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-          <Text variant="caption" color="textMuted">
-            {t('reading.timer.today')}
-          </Text>
-          {streak > 0 ? (
-            <View style={[styles.streak, { backgroundColor: theme.colors.accentSoft, borderRadius: theme.radius.pill }]}>
-              <Ionicons name="flame" size={13} color={theme.colors.accent} />
-              <Text variant="caption" style={{ color: theme.colors.accent, fontWeight: '700' }}>
-                {streak}
-              </Text>
-            </View>
-          ) : null}
-        </View>
+        <Text variant="caption" color="textMuted">
+          {t('reading.timer.today')}
+        </Text>
         <Text variant="bodyStrong">{t('reading.timer.minutesOf', { done: Math.min(done, 9999), goal: DAILY_GOAL_MINUTES })}</Text>
       </View>
+      {streak > 0 ? (
+        <View style={[styles.streak, { backgroundColor: theme.colors.accentSoft, borderRadius: theme.radius.pill }]}>
+          <Ionicons name="flame" size={13} color={theme.colors.accent} />
+          <Text variant="caption" style={{ color: theme.colors.accent, fontWeight: '700' }}>
+            {streak}
+          </Text>
+        </View>
+      ) : null}
     </View>
   );
 }
