@@ -235,10 +235,9 @@ function GoalSheet({ visible, onClose, goal }: { visible: boolean; onClose: () =
   );
 }
 
-/** One of the three equal action tiles: an icon (with an optional short value beside it) and its title underneath. */
+/** One of the three equal action tiles: a centred icon with its title underneath. */
 function ActionTile({
   icon,
-  value,
   label,
   accessibilityLabel,
   onPress,
@@ -247,7 +246,6 @@ function ActionTile({
   busy,
 }: {
   icon: 'timer-outline' | 'refresh' | 'checkmark';
-  value?: string;
   label: string;
   accessibilityLabel?: string;
   onPress: () => void;
@@ -280,11 +278,6 @@ function ActionTile({
     >
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, height: 26 }}>
         {busy ? <ActivityIndicator size="small" color={theme.colors.primary} /> : <Ionicons name={icon} size={22} color={ink} />}
-        {value ? (
-          <Text variant="bodyStrong" style={{ color: ink, fontVariant: ['tabular-nums'] }}>
-            {value}
-          </Text>
-        ) : null}
       </View>
       <Text variant="caption" numberOfLines={1} style={{ color: primary ? ink : theme.colors.textMuted, fontWeight: '600' }}>
         {label}
@@ -305,8 +298,7 @@ function TimerButton({ entry }: { entry: LibraryEntry }) {
     <ActionTile
       primary
       icon="timer-outline"
-      value={session ? (left > 0 ? time : '✓') : '30'}
-      label={t('reading.actionRead')}
+      label={`${t('reading.actionRead')} · ${session ? (left > 0 ? time : '✓') : '30'}`}
       accessibilityLabel={session ? t('reading.timer.banner', { time }) : t('reading.timer.start')}
       onPress={() => router.push(session ? '/reading/timer' : { pathname: '/reading/timer', params: { entryId: entry.id } })}
     />
