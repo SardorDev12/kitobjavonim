@@ -67,6 +67,7 @@ export const ioniconsGlyphs = {
   'play': 62662,
   'pricetag': 62698,
   'pricetag-outline': 62699,
+  'refresh': 62740,
   'remove': 62752,
   'resize': 62770,
   'search': 62815,

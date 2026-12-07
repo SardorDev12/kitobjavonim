@@ -64,3 +64,17 @@ describe('splitMinutes', () => {
     expect(splitMinutes(45.4)).toEqual({ hours: 0, minutes: 45 });
   });
 });
+
+describe('minutesInRange / addBookMinutes', () => {
+  it('sums every local day in the range, ends included', async () => {
+    const { minutesInRange } = await import('./readingMinutesCalc');
+    const log = { '2026-03-01': 10, '2026-03-02': 20, '2026-03-03': 30, '2026-03-05': 99 };
+    expect(minutesInRange(log, new Date(2026, 2, 1, 15), new Date(2026, 2, 3, 2))).toBe(60);
+    expect(minutesInRange(log, new Date(2026, 2, 4), new Date(2026, 2, 4))).toBe(0);
+  });
+  it('adds minutes per book and ignores zero', async () => {
+    const { addBookMinutes } = await import('./readingMinutesCalc');
+    expect(addBookMinutes({ a: 5 }, 'a', 30)).toEqual({ a: 35 });
+    expect(addBookMinutes({}, 'b', 0)).toEqual({});
+  });
+});

@@ -1,7 +1,7 @@
 import * as Haptics from 'expo-haptics';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { BackHandler, Pressable, StyleSheet, View } from 'react-native';
+import { BackHandler, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import Ionicons from '@/components/Ionicons';
@@ -19,6 +19,7 @@ import {
   pauseSession,
   remainingSeconds,
   resumeSession,
+  startSession,
   useNow,
   useReadingSession,
 } from '@/features/reading/readingTimer';
@@ -65,10 +66,26 @@ export default function ReadingTimerScreen() {
   const elapsed = session ? elapsedSeconds(session, now) : 0;
   const done = Boolean(session) && remaining === 0;
 
-  // No session (opened by mistake, or already cleared): nothing to show.
+  // Opening this screen from a book starts the session at once — no start sheet, no book choice.
+  const { entryId } = useLocalSearchParams<{ entryId?: string }>();
+  const hadSession = useRef(false);
   useEffect(() => {
-    if (!session && router.canGoBack()) router.back();
-  }, [session, router]);
+    if (!session && entryId) startSession(entryId);
+    // Only on first open: later, a cleared session must close the screen, not restart it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // The session ended (saved, quit) or there never was one: leave.
+  useEffect(() => {
+    if (session) {
+      hadSession.current = true;
+      return;
+    }
+    if (hadSession.current || !entryId) {
+      if (router.canGoBack()) router.back();
+      else router.replace('/');
+    }
+  }, [session, router, entryId]);
 
   // The screen stays on while reading.
   useEffect(() => {
@@ -82,7 +99,7 @@ export default function ReadingTimerScreen() {
   useEffect(() => {
     if (!session || !done || session.logged || logged.current) return;
     logged.current = true;
-    recordReadingMinutes(Math.max(1, Math.round(session.durationSec / 60)));
+    recordReadingMinutes(Math.max(1, Math.round(session.durationSec / 60)), session.entryId);
     markLogged();
     try {
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
@@ -102,6 +119,18 @@ export default function ReadingTimerScreen() {
       if (ok) clearSession();
     });
   }
+
+  // Desktop: Esc closes (asks first, like the Yopish button).
+  useEffect(() => {
+    if (Platform.OS !== 'web' || !session || done) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') confirmQuit();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+    // confirmQuit only reads t and clearSession.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [session, done]);
 
   // Android back: asks before throwing the session away; once done it just closes after saving the minutes.
   useEffect(() => {
@@ -137,9 +166,6 @@ export default function ReadingTimerScreen() {
             {entry?.title ?? ''}
           </Text>
         </View>
-        <Pressable onPress={confirmQuit} hitSlop={12} accessibilityRole="button" accessibilityLabel={t('common.close')}>
-          <Ionicons name="close" size={26} color={C.textMuted} />
-        </Pressable>
       </View>
 
       <View style={styles.middle}>
@@ -160,12 +186,13 @@ export default function ReadingTimerScreen() {
       <View style={styles.actions}>
         <RoundButton icon={paused ? 'play' : 'pause'} label={paused ? t('reading.timer.resume') : t('reading.timer.pause')} onPress={paused ? () => resumeSession() : () => pauseSession()} />
         <RoundButton icon="checkmark" label={t('reading.timer.finish')} accent onPress={() => finishEarly()} />
+        <RoundButton icon="close" label={t('reading.timer.close')} onPress={confirmQuit} />
       </View>
     </View>
   );
 }
 
-function RoundButton({ icon, label, onPress, accent = false }: { icon: 'play' | 'pause' | 'checkmark'; label: string; onPress: () => void; accent?: boolean }) {
+function RoundButton({ icon, label, onPress, accent = false }: { icon: 'play' | 'pause' | 'checkmark' | 'close'; label: string; onPress: () => void; accent?: boolean }) {
   const { colors: C } = useTheme();
   return (
     <View style={{ alignItems: 'center', gap: 8 }}>
@@ -303,10 +330,10 @@ function DoneView({ entry, entryTitle, minutes }: { entry: import('@/types/datab
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20 },
+  top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20 },
   pill: { flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderRadius: 99, paddingVertical: 6, paddingLeft: 8, paddingRight: 14 },
   middle: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  actions: { flexDirection: 'row', justifyContent: 'center', gap: 36 },
+  actions: { flexDirection: 'row', justifyContent: 'center', gap: 26 },
   round: { width: 68, height: 68, borderRadius: 34, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   pageRow: { flexDirection: 'row' },
   chips: { flexDirection: 'row', gap: 8 },

@@ -25,6 +25,8 @@ import {
   Toggle,
 } from '@/components/ui';
 import { celebrateFinish } from '@/features/reading/celebration';
+import { useBookMinutes } from '@/features/reading/readingMinutes';
+import { splitMinutes } from '@/features/reading/readingMinutesCalc';
 import { confirmDialog } from '@/features/dialog/dialog';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { goToTab } from '@/features/tabs/activeTab';
@@ -61,6 +63,8 @@ export default function BookDetailScreen() {
   const deleteBook = useDeleteUserBook();
   const { data: categories } = useBookCategories(entry?.id);
   const setCategories = useSetBookCategories();
+  const bookMinutes = useBookMinutes(entry?.id);
+  const bookTime = splitMinutes(bookMinutes);
 
   const [editBookOpen, setEditBookOpen] = useState(false);
 
@@ -315,6 +319,30 @@ export default function BookDetailScreen() {
             ) : null}
           </View>
         </View>
+
+        {/* Time spent in timed sessions on this book (this device only) */}
+        {bookMinutes > 0 ? (
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: theme.spacing.sm,
+              borderWidth: 1,
+              borderColor: theme.colors.border,
+              backgroundColor: theme.colors.surfaceRaised,
+              borderRadius: theme.radius.lg,
+              paddingVertical: 10,
+              paddingHorizontal: theme.spacing.md,
+            }}
+          >
+            <Ionicons name="timer-outline" size={18} color={theme.colors.primary} />
+            <Text variant="bodyStrong">
+              {t('reading.timer.bookTime', {
+                time: bookTime.hours > 0 ? t('reading.timer.hoursMinutes', { hours: bookTime.hours, minutes: bookTime.minutes }) : t('reading.timer.minutesShort', { count: bookTime.minutes }),
+              })}
+            </Text>
+          </View>
+        ) : null}
 
         {/* Reading status --------------------------------------------------- */}
         <View style={{ gap: theme.spacing.sm }}>

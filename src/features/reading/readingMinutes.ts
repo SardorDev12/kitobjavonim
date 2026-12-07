@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSyncExternalStore } from 'react';
 
-import { addMinutesToLog, type MinutesLog } from './readingMinutesCalc';
+import { addBookMinutes, addMinutesToLog, type BookMinutes, type MinutesLog } from './readingMinutesCalc';
 
 /**
  * The minutes spent in timed reading sessions, kept on this device only (no
@@ -9,6 +9,9 @@ import { addMinutesToLog, type MinutesLog } from './readingMinutesCalc';
  * feeds the daily-goal ring, the streak and the weekly bars.
  */
 const STORAGE_KEY = 'reading.minutes';
+const BOOK_KEY = 'reading.bookMinutes';
+
+let bookLog: BookMinutes = {};
 
 let log: MinutesLog = {};
 const listeners = new Set<() => void>();
@@ -33,10 +36,41 @@ AsyncStorage.getItem(STORAGE_KEY)
   })
   .catch(() => {});
 
-export function recordReadingMinutes(minutes: number) {
+AsyncStorage.getItem(BOOK_KEY)
+  .then((raw) => {
+    if (!raw) return;
+    try {
+      const parsed = JSON.parse(raw) as BookMinutes;
+      const merged: BookMinutes = { ...parsed };
+      for (const [key, value] of Object.entries(bookLog)) merged[key] = Math.max(merged[key] ?? 0, value);
+      bookLog = merged;
+      emit();
+    } catch {
+      // A damaged value is ignored; the next save overwrites it.
+    }
+  })
+  .catch(() => {});
+
+export function recordReadingMinutes(minutes: number, entryId?: string) {
   log = addMinutesToLog(log, minutes);
+  if (entryId) {
+    bookLog = addBookMinutes(bookLog, entryId, minutes);
+    AsyncStorage.setItem(BOOK_KEY, JSON.stringify(bookLog)).catch(() => {});
+  }
   emit();
   AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(log)).catch(() => {});
+}
+
+/** Minutes read in timed sessions for one book. */
+export function useBookMinutes(entryId: string | undefined): number {
+  return useSyncExternalStore(
+    (listener) => {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+    () => (entryId ? bookLog[entryId] ?? 0 : 0),
+    () => 0
+  );
 }
 
 export function useMinutesLog(): MinutesLog {

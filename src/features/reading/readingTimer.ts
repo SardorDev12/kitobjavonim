@@ -97,6 +97,10 @@ export function remainingSeconds(s: ReadingSession, now: number = Date.now()): n
   return Math.max(0, s.durationSec - elapsedSeconds(s, now));
 }
 
+export function getSessionSnapshot(): ReadingSession | null {
+  return session;
+}
+
 export function useReadingSession(): ReadingSession | null {
   return useSyncExternalStore(
     (listener) => {

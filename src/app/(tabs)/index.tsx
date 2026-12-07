@@ -13,7 +13,7 @@ import { celebrateFinish } from '@/features/reading/celebration';
 import { scrollTopReporter } from '@/features/refresh/appRefresh';
 import { useMinutesLog } from '@/features/reading/readingMinutes';
 import { DAILY_GOAL_MINUTES, minutesStreak, minutesToday } from '@/features/reading/readingMinutesCalc';
-import { remainingSeconds, startSession, useNow, useReadingSession } from '@/features/reading/readingTimer';
+import { remainingSeconds, useNow, useReadingSession } from '@/features/reading/readingTimer';
 import { formatAuthors } from '@/lib/format';
 import { useI18n } from '@/lib/i18n';
 import { useLibrary, useUpdateReadingProgress, useUpdateUserBook } from '@/lib/queries/library';
@@ -119,11 +119,11 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   glow: { position: 'absolute', borderRadius: 999 },
   goal: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, marginTop: 4 },
-  streak: { paddingHorizontal: 10, paddingVertical: 4 },
+  streak: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 9, paddingVertical: 3 },
   iconButton: { width: 40, height: 40, borderRadius: 20, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
 });
 
-/** Today's reading minutes against the daily goal, and the streak. */
+/** Today's reading minutes against the daily goal, and the streak. Display only. */
 function GoalCard() {
   const theme = useTheme();
   const { t } = useI18n();
@@ -138,48 +138,69 @@ function GoalCard() {
         { backgroundColor: theme.colors.surfaceRaised, borderColor: theme.colors.border, borderRadius: theme.radius.lg, padding: theme.spacing.md, gap: theme.spacing.md },
       ]}
     >
-      <ProgressRing size={46} progress={done / DAILY_GOAL_MINUTES} color={theme.colors.primary} trackColor={theme.colors.surfaceSunken} thickness={7} segments={36} />
-      <View style={{ flex: 1 }}>
-        <Text variant="caption" color="textMuted">
-          {t('reading.timer.goal')}
-        </Text>
+      <ProgressRing size={42} progress={done / DAILY_GOAL_MINUTES} color={theme.colors.primary} trackColor={theme.colors.surfaceSunken} thickness={6} segments={36} />
+      <View style={{ flex: 1, gap: 2 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+          <Text variant="caption" color="textMuted">
+            {t('reading.timer.today')}
+          </Text>
+          {streak > 0 ? (
+            <View style={[styles.streak, { backgroundColor: theme.colors.accentSoft, borderRadius: theme.radius.pill }]}>
+              <Ionicons name="flame" size={13} color={theme.colors.accent} />
+              <Text variant="caption" style={{ color: theme.colors.accent, fontWeight: '700' }}>
+                {streak}
+              </Text>
+            </View>
+          ) : null}
+        </View>
         <Text variant="bodyStrong">{t('reading.timer.minutesOf', { done: Math.min(done, 9999), goal: DAILY_GOAL_MINUTES })}</Text>
       </View>
-      {streak > 0 ? (
-        <View style={[styles.streak, { backgroundColor: theme.colors.accentSoft, borderRadius: theme.radius.pill }]}>
-          <Text variant="caption" style={{ color: theme.colors.accent, fontWeight: '700' }}>
-            🔥 {t('reading.timer.streakDays', { count: streak })}
-          </Text>
-        </View>
-      ) : null}
     </View>
   );
 }
 
-/** Starts a 30-minute session, or returns to the one already running. */
-function TimerButton({ entry }: { entry: LibraryEntry }) {
-  const session = useReadingSession();
-  return session ? <RunningTimerButton /> : <IdleTimerButton entry={entry} />;
-}
-
-function IdleTimerButton({ entry }: { entry: LibraryEntry }) {
-  const { t } = useI18n();
-  const router = useRouter();
+/** A square icon button for the action row. */
+function IconAction({
+  icon,
+  label,
+  onPress,
+  disabled,
+  busy,
+}: {
+  icon: 'refresh' | 'checkmark';
+  label: string;
+  onPress: () => void;
+  disabled?: boolean;
+  busy?: boolean;
+}) {
+  const theme = useTheme();
   return (
-    <Button
-      title={t('reading.timer.start')}
-      size="lg"
-      icon="timer-outline"
-      block
-      onPress={() => {
-        startSession(entry.id);
-        router.push('/reading/timer');
-      }}
-    />
+    <Pressable
+      onPress={onPress}
+      disabled={disabled}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      style={({ pressed }) => [
+        {
+          flex: 1,
+          height: 54,
+          borderRadius: theme.radius.lg,
+          borderWidth: 1,
+          borderColor: theme.colors.border,
+          backgroundColor: theme.colors.surfaceRaised,
+          alignItems: 'center',
+          justifyContent: 'center',
+        },
+        pressed && { opacity: 0.6 },
+      ]}
+    >
+      {busy ? <ActivityIndicator size="small" color={theme.colors.primary} /> : <Ionicons name={icon} size={24} color={theme.colors.text} />}
+    </Pressable>
   );
 }
 
-function RunningTimerButton() {
+/** "⏱ 30" starts a 30-minute session (the timer page starts it); while one runs it shows the time left and returns to it. */
+function TimerButton({ entry }: { entry: LibraryEntry }) {
   const { t } = useI18n();
   const router = useRouter();
   const session = useReadingSession();
@@ -188,11 +209,12 @@ function RunningTimerButton() {
   const time = `${String(Math.floor(left / 60)).padStart(2, '0')}:${String(left % 60).padStart(2, '0')}`;
   return (
     <Button
-      title={left > 0 ? t('reading.timer.banner', { time }) : t('reading.timer.doneSub')}
+      title={session ? (left > 0 ? time : '✓') : '30'}
       size="lg"
       icon="timer-outline"
-      block
-      onPress={() => router.push('/reading/timer')}
+      accessibilityLabel={session ? t('reading.timer.banner', { time }) : t('reading.timer.start')}
+      onPress={() => router.push(session ? '/reading/timer' : { pathname: '/reading/timer', params: { entryId: entry.id } })}
+      style={{ flex: 1.4 }}
     />
   );
 }
@@ -323,37 +345,10 @@ function HeroReading({ entry, onUpdate }: { entry: LibraryEntry; onUpdate: () =>
         )}
       </View>
 
-      <View style={{ width: '100%', marginTop: theme.spacing.lg }}>
+      <View style={{ flexDirection: 'row', gap: theme.spacing.sm, marginTop: theme.spacing.lg, width: '100%' }}>
         <TimerButton entry={entry} />
-      </View>
-
-      <View style={{ flexDirection: 'row', gap: theme.spacing.sm, marginTop: theme.spacing.sm, width: '100%' }}>
-        <Button title={t('reading.updateProgress')} variant="secondary" size="lg" onPress={onUpdate} style={{ flex: 1 }} />
-        <Pressable
-          onPress={finish}
-          disabled={finishing}
-          accessibilityRole="button"
-          accessibilityLabel={t('reading.finishBook')}
-          style={({ pressed }) => [
-            {
-              width: 54,
-              height: 54,
-              borderRadius: theme.radius.lg,
-              borderWidth: 1,
-              borderColor: theme.colors.border,
-              backgroundColor: theme.colors.surfaceRaised,
-              alignItems: 'center',
-              justifyContent: 'center',
-            },
-            pressed && { opacity: 0.6 },
-          ]}
-        >
-          {finishing ? (
-            <ActivityIndicator size="small" color={theme.colors.primary} />
-          ) : (
-            <Ionicons name="checkmark" size={24} color={theme.colors.text} />
-          )}
-        </Pressable>
+        <IconAction icon="refresh" label={t('reading.updateProgress')} onPress={onUpdate} />
+        <IconAction icon="checkmark" label={t('reading.finishBook')} onPress={finish} disabled={finishing} busy={finishing} />
       </View>
     </View>
   );

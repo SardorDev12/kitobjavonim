@@ -5,7 +5,6 @@ import { Pressable, Share, View } from 'react-native';
 
 import { BookCover } from '@/components/BookCover';
 import { FinishedTile } from '@/components/FinishedTile';
-import { ReadingTimeCard } from '@/components/ReadingTimeCard';
 import {
   BackHeader,
   Button,
@@ -20,6 +19,8 @@ import {
   Text,
 } from '@/components/ui';
 import { formatAuthors, formatDate, formatMonthShort, formatMonthYear, formatWeekRange, formatWeekdayNarrow } from '@/lib/format';
+import { useMinutesLog } from '@/features/reading/readingMinutes';
+import { minutesInRange, splitMinutes } from '@/features/reading/readingMinutesCalc';
 import { useI18n } from '@/lib/i18n';
 import { useLibraryCategoryCounts } from '@/lib/queries/categories';
 import { useLibrary } from '@/lib/queries/library';
@@ -177,6 +178,14 @@ export default function ReadingStatsScreen() {
   const chartValues = periodStats.chart.map(chartValue);
   const chartTotal = chartValues.reduce((sum, value) => sum + value, 0);
   const selected = selectedBucket != null ? periodStats.chart[selectedBucket] : undefined;
+  // Time read in timed sessions during the browsed period (kept on this device).
+  const minutesLog = useMinutesLog();
+  const periodMinutes = minutesInRange(minutesLog, periodStats.start, periodStats.end);
+  const timeParts = splitMinutes(periodMinutes);
+  const timeText =
+    timeParts.hours > 0
+      ? t('reading.timer.hoursMinutes', { hours: timeParts.hours, minutes: timeParts.minutes })
+      : t('reading.timer.minutesShort', { count: timeParts.minutes });
   const maxRatingCount = Math.max(1, ...stats.ratingDistribution);
   const categoryEntries = categoryOptions
     .map((option) => ({ ...option, count: categoryCounts?.[option.value] ?? 0 }))
@@ -195,6 +204,8 @@ export default function ReadingStatsScreen() {
             label={t('reading.statsPagesTile')}
             booksLabel={t('reading.statsBooksCount', { count: periodStats.booksFinished })}
             vsLabel={t('reading.statsVsPrev')}
+            timeLabel={t('reading.timer.timeTile')}
+            timeText={timeText}
           />
 
           {period !== 'day' ? (
@@ -244,8 +255,6 @@ export default function ReadingStatsScreen() {
               note={t('reading.statsTotal')}
             />
           </View>
-
-          <ReadingTimeCard />
 
           {showFinished && periodStats.finishedBooks.some((entry) => entry.rating != null) ? (
             <Pressable
@@ -617,7 +626,11 @@ function HeroCard({
   label,
   booksLabel,
   vsLabel,
+  timeLabel,
+  timeText,
 }: {
+  timeLabel: string;
+  timeText: string;
   pages: number;
   books: number;
   change: number | null;
@@ -650,13 +663,23 @@ function HeroCard({
         style={{ position: 'absolute', right: 50, bottom: -70, width: 140, height: 140, borderRadius: 70, backgroundColor: `${ink}0F` }}
       />
 
-      <View style={{ gap: 2 }}>
-        <Text variant="label" style={{ color: ink, opacity: 0.8 }}>
-          {label}
-        </Text>
-        <Text variant="display" style={{ color: ink, fontSize: 52, lineHeight: 58, fontWeight: '800' }}>
-          {formatCount(pages)}
-        </Text>
+      <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: theme.spacing.md }}>
+        <View style={{ gap: 2 }}>
+          <Text variant="label" style={{ color: ink, opacity: 0.8 }}>
+            {label}
+          </Text>
+          <Text variant="display" style={{ color: ink, fontSize: 52, lineHeight: 58, fontWeight: '800' }}>
+            {formatCount(pages)}
+          </Text>
+        </View>
+        <View style={{ gap: 2, alignItems: 'flex-end', flexShrink: 1 }}>
+          <Text variant="label" style={{ color: ink, opacity: 0.8 }}>
+            {timeLabel}
+          </Text>
+          <Text style={{ color: ink, fontSize: 24, lineHeight: 30, fontWeight: '800' }} numberOfLines={1}>
+            {timeText}
+          </Text>
+        </View>
       </View>
 
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: theme.spacing.sm }}>

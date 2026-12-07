@@ -54,3 +54,23 @@ export function splitMinutes(total: number): { hours: number; minutes: number } 
   const rounded = Math.round(total);
   return { hours: Math.floor(rounded / 60), minutes: rounded % 60 };
 }
+
+/** Minutes read on every local day from `start` to `end`, both included. */
+export function minutesInRange(log: MinutesLog, start: Date, end: Date): number {
+  let total = 0;
+  const cursor = new Date(start.getFullYear(), start.getMonth(), start.getDate());
+  const last = new Date(end.getFullYear(), end.getMonth(), end.getDate());
+  while (cursor <= last) {
+    total += log[dayKey(cursor)] ?? 0;
+    cursor.setDate(cursor.getDate() + 1);
+  }
+  return total;
+}
+
+/** Minutes read per book (library entry id), on this device. */
+export type BookMinutes = Record<string, number>;
+
+export function addBookMinutes(map: BookMinutes, entryId: string, minutes: number): BookMinutes {
+  if (!(minutes > 0)) return map;
+  return { ...map, [entryId]: (map[entryId] ?? 0) + minutes };
+}
