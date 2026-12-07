@@ -122,7 +122,7 @@ export function HeaderIconButton({
   onPress,
   tone = 'default',
 }: {
-  icon: 'chevron-back' | 'pencil-outline' | 'trash-outline';
+  icon: 'chevron-back' | 'pencil-outline' | 'trash-outline' | 'settings-outline';
   label: string;
   onPress: () => void;
   tone?: 'default' | 'danger';

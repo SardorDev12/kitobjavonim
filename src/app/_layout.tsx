@@ -22,6 +22,7 @@ import { InstallAppPrompt } from '@/components/InstallAppPrompt';
 import { OfflineBanner } from '@/components/OfflineBanner';
 import { EmptyState, Screen, ScreenSkeleton } from '@/components/ui';
 import { TopProgressBar } from '@/components/TopProgressBar';
+import { PresenceBeat } from '@/features/partners/PresenceBeat';
 import { PauseOnLeave } from '@/features/reading/PauseOnLeave';
 import { DialogHost } from '@/components/DialogHost';
 import { UpdateAvailableModal } from '@/components/UpdateAvailableModal';
@@ -399,6 +400,7 @@ function RootNavigator() {
       <UpdateAvailableModal />
       <DialogHost />
       <PauseOnLeave />
+      <PresenceBeat />
       {isAuthFlowRoute ? null : <InstallAppPrompt />}
       <Stack
         screenOptions={{
@@ -438,6 +440,8 @@ function RootNavigator() {
         <Stack.Screen name="add/configure" options={{ headerShown: false, title: '' }} />
         <Stack.Screen name="library/import" options={{ headerShown: false, title: '' }} />
         <Stack.Screen name="wishlist/index" options={{ headerShown: false, title: '' }} />
+        <Stack.Screen name="readers/index" options={{ headerShown: false, title: '' }} />
+        <Stack.Screen name="readers/settings" options={{ headerShown: false, title: '' }} />
         <Stack.Screen name="reading/stats" options={{ headerShown: false, title: '' }} />
         <Stack.Screen name="reading/finished" options={{ headerShown: false, title: '' }} />
         <Stack.Screen name="reading/timer" options={{ headerShown: false, title: '', gestureEnabled: false, animation: 'fade' }} />

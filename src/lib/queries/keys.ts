@@ -33,4 +33,15 @@ export const queryKeys = {
     mine: (userId: string) => ['readingActivity', 'mine', userId] as const,
     pages: (userId: string) => ['readingActivity', 'pages', userId] as const,
   },
+  partners: {
+    all: ['partners'] as const,
+    settings: (userId: string) => ['partners', 'settings', userId] as const,
+    friends: (userId: string) => ['partners', 'friends', userId] as const,
+    online: (userId: string) => ['partners', 'online', userId] as const,
+    search: (userId: string, query: string) => ['partners', 'search', userId, query] as const,
+    requests: (userId: string) => ['partners', 'requests', userId] as const,
+    readersNow: ['partners', 'readersNow'] as const,
+    invites: (userId: string) => ['partners', 'invites', userId] as const,
+    members: (sessionId: string) => ['partners', 'members', sessionId] as const,
+  },
 } as const;

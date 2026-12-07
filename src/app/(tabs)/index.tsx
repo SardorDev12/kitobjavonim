@@ -5,6 +5,10 @@ import { ActivityIndicator, FlatList, Pressable, StyleSheet, View } from 'react-
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BookCover } from '@/components/BookCover';
+import { PillButton, ReaderRow } from '@/components/ReaderRow';
+import { Avatar } from '@/components/ui';
+import { useCoReading } from '@/features/partners/useCoReading';
+import { readerIsReading, useCoInvites, useFriendRequests, useFriends, useReadersNow } from '@/lib/queries/partners';
 import { ProgressRing } from '@/components/ProgressRing';
 import { Button, ScreenSkeleton, Sheet, Text, TextField } from '@/components/ui';
 import { goToTab } from '@/features/tabs/activeTab';
@@ -60,10 +64,14 @@ export default function ReadingTrackerScreen() {
   return (
     <View style={[styles.fill, styles.center, { backgroundColor: theme.colors.background, paddingTop: insets.top }]}>
       <View style={[styles.fill, { width: '100%', maxWidth: maxContentWidth }]}>
-        <View style={[styles.header, { paddingHorizontal: pagePadding, paddingTop: theme.spacing.md }]}>
+        <View style={{ paddingHorizontal: pagePadding, paddingTop: theme.spacing.md, alignItems: 'flex-start' }}>
+          <ReadersNowPill />
+        </View>
+        <View style={[styles.header, { paddingHorizontal: pagePadding, paddingTop: theme.spacing.sm }]}>
           <Text variant="display" style={{ flex: 1 }}>
             {t('reading.title')}
           </Text>
+          <PeopleButton />
           <Pressable
             onPress={() => router.push('/reading/stats')}
             hitSlop={8}
@@ -93,8 +101,10 @@ export default function ReadingTrackerScreen() {
             contentContainerStyle={{ paddingHorizontal: pagePadding, paddingTop: theme.spacing.sm, paddingBottom: theme.spacing['2xl'] }}
             ListHeaderComponent={
               <View style={styles.column}>
+                <CoInviteCards />
                 <GoalCard />
                 <HeroReading entry={heroEntry} onUpdate={() => setActiveEntry(heroEntry)} />
+                <FriendsNow />
                 {restInProgress.length > 0 ? (
                   <Text variant="micro" color="textSubtle" style={{ letterSpacing: 0.8, marginTop: theme.spacing.xl, marginBottom: theme.spacing.sm }}>
                     {t('reading.alsoReading').toUpperCase()}
@@ -305,6 +315,139 @@ function TimerButton({ entry }: { entry: LibraryEntry }) {
       accessibilityLabel={session ? t('reading.timer.banner', { time }) : t('reading.timer.start')}
       onPress={() => router.push(session ? '/reading/timer' : { pathname: '/reading/timer', params: { entryId: entry.id } })}
     />
+  );
+}
+
+/** "● 128 kishi o‘qiyapti": the anonymous number of people with a running timer; opens Kitobxonlar. */
+function ReadersNowPill() {
+  const theme = useTheme();
+  const { t } = useI18n();
+  const router = useRouter();
+  const { data } = useReadersNow();
+  if (!data) return null;
+  return (
+    <Pressable
+      onPress={() => router.push('/readers')}
+      accessibilityRole="button"
+      style={({ pressed }) => [
+        { flexDirection: 'row', alignItems: 'center', gap: 7, backgroundColor: theme.colors.primarySoft, borderRadius: theme.radius.pill, paddingVertical: 5, paddingLeft: 10, paddingRight: 12 },
+        pressed && { opacity: 0.7 },
+      ]}
+    >
+      <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: theme.colors.success }} />
+      <Text variant="caption" style={{ color: theme.colors.primaryOnSoft, fontWeight: '700' }}>
+        {t('readers.livePill', { count: data })}
+      </Text>
+    </Pressable>
+  );
+}
+
+/** The round button to Kitobxonlar, with a dot when a friend request or invitation is waiting. */
+function PeopleButton() {
+  const theme = useTheme();
+  const { t } = useI18n();
+  const router = useRouter();
+  const { data: requests } = useFriendRequests();
+  const { data: invites } = useCoInvites();
+  const waiting = (requests ?? []).some((request) => request.direction === 'incoming') || (invites ?? []).length > 0;
+  return (
+    <Pressable
+      onPress={() => router.push('/readers')}
+      hitSlop={8}
+      accessibilityRole="button"
+      accessibilityLabel={t('readers.title')}
+      style={({ pressed }) => [
+        styles.iconButton,
+        { backgroundColor: theme.colors.surfaceRaised, borderColor: theme.colors.border, marginRight: 8 },
+        pressed && { opacity: 0.6 },
+      ]}
+    >
+      <Ionicons name="people-outline" size={20} color={theme.colors.text} />
+      {waiting ? <View style={{ position: 'absolute', right: 6, top: 6, width: 9, height: 9, borderRadius: 5, backgroundColor: theme.colors.danger }} /> : null}
+    </Pressable>
+  );
+}
+
+/** Invitations to read together. No book is shown: everyone reads their own. */
+function CoInviteCards() {
+  const theme = useTheme();
+  const { t } = useI18n();
+  const { data } = useCoInvites();
+  const coReading = useCoReading();
+  const [hidden, setHidden] = useState<string[]>([]);
+  const invites = (data ?? []).filter((invite) => !hidden.includes(invite.session_id)).slice(0, 2);
+  if (invites.length === 0) return null;
+
+  return (
+    <View style={{ gap: theme.spacing.sm, marginBottom: theme.spacing.sm }}>
+      {invites.map((invite) => (
+        <View
+          key={invite.session_id}
+          style={{ backgroundColor: theme.colors.surfaceRaised, borderColor: theme.colors.border, borderWidth: 1, borderRadius: theme.radius.lg, padding: theme.spacing.md, gap: theme.spacing.md }}
+        >
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md }}>
+            <Avatar uri={invite.host_avatar} name={invite.host_name} size={42} />
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Text variant="bodyStrong">{t('readers.inviteCard.title', { name: invite.host_name })}</Text>
+              <Text variant="caption" color="textMuted">
+                {t('readers.inviteCard.sub', { minutes: Math.round(invite.duration_sec / 60) })}
+              </Text>
+            </View>
+          </View>
+          <View style={{ flexDirection: 'row', gap: theme.spacing.sm }}>
+            <View style={{ flex: 1.3 }}>
+              <Button title={t('readers.join')} size="md" block loading={coReading.busy} onPress={() => void coReading.acceptInvite(invite.session_id)} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Button title={t('readers.inviteCard.later')} variant="secondary" size="md" block onPress={() => setHidden((current) => [...current, invite.session_id])} />
+            </View>
+          </View>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+/** Friends reading or online right now (up to three); "Hammasi" opens Kitobxonlar. */
+function FriendsNow() {
+  const theme = useTheme();
+  const { t } = useI18n();
+  const router = useRouter();
+  const { data } = useFriends();
+  const coReading = useCoReading();
+  const now = useNow(1000);
+  const list = (data ?? [])
+    .filter((reader) => reader.is_online)
+    .sort((a, b) => Number(readerIsReading(b, now)) - Number(readerIsReading(a, now)))
+    .slice(0, 3);
+  if (list.length === 0) return null;
+
+  return (
+    <View style={{ marginTop: theme.spacing.xl }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 2 }}>
+        <Text variant="micro" color="textSubtle" style={{ letterSpacing: 0.8 }}>
+          {t('readers.friendsNow').toUpperCase()}
+        </Text>
+        <Pressable onPress={() => router.push('/readers')} hitSlop={8} accessibilityRole="button">
+          <Text variant="label" color="primary">
+            {t('readers.seeAll')}
+          </Text>
+        </Pressable>
+      </View>
+      {list.map((reader) => (
+        <ReaderRow
+          key={reader.user_id}
+          reader={reader}
+          now={now}
+          action={
+            readerIsReading(reader, now) ? (
+              <PillButton label={t('readers.join')} tone="soft" disabled={coReading.busy} onPress={() => void coReading.joinFriend(reader.user_id)} />
+            ) : undefined
+          }
+          onPress={() => router.push('/readers')}
+        />
+      ))}
+    </View>
   );
 }
 

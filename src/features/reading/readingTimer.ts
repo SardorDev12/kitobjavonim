@@ -12,6 +12,8 @@ export type ReadingSession = {
   pausedMs: number;
   /** The minutes were already added to the reading-time log (so reopening the finished screen can't count them twice). */
   logged?: boolean;
+  /** Set when this is a session read together with friends (the shared session's id). */
+  coSessionId?: string;
 };
 
 export const SESSION_SECONDS = 30 * 60;
@@ -45,8 +47,13 @@ AsyncStorage.getItem(STORAGE_KEY)
   })
   .catch(() => {});
 
-export function startSession(entryId: string, durationSec: number = SESSION_SECONDS, now: number = Date.now()) {
-  session = { entryId, durationSec, startedAt: now, pausedAt: null, pausedMs: 0 };
+export function startSession(
+  entryId: string,
+  durationSec: number = SESSION_SECONDS,
+  now: number = Date.now(),
+  coSessionId?: string
+) {
+  session = { entryId, durationSec, startedAt: now, pausedAt: null, pausedMs: 0, ...(coSessionId ? { coSessionId } : {}) };
   persist();
   emit();
 }

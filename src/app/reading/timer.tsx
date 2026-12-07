@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import Ionicons from '@/components/Ionicons';
 import { BookCover } from '@/components/BookCover';
+import { CoMembersRow } from '@/components/CoMembersRow';
 import { ProgressRing } from '@/components/ProgressRing';
 import { Button, Text, TextField } from '@/components/ui';
 import { confirmDialog } from '@/features/dialog/dialog';
@@ -187,6 +188,7 @@ export default function ReadingTimerScreen() {
         <Text variant="body" style={{ color: C.textMuted, textAlign: 'center', marginTop: 28, paddingHorizontal: 32 }}>
           {t('reading.timer.hint')}
         </Text>
+        {session.coSessionId ? <CoMembersRow sessionId={session.coSessionId} /> : null}
       </View>
 
       <View style={styles.actions}>
