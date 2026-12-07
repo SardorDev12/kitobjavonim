@@ -27,6 +27,7 @@ export const ioniconsGlyphs = {
   'cloud-download-outline': 62040,
   'cloud-upload-outline': 62048,
   'code': 62056,
+  'create-outline': 62099,
   'document-text': 62131,
   'document-text-outline': 62132,
   'ellipse-outline': 62156,

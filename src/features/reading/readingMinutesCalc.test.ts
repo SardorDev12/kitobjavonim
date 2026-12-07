@@ -78,3 +78,13 @@ describe('minutesInRange / addBookMinutes', () => {
     expect(addBookMinutes({}, 'b', 0)).toEqual({});
   });
 });
+
+describe('clampGoal', () => {
+  it('keeps the goal between 5 and 600 whole minutes', async () => {
+    const { clampGoal } = await import('./readingMinutesCalc');
+    expect(clampGoal(0)).toBe(5);
+    expect(clampGoal(45.4)).toBe(45);
+    expect(clampGoal(9999)).toBe(600);
+    expect(clampGoal(NaN)).toBe(30);
+  });
+});

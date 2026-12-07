@@ -1,6 +1,6 @@
 import Ionicons from '@/components/Ionicons';
 import { useRouter } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -12,7 +12,8 @@ import { confirmDialog } from '@/features/dialog/dialog';
 import { celebrateFinish } from '@/features/reading/celebration';
 import { scrollTopReporter } from '@/features/refresh/appRefresh';
 import { useMinutesLog } from '@/features/reading/readingMinutes';
-import { DAILY_GOAL_MINUTES, minutesStreak, minutesToday } from '@/features/reading/readingMinutesCalc';
+import { useDailyGoal, setDailyGoal } from '@/features/reading/readingGoal';
+import { minutesStreak, minutesToday } from '@/features/reading/readingMinutesCalc';
 import { remainingSeconds, useNow, useReadingSession } from '@/features/reading/readingTimer';
 import { formatAuthors } from '@/lib/format';
 import { useI18n } from '@/lib/i18n';
@@ -123,37 +124,114 @@ const styles = StyleSheet.create({
   iconButton: { width: 40, height: 40, borderRadius: 20, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
 });
 
-/** Today's reading minutes against the daily goal, and the streak. Display only. */
+const GOAL_PRESETS = [15, 20, 30, 45, 60, 90];
+
+/** Today's reading minutes against the daily goal, and the streak. Tap to change the goal. */
 function GoalCard() {
   const theme = useTheme();
   const { t } = useI18n();
   const log = useMinutesLog();
+  const goal = useDailyGoal();
   const done = minutesToday(log);
   const streak = minutesStreak(log);
+  const [editing, setEditing] = useState(false);
 
   return (
-    <View
-      style={[
-        styles.goal,
-        { backgroundColor: theme.colors.surfaceRaised, borderColor: theme.colors.border, borderRadius: theme.radius.lg, padding: theme.spacing.md, gap: theme.spacing.md },
-      ]}
-    >
-      <ProgressRing size={42} progress={done / DAILY_GOAL_MINUTES} color={theme.colors.primary} trackColor={theme.colors.surfaceSunken} thickness={6} segments={36} />
-      <View style={{ flex: 1, gap: 2 }}>
-        <Text variant="caption" color="textMuted">
-          {t('reading.timer.today')}
-        </Text>
-        <Text variant="bodyStrong">{t('reading.timer.minutesOf', { done: Math.min(done, 9999), goal: DAILY_GOAL_MINUTES })}</Text>
-      </View>
-      {streak > 0 ? (
-        <View style={[styles.streak, { backgroundColor: theme.colors.accentSoft, borderRadius: theme.radius.pill }]}>
-          <Ionicons name="flame" size={13} color={theme.colors.accent} />
-          <Text variant="caption" style={{ color: theme.colors.accent, fontWeight: '700' }}>
-            {streak}
+    <>
+      <Pressable
+        onPress={() => setEditing(true)}
+        accessibilityRole="button"
+        accessibilityLabel={t('reading.goal.edit')}
+        style={({ pressed }) => [
+          styles.goal,
+          { backgroundColor: theme.colors.surfaceRaised, borderColor: theme.colors.border, borderRadius: theme.radius.lg, padding: theme.spacing.md, gap: theme.spacing.md },
+          pressed && { opacity: 0.8 },
+        ]}
+      >
+        <ProgressRing size={42} progress={done / goal} color={theme.colors.primary} trackColor={theme.colors.surfaceSunken} thickness={6} segments={36} />
+        <View style={{ flex: 1, gap: 2 }}>
+          <Text variant="caption" color="textMuted">
+            {t('reading.timer.today')}
           </Text>
+          <Text variant="bodyStrong">{t('reading.timer.minutesOf', { done: Math.min(done, 9999), goal })}</Text>
         </View>
-      ) : null}
-    </View>
+        {streak > 0 ? (
+          <View style={[styles.streak, { backgroundColor: theme.colors.accentSoft, borderRadius: theme.radius.pill }]}>
+            <Ionicons name="flame" size={13} color={theme.colors.accent} />
+            <Text variant="caption" style={{ color: theme.colors.accent, fontWeight: '700' }}>
+              {streak}
+            </Text>
+          </View>
+        ) : null}
+        <Ionicons name="create-outline" size={17} color={theme.colors.textSubtle} />
+      </Pressable>
+      <GoalSheet visible={editing} onClose={() => setEditing(false)} goal={goal} />
+    </>
+  );
+}
+
+/** Pick a daily goal from a few presets or type any number of minutes. */
+function GoalSheet({ visible, onClose, goal }: { visible: boolean; onClose: () => void; goal: number }) {
+  const theme = useTheme();
+  const { t } = useI18n();
+  const [text, setText] = useState(String(goal));
+
+  useEffect(() => {
+    if (visible) setText(String(goal));
+  }, [visible, goal]);
+
+  const value = Number(text);
+  const valid = Number.isFinite(value) && value >= 1;
+
+  function save() {
+    if (!valid) return;
+    setDailyGoal(value);
+    onClose();
+  }
+
+  return (
+    <Sheet visible={visible} onClose={onClose} title={t('reading.goal.title')}>
+      <Text variant="body" color="textMuted">
+        {t('reading.goal.hint')}
+      </Text>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm, marginTop: theme.spacing.md }}>
+        {GOAL_PRESETS.map((minutes) => {
+          const selected = Number(text) === minutes;
+          return (
+            <Pressable
+              key={minutes}
+              onPress={() => setText(String(minutes))}
+              accessibilityRole="button"
+              style={({ pressed }) => [
+                {
+                  paddingHorizontal: 18,
+                  paddingVertical: 10,
+                  borderRadius: theme.radius.pill,
+                  backgroundColor: selected ? theme.colors.primary : theme.colors.primarySoft,
+                },
+                pressed && { opacity: 0.7 },
+              ]}
+            >
+              <Text variant="label" style={{ color: selected ? theme.colors.textInverted : theme.colors.primaryOnSoft, fontWeight: '700' }}>
+                {minutes}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
+      <TextField
+        containerStyle={{ marginTop: theme.spacing.md }}
+        label={t('reading.goal.custom')}
+        value={text}
+        onChangeText={(next) => setText(next.replace(/[^0-9]/g, ''))}
+        keyboardType="number-pad"
+        inputMode="numeric"
+        maxLength={3}
+        returnKeyType="done"
+        onSubmitEditing={save}
+      />
+      <Button title={t('common.save')} block disabled={!valid} onPress={save} style={{ marginTop: theme.spacing.md }} />
+    </Sheet>
   );
 }
 

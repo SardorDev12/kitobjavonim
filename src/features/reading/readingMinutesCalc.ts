@@ -2,6 +2,14 @@
 export type MinutesLog = Record<string, number>;
 
 export const DAILY_GOAL_MINUTES = 30;
+export const MIN_GOAL_MINUTES = 5;
+export const MAX_GOAL_MINUTES = 600;
+
+/** Keeps a chosen goal within a sensible range (whole minutes). */
+export function clampGoal(minutes: number): number {
+  if (!Number.isFinite(minutes)) return DAILY_GOAL_MINUTES;
+  return Math.min(MAX_GOAL_MINUTES, Math.max(MIN_GOAL_MINUTES, Math.round(minutes)));
+}
 
 /** Local calendar date as "YYYY-MM-DD" (not UTC: a late-evening read belongs to that evening's day). */
 export function dayKey(date: Date): string {
