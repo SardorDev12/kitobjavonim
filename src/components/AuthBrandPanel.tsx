@@ -31,7 +31,7 @@ export function AuthBrandPanel() {
 
       <View style={styles.brandRow}>
         <Image source={appIconAsset} style={styles.icon} />
-        <Text style={styles.brand}>Shelfie</Text>
+        <Text style={styles.brand}>Shelfiee</Text>
       </View>
 
       <View style={styles.middle}>

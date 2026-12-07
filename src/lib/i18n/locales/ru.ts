@@ -304,7 +304,7 @@ export const ru: LocaleCatalogue = {
   'reading.statsChartEmpty': 'За этот период ничего не записано',
   'reading.statsTotal': 'Всего',
   'reading.statsHighlights': 'Рекорды',
-  'reading.shareHeader': '📚 Мои итоги чтения за {{year}} год в Kitobjavonim:',
+  'reading.shareHeader': '📚 Мои итоги чтения за {{year}} год в Shelfiee:',
   'reading.shareBooks': '{{count}} книг завершено',
   'reading.shareBooks_one': '{{count}} книга завершена',
   'reading.shareBooks_few': '{{count}} книги завершено',
@@ -505,7 +505,7 @@ export const ru: LocaleCatalogue = {
 
 
   'update.available': 'Доступно обновление',
-  'update.availableBody': 'Доступна новая версия Kitobjavonim с исправлениями и улучшениями.',
+  'update.availableBody': 'Доступна новая версия Shelfiee с исправлениями и улучшениями.',
   'update.updateNow': 'Обновить сейчас',
   'update.check': 'Проверить обновления',
   'update.checking': 'Проверка…',
@@ -516,11 +516,11 @@ export const ru: LocaleCatalogue = {
   'update.checkFailed': 'Не удалось проверить. Повторите.',
 
   'installApp.title': 'Установите приложение',
-  'installApp.body': 'Установите приложение Shelfie для более быстрой и удобной работы на телефоне.',
+  'installApp.body': 'Установите приложение Shelfiee для более быстрой и удобной работы на телефоне.',
   'installApp.installNow': 'Установить',
   'installApp.notNow': 'Не сейчас',
-  'installIos.title': 'Добавьте Shelfie на главный экран',
-  'installIos.body': 'Открывайте Shelfie как приложение: со своей иконкой и без панелей браузера.',
+  'installIos.title': 'Добавьте Shelfiee на главный экран',
+  'installIos.body': 'Открывайте Shelfiee как приложение: со своей иконкой и без панелей браузера.',
   'installIos.step1': 'Нажмите кнопку «Поделиться» внизу Safari.',
   'installIos.step2': 'Прокрутите вниз и нажмите «На экран „Домой“».',
   'installIos.step3': 'Нажмите «Добавить» в углу экрана.',

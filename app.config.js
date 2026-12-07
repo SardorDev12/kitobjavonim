@@ -35,7 +35,7 @@ const SPLASH_BACKGROUND = '#213E33';
 
 module.exports = {
   expo: {
-    name: IS_PREVIEW ? 'Shelfie (Staging)' : 'Shelfie',
+    name: IS_PREVIEW ? 'Shelfiee (Staging)' : 'Shelfiee',
     slug: 'kitobjavonim',
     owner: 'walterobrien1226',
     version: '0.5.7',

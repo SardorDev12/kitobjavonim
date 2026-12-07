@@ -33,7 +33,7 @@ export default function Root({ children }: PropsWithChildren) {
         <meta name="theme-color" content="#213E33" />
         <meta name="mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
-        <meta name="apple-mobile-web-app-title" content="Shelfie" />
+        <meta name="apple-mobile-web-app-title" content="Shelfiee" />
         <meta name="apple-mobile-web-app-status-bar-style" content="default" />
 
         <ScrollViewStyleReset />

@@ -27,7 +27,7 @@ Use a dedicated bot for this (the current one is `@kitobjavonim_kirish_bot`).
 Telegram user ids are global, so accounts match across bots.
 
 1. **Create the bot.** In [@BotFather](https://t.me/BotFather), `/newbot`.
-   Give it the name users should see (e.g. `Shelfie`) and set its profile
+   Give it the name users should see (e.g. `Shelfiee`) and set its profile
    photo to the app icon, since the sign-in sheet shows the app's name and
    icon.
 2. **Register the app.** Open BotFather **as a Mini App** (the "Open" button in

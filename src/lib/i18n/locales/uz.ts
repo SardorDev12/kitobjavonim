@@ -298,7 +298,7 @@ export const uz: LocaleCatalogue = {
   'reading.statsChartEmpty': 'Bu davrda hech narsa qayd etilmagan',
   'reading.statsTotal': 'Jami',
   'reading.statsHighlights': 'Eng yaxshilar',
-  'reading.shareHeader': '📚 Kitobjavonimdagi {{year}}-yilgi oʻqish natijalarim:',
+  'reading.shareHeader': '📚 Shelfiee’dagi {{year}}-yilgi oʻqish natijalarim:',
   'reading.shareBooks': '{{count}} ta kitob tugatildi',
   'reading.shareBooks_one': '{{count}} ta kitob tugatildi',
   'reading.shareBooks_other': '{{count}} ta kitob tugatildi',
@@ -492,7 +492,7 @@ export const uz: LocaleCatalogue = {
 
 
   'update.available': 'Yangilanish mavjud',
-  'update.availableBody': 'Kitobjavonimning tuzatishlar va yaxshilanishlar bilan yangi versiyasi mavjud.',
+  'update.availableBody': 'Shelfiee’ning tuzatishlar va yaxshilanishlar bilan yangi versiyasi mavjud.',
   'update.updateNow': 'Hozir yangilash',
   'update.check': 'Yangilanishlarni tekshirish',
   'update.checking': 'Tekshirilmoqda…',
@@ -503,11 +503,11 @@ export const uz: LocaleCatalogue = {
   'update.checkFailed': 'Tekshirib boʻlmadi. Qayta urining.',
 
   'installApp.title': "Dasturni oʻrnatish",
-  'installApp.body': "Telefoningizda tezroq va qulayroq foydalanish uchun Shelfie ilovasini oʻrnating.",
+  'installApp.body': "Telefoningizda tezroq va qulayroq foydalanish uchun Shelfiee ilovasini oʻrnating.",
   'installApp.installNow': "Oʻrnatish",
   'installApp.notNow': 'Hozir emas',
-  'installIos.title': 'Shelfie’ni bosh ekranga qoʻshing',
-  'installIos.body': 'Shelfie’ni ilova kabi oching: oʻz belgisi bilan, brauzer panelisiz.',
+  'installIos.title': 'Shelfiee’ni bosh ekranga qoʻshing',
+  'installIos.body': 'Shelfiee’ni ilova kabi oching: oʻz belgisi bilan, brauzer panelisiz.',
   'installIos.step1': 'Safari pastidagi “Ulashish” tugmasini bosing.',
   'installIos.step2': 'Pastga aylantirib, “Bosh ekranga qoʻshish” ni bosing.',
   'installIos.step3': 'Yuqori burchakdagi “Qoʻshish” ni bosing.',

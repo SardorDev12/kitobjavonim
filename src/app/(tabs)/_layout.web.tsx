@@ -93,7 +93,7 @@ export default function TabsLayout() {
 }
 
 const SIDEBAR_WIDTH = 248;
-const BRAND_NAME = 'Shelfie';
+const BRAND_NAME = 'Shelfiee';
 
 type RouteName = keyof typeof TAB_ICONS;
 

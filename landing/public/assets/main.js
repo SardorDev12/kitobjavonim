@@ -34,7 +34,7 @@ document.querySelectorAll('.theme-toggle').forEach(function (btn) {
 // than pulling in a framework for three languages' worth of static copy.
 var STRINGS = {
   uz: {
-    'meta.title': 'Kitobjavonim — kitob javoningiz raqamli dunyoda',
+    'meta.title': 'Shelfiee — kitob javoningiz raqamli dunyoda',
     'meta.description': 'Kitoblaringizni roʻyxatga oling, oʻqish jarayonini kuzating va keraksiz kitoblarni boshqa kitobxonlar bilan almashing yoki soting. iOS, Android va veb uchun bepul.',
     'nav.library': 'Kutubxona',
     'nav.exchange': 'Almashuv',
@@ -95,7 +95,7 @@ var STRINGS = {
     'trust.free': 'Bepul boshlanadi',
     'cta.title': 'Javoningizni raqamlashtirishga tayyormisiz?',
     'cta.body': 'Birinchi kitobingizni qoʻshish bir necha soniya oladi. Karta va roʻyxatdan oʻtish shart emas — Google yoki Telegram bilan ham kirishingiz mumkin.',
-    'cta.button': 'Kitobjavonimni ochish',
+    'cta.button': 'Shelfiee’ni ochish',
     'footer.tagline': 'Shaxsiy kutubxonangizni tartibga soluvchi va kitobxonlarni bir-biri bilan bogʻlovchi ilova.',
     'footer.appHeading': 'Ilova',
     'footer.openApp': 'Ilovani ochish',
@@ -105,7 +105,7 @@ var STRINGS = {
     'footer.location': 'Toshkent, Oʻzbekiston'
   },
   ru: {
-    'meta.title': 'Kitobjavonim — ваша книжная полка в цифровом мире',
+    'meta.title': 'Shelfiee — ваша книжная полка в цифровом мире',
     'meta.description': 'Ведите каталог своих книг, отслеживайте процесс чтения и обменивайтесь или продавайте ненужные книги другим читателям. Бесплатно для iOS, Android и веб.',
     'nav.library': 'Библиотека',
     'nav.exchange': 'Обмен',
@@ -166,7 +166,7 @@ var STRINGS = {
     'trust.free': 'Начинается бесплатно',
     'cta.title': 'Готовы оцифровать свою полку?',
     'cta.body': 'Добавить первую книгу займёт пару секунд. Карта и долгая регистрация не нужны — можно войти через Google или Telegram.',
-    'cta.button': 'Открыть Kitobjavonim',
+    'cta.button': 'Открыть Shelfiee',
     'footer.tagline': 'Приложение, которое приводит в порядок вашу личную библиотеку и связывает читателей друг с другом.',
     'footer.appHeading': 'Приложение',
     'footer.openApp': 'Открыть приложение',
@@ -176,7 +176,7 @@ var STRINGS = {
     'footer.location': 'Ташкент, Узбекистан'
   },
   en: {
-    'meta.title': 'Kitobjavonim — your bookshelf, in the digital world',
+    'meta.title': 'Shelfiee — your bookshelf, in the digital world',
     'meta.description': 'Catalog your books, track your reading, and exchange or sell the ones you no longer need with other readers. Free for iOS, Android, and web.',
     'nav.library': 'Library',
     'nav.exchange': 'Exchange',
@@ -237,7 +237,7 @@ var STRINGS = {
     'trust.free': 'Free to start',
     'cta.title': 'Ready to digitize your shelf?',
     'cta.body': 'Adding your first book takes a few seconds. No card, no lengthy sign-up — you can sign in with Google or Telegram too.',
-    'cta.button': 'Open Kitobjavonim',
+    'cta.button': 'Open Shelfiee',
     'footer.tagline': 'The app that organizes your personal library and connects readers with each other.',
     'footer.appHeading': 'App',
     'footer.openApp': 'Open the app',

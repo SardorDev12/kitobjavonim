@@ -1,4 +1,4 @@
-# Kitobjavonim — landing page
+# Shelfiee — landing page
 
 A single static marketing page, deployed to its own Cloudflare subdomain and
 kept apart from both the consumer app and the admin panel — same reasoning

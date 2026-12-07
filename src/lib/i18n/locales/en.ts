@@ -295,7 +295,7 @@ export const en = {
   'reading.statsChartEmpty': 'Nothing logged in this period',
   'reading.statsTotal': 'Total',
   'reading.statsHighlights': 'Highlights',
-  'reading.shareHeader': '📚 My {{year}} reading wrap-up on Kitobjavonim:',
+  'reading.shareHeader': '📚 My {{year}} reading wrap-up on Shelfiee:',
   'reading.shareBooks': '{{count}} books finished',
   'reading.shareBooks_one': '{{count}} book finished',
   'reading.shareBooks_other': '{{count}} books finished',
@@ -487,7 +487,7 @@ export const en = {
 
 
   'update.available': 'Update available',
-  'update.availableBody': 'A newer version of Kitobjavonim is available with fixes and improvements.',
+  'update.availableBody': 'A newer version of Shelfiee is available with fixes and improvements.',
   'update.updateNow': 'Update now',
   'update.check': 'Check for updates',
   'update.checking': 'Checking…',
@@ -498,11 +498,11 @@ export const en = {
   'update.checkFailed': 'Couldn’t check. Try again.',
 
   'installApp.title': 'Install the app',
-  'installApp.body': 'Get the Shelfie app for a faster, smoother experience on your phone.',
+  'installApp.body': 'Get the Shelfiee app for a faster, smoother experience on your phone.',
   'installApp.installNow': 'Install',
   'installApp.notNow': 'Not now',
-  'installIos.title': 'Add Shelfie to your Home Screen',
-  'installIos.body': 'Open Shelfie like an app, with its own icon and no browser bars.',
+  'installIos.title': 'Add Shelfiee to your Home Screen',
+  'installIos.body': 'Open Shelfiee like an app, with its own icon and no browser bars.',
   'installIos.step1': 'Tap the Share button at the bottom of Safari.',
   'installIos.step2': 'Scroll down and tap “Add to Home Screen”.',
   'installIos.step3': 'Tap “Add” in the top corner.',

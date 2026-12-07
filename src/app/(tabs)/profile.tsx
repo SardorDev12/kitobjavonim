@@ -376,13 +376,13 @@ function Stat({ value, label }: { value: number; label: string }) {
   );
 }
 
-/** "Shelfie 1.4.2", plus the short id of the over-the-air update when one is running. */
+/** "Shelfiee 1.4.2", plus the short id of the over-the-air update when one is running. */
 function VersionLine() {
   const version = Constants.expoConfig?.version ?? Updates.runtimeVersion ?? '';
   const update = !Updates.isEmbeddedLaunch && Updates.updateId ? ` · ${Updates.updateId.slice(0, 8)}` : '';
   return (
     <Text variant="caption" color="textSubtle" align="center" style={{ marginTop: 4 }}>
-      {`Shelfie ${version}${update}`.trim()}
+      {`Shelfiee ${version}${update}`.trim()}
     </Text>
   );
 }

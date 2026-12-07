@@ -193,7 +193,7 @@ Two things worth knowing before you plan a launch date:
 one install that gets re-pointed at different data. `app.config.js` reads
 `APP_VARIANT` (set in `eas.json`'s `preview` profile) to give the preview
 build its own Android package (`uz.homelibrary.app.preview`), app name
-("Kitobjavonim (Staging)"), and icon (a "STAGING" ribbon over the normal
+("Shelfiee (Staging)"), and icon (a "STAGING" ribbon over the normal
 one) — distinct identifiers are what let both be installed at once instead
 of one overwriting the other. Install `production` from the Play Store/its
 `.aab`, and `preview` from the internal-distribution `.apk` EAS Build hands
