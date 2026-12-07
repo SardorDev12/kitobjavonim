@@ -458,7 +458,12 @@ export default function LibraryScreen() {
           gap: theme.spacing.sm,
         }}
       >
-        <Chip label={t('library.filter.all')} selected={filter === 'all'} onPress={() => setFilter('all')} />
+        <Chip label={t('library.filter.all')} selected={filter === 'all'} onPress={() => {
+            // Back to the top of the list: animated when "Hammasi" is already selected, instant when switching.
+            listRef.current?.scrollToOffset({ offset: 0, animated: filter === 'all' });
+            setFilter('all');
+          }}
+        />
         <DraggableFlatList
           horizontal
           data={filterOrder}
