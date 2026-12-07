@@ -124,7 +124,7 @@ const styles = StyleSheet.create({
   iconButton: { width: 40, height: 40, borderRadius: 20, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
 });
 
-const GOAL_PRESETS = [15, 20, 30, 45, 60, 90];
+const GOAL_PRESETS = [15, 30, 45];
 
 /** Today's reading minutes against the daily goal, and the streak. Tap to change the goal. */
 function GoalCard() {
