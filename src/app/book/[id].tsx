@@ -12,9 +12,8 @@ import {
   Button,
   Card,
   Chip,
-  Divider,
   EmptyState,
-  ListRow,
+  HeaderIconButton,
   LoadingState,
   Rating,
   Screen,
@@ -70,7 +69,6 @@ export default function BookDetailScreen() {
 
   const [reviewOpen, setReviewOpen] = useState(false);
   const [listingOpen, setListingOpen] = useState(false);
-  const [menuOpen, setMenuOpen] = useState(false);
 
   // Free-text "where is this book" note — same reasoning as districtName in
   // onboarding.tsx/profile.tsx: entry loads async, so a plain useState
@@ -157,11 +155,13 @@ export default function BookDetailScreen() {
       onBack={goBack}
       right={
         entry ? (
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md }}>
-            {isWide ? <Button title={t('common.edit')} variant="secondary" size="sm" onPress={() => setEditBookOpen(true)} /> : null}
-            <Pressable onPress={() => setMenuOpen(true)} hitSlop={12} accessibilityRole="button" accessibilityLabel={t('common.more')}>
-              <Ionicons name="ellipsis-horizontal" size={22} color={theme.colors.text} />
-            </Pressable>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm }}>
+            {isWide ? (
+              <Button title={t('common.edit')} variant="secondary" size="sm" onPress={() => setEditBookOpen(true)} />
+            ) : (
+              <HeaderIconButton icon="pencil-outline" label={t('common.edit')} onPress={() => setEditBookOpen(true)} />
+            )}
+            <HeaderIconButton icon="trash-outline" label={t('book.deleteBook')} tone="danger" onPress={confirmDelete} />
           </View>
         ) : null
       }
@@ -349,15 +349,27 @@ export default function BookDetailScreen() {
           <Text variant="label" color="textMuted">
             {t('book.readingStatusLabel')}
           </Text>
-          <View style={styles.chips}>
-            {READING_STATUSES.map((option) => (
-              <Chip
-                key={option}
-                label={t(`status.${option}`)}
-                selected={entry.reading_status === option}
-                onPress={() => changeStatus(option)}
-              />
-            ))}
+          <View style={styles.statusRow}>
+            {READING_STATUSES.map((option) => {
+              const selected = entry.reading_status === option;
+              return (
+                <Pressable
+                  key={option}
+                  onPress={() => changeStatus(option)}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected }}
+                  style={({ pressed }) => [
+                    styles.statusButton,
+                    { backgroundColor: selected ? theme.colors.primary : theme.colors.surfaceSunken, borderRadius: theme.radius.pill },
+                    pressed && { opacity: 0.7 },
+                  ]}
+                >
+                  <Text variant="label" numberOfLines={1} style={{ color: selected ? theme.colors.textInverted : theme.colors.textMuted, fontWeight: selected ? '700' : '600' }}>
+                    {t(`status.${option}`)}
+                  </Text>
+                </Pressable>
+              );
+            })}
           </View>
           {entry.date_finished ? (
             <Text variant="caption" color="textSubtle">
@@ -571,26 +583,6 @@ export default function BookDetailScreen() {
 
       </Screen>
 
-      <Sheet visible={menuOpen} onClose={() => setMenuOpen(false)}>
-        <ListRow
-          icon="pencil-outline"
-          label={t('common.edit')}
-          onPress={() => {
-            setMenuOpen(false);
-            setEditBookOpen(true);
-          }}
-        />
-        <Divider inset={theme.spacing.lg} />
-        <ListRow
-          icon="trash-outline"
-          label={t('book.deleteBook')}
-          destructive
-          onPress={() => {
-            setMenuOpen(false);
-            confirmDelete();
-          }}
-        />
-      </Sheet>
     </View>
   );
 }
@@ -821,6 +813,8 @@ const styles = StyleSheet.create({
   hero: { flexDirection: 'row', alignItems: 'flex-start', paddingTop: 8 },
   heroText: { flex: 1, gap: 4 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  statusRow: { flexDirection: 'row', gap: 8 },
+  statusButton: { flex: 1, minWidth: 0, paddingVertical: 10, paddingHorizontal: 6, alignItems: 'center', justifyContent: 'center' },
   editCoverRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   editCoverAction: { flexDirection: 'row', alignItems: 'center', gap: 6 },
 });

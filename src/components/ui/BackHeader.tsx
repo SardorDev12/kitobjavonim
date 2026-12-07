@@ -106,9 +106,7 @@ export function BackHeader({
             </Text>
           </Pressable>
         ) : (
-          <Pressable onPress={handleBack} hitSlop={12} accessibilityRole="button" accessibilityLabel={t('common.back')}>
-            <Ionicons name="chevron-back" size={26} color={theme.colors.text} />
-          </Pressable>
+          <HeaderIconButton icon="chevron-back" label={t('common.back')} onPress={handleBack} />
         )}
 
         {right}
@@ -117,7 +115,43 @@ export function BackHeader({
   );
 }
 
+/** A round 40px header button: bordered and lightly raised so it reads as a button; `danger` tints it red. */
+export function HeaderIconButton({
+  icon,
+  label,
+  onPress,
+  tone = 'default',
+}: {
+  icon: 'chevron-back' | 'pencil-outline' | 'trash-outline';
+  label: string;
+  onPress: () => void;
+  tone?: 'default' | 'danger';
+}) {
+  const theme = useTheme();
+  const danger = tone === 'danger';
+  return (
+    <Pressable
+      onPress={onPress}
+      hitSlop={4}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      style={({ pressed }) => [
+        styles.round,
+        {
+          backgroundColor: danger ? theme.colors.dangerSoft : theme.colors.surfaceRaised,
+          borderColor: danger ? 'transparent' : theme.colors.border,
+        },
+        !danger && theme.shadow.raised,
+        pressed && { opacity: 0.6 },
+      ]}
+    >
+      <Ionicons name={icon} size={icon === 'chevron-back' ? 24 : 20} color={danger ? theme.colors.danger : theme.colors.text} />
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
+  round: { width: 40, height: 40, borderRadius: 20, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   outer: { alignItems: 'center' },
   inner: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   pill: {
