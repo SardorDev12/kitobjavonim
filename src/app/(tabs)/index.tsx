@@ -263,7 +263,10 @@ function ActionTile({
       accessibilityLabel={accessibilityLabel ?? label}
       style={({ pressed }) => [
         {
-          flex: 1,
+          flexGrow: 1,
+          flexShrink: 1,
+          flexBasis: 0,
+          minWidth: 0,
           height: 66,
           borderRadius: theme.radius.lg,
           borderWidth: 1,
