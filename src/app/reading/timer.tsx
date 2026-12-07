@@ -19,6 +19,7 @@ import {
   pauseSession,
   remainingSeconds,
   resumeSession,
+  SESSION_SECONDS,
   startSession,
   useNow,
   useReadingSession,
@@ -60,20 +61,16 @@ export default function ReadingTimerScreen() {
   const now = useNow(250);
   const { data: library } = useLibrary();
 
-  const entry = useMemo(() => library?.find((book) => book.id === session?.entryId) ?? null, [library, session?.entryId]);
+  // Opened from a book (entryId) the screen first waits for the reader to press start.
+  const { entryId } = useLocalSearchParams<{ entryId?: string }>();
+  const shownEntryId = session?.entryId ?? entryId;
+  const entry = useMemo(() => library?.find((book) => book.id === shownEntryId) ?? null, [library, shownEntryId]);
 
   const remaining = session ? remainingSeconds(session, now) : 0;
   const elapsed = session ? elapsedSeconds(session, now) : 0;
   const done = Boolean(session) && remaining === 0;
 
-  // Opening this screen from a book starts the session at once — no start sheet, no book choice.
-  const { entryId } = useLocalSearchParams<{ entryId?: string }>();
   const hadSession = useRef(false);
-  useEffect(() => {
-    if (!session && entryId) startSession(entryId);
-    // Only on first open: later, a cleared session must close the screen, not restart it.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
 
   // The session ended (saved, quit) or there never was one: leave.
   useEffect(() => {
@@ -148,7 +145,16 @@ export default function ReadingTimerScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session, done]);
 
-  if (!session) return <View style={[styles.fill, { backgroundColor: C.background }]} />;
+  if (!session) {
+    if (!entryId) return <View style={[styles.fill, { backgroundColor: C.background }]} />;
+    return (
+      <ReadyView
+        entry={entry}
+        onStart={() => startSession(entryId)}
+        onClose={() => (router.canGoBack() ? router.back() : router.replace('/'))}
+      />
+    );
+  }
 
   if (done) {
     return <DoneView entryTitle={entry?.title} minutes={Math.max(1, Math.round(session.durationSec / 60))} entry={entry} />;
@@ -187,6 +193,42 @@ export default function ReadingTimerScreen() {
         <RoundButton icon={paused ? 'play' : 'pause'} label={paused ? t('reading.timer.resume') : t('reading.timer.pause')} onPress={paused ? () => resumeSession() : () => pauseSession()} />
         <RoundButton icon="checkmark" label={t('reading.timer.finish')} accent onPress={() => finishEarly()} />
         <RoundButton icon="close" label={t('reading.timer.close')} onPress={confirmQuit} />
+      </View>
+    </View>
+  );
+}
+
+/** Opened from a book: the full 30:00 and a start button — nothing runs until the reader presses it. */
+function ReadyView({ entry, onStart, onClose }: { entry: import('@/types/database').LibraryEntry | null; onStart: () => void; onClose: () => void }) {
+  const { colors: C } = useTheme();
+  const { t } = useI18n();
+  const insets = useSafeAreaInsets();
+  const { width } = useLayout();
+  const ringSize = Math.min(width - 72, 320);
+
+  return (
+    <View style={[styles.fill, { backgroundColor: C.background, paddingTop: insets.top + 12, paddingBottom: insets.bottom + 24 }]}>
+      <View style={styles.top}>
+        <View style={[styles.pill, { backgroundColor: C.surfaceRaised, borderColor: C.border }]}>
+          {entry ? <BookCover uri={entry.cover_url} title={entry.title} authors={entry.authors} width={20} radius={3} /> : null}
+          <Text variant="label" numberOfLines={1} style={{ color: C.text, maxWidth: width - 160 }}>
+            {entry?.title ?? ''}
+          </Text>
+        </View>
+      </View>
+      <View style={styles.middle}>
+        <ProgressRing size={ringSize} progress={0} color={C.primary} trackColor={C.borderStrong} thickness={14} segments={120}>
+          <Text style={{ fontSize: Math.round(ringSize * 0.23), lineHeight: Math.round(ringSize * 0.27), fontWeight: '800', letterSpacing: -1, color: C.text, fontVariant: ['tabular-nums'] }}>
+            {clock(SESSION_SECONDS)}
+          </Text>
+        </ProgressRing>
+        <Text variant="body" style={{ color: C.textMuted, textAlign: 'center', marginTop: 28, paddingHorizontal: 32 }}>
+          {t('reading.timer.hint')}
+        </Text>
+      </View>
+      <View style={styles.actions}>
+        <RoundButton icon="play" label={t('reading.timer.begin')} accent onPress={onStart} />
+        <RoundButton icon="close" label={t('reading.timer.close')} onPress={onClose} />
       </View>
     </View>
   );
