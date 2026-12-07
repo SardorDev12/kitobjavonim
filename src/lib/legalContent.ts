@@ -9,7 +9,7 @@ export type LegalDoc = { title: string; updated: string; intro: string; sections
  * a second hardcoded copy anywhere else; that's exactly how it drifted out
  * of sync (support@ here vs. murojaat@ elsewhere) before.
  */
-export const SUPPORT_EMAIL = 'murojaat@kitobjavonim.uz';
+export const SUPPORT_EMAIL = 'murojaat@shelfiee.uz';
 
 const LAST_UPDATED = '2026-08-13';
 
