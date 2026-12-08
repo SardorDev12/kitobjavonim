@@ -74,7 +74,7 @@ export type CoMember = {
 };
 
 /** How often the lists refresh while a screen showing them is open. */
-const LIST_REFRESH_MS = 20_000;
+const LIST_REFRESH_MS = 15_000;
 
 export function readerIsReading(reader: Reader, now: number = Date.now()): boolean {
   return reader.reading_until !== null && Date.parse(reader.reading_until) > now;
@@ -283,7 +283,7 @@ export function useCoInvites() {
   return useQuery({
     queryKey: queryKeys.partners.invites(user?.id ?? 'anonymous'),
     enabled: Boolean(user),
-    refetchInterval: 15_000,
+    refetchInterval: 10_000,
     queryFn: async (): Promise<CoInvite[]> => {
       const { data, error } = await supabase.rpc('co_invites');
       if (error) throw error;

@@ -51,6 +51,8 @@ export function PresenceBeat() {
     const subscription = AppState.addEventListener('change', (state) => {
       active = state === 'active';
       if (active) beat();
+      // Leaving the app: friends see "offline" now, not after the timeout.
+      else if (state === 'background') supabase.rpc('partner_go_offline').then(() => {}, () => {});
     });
     return () => {
       clearInterval(timer);
