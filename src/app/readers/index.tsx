@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { InviteSheet } from '@/components/InviteSheet';
-import { ReaderRow } from '@/components/ReaderRow';
+import { PillButton, ReaderRow } from '@/components/ReaderRow';
 import Ionicons from '@/components/Ionicons';
 import { Avatar, BackHeader, HeaderIconButton, LoadingState, Screen, Text, TextField } from '@/components/ui';
 import { confirmDialog, showDialog } from '@/features/dialog/dialog';
@@ -15,7 +15,8 @@ import {
   readerIsReading,
   useFriendRequests,
   useFriends,
-  useOnlineReaders,
+  useGlobalReaders,
+  GLOBAL_PAGE_SIZE,
   useReadersNow,
   useRemoveFriend,
   useRespondFriendRequest,
@@ -25,7 +26,7 @@ import {
 } from '@/lib/queries/partners';
 import { useTheme } from '@/theme';
 
-type Tab = 'friends' | 'online' | 'requests';
+type Tab = 'friends' | 'global' | 'requests';
 
 /**
  * Kitobxonlar: friends (reading now / online / offline), everyone online right
@@ -44,7 +45,8 @@ export default function ReadersScreen() {
   const [preselect, setPreselect] = useState<string | null>(null);
 
   const friends = useFriends();
-  const online = useOnlineReaders();
+  const [globalLimit, setGlobalLimit] = useState(GLOBAL_PAGE_SIZE);
+  const global = useGlobalReaders(globalLimit);
   const requests = useFriendRequests();
   const readersNow = useReadersNow();
   const search = useSearchReaders(query);
@@ -56,6 +58,15 @@ export default function ReadersScreen() {
   const searching = query.trim().replace(/^@/, '').length >= 2;
   const incoming = (requests.data ?? []).filter((request) => request.direction === 'incoming');
   const outgoing = (requests.data ?? []).filter((request) => request.direction === 'outgoing');
+
+  const globalGroups = useMemo(() => {
+    const list = global.data ?? [];
+    return {
+      reading: list.filter((reader) => readerIsReading(reader, now)),
+      online: list.filter((reader) => reader.is_online && !readerIsReading(reader, now)),
+      others: list.filter((reader) => !reader.is_online),
+    };
+  }, [global.data, now]);
 
   const friendGroups = useMemo(() => {
     const list = friends.data ?? [];
@@ -130,10 +141,10 @@ export default function ReadersScreen() {
     );
   }
 
-  const unavailable = friends.isError && online.isError;
+  const unavailable = friends.isError && global.isError;
   const tabs: { key: Tab; label: string }[] = [
     { key: 'friends', label: t('readers.tab.friends') },
-    { key: 'online', label: t('readers.tab.online') },
+    { key: 'global', label: t('readers.tab.global') },
     { key: 'requests', label: incoming.length > 0 ? `${t('readers.tab.requests')} ${incoming.length}` : t('readers.tab.requests') },
   ];
 
@@ -219,7 +230,7 @@ export default function ReadersScreen() {
           ) : null}
 
           {/* Online + search --------------------------------------------- */}
-          {!unavailable && tab === 'online' ? (
+          {!unavailable && tab === 'global' ? (
             <View>
               <TextField
                 value={query}
@@ -250,16 +261,36 @@ export default function ReadersScreen() {
                     <ReaderRow key={reader.user_id} reader={reader} now={now} action={discoverAction(reader)} />
                   ))
                 )
-              ) : online.isPending ? (
+              ) : global.isPending ? (
                 <LoadingState />
-              ) : (online.data ?? []).length === 0 ? (
+              ) : (global.data ?? []).length === 0 ? (
                 <Text variant="body" color="textMuted" style={{ textAlign: 'center', marginTop: theme.spacing.xl }}>
-                  {t('readers.empty.online')}
+                  {t('readers.empty.global')}
                 </Text>
               ) : (
-                (online.data ?? []).map((reader) => (
-                  <ReaderRow key={reader.user_id} reader={reader} now={now} action={discoverAction(reader)} />
-                ))
+                <View>
+                  {(
+                    [
+                      ['reading', globalGroups.reading, t('readers.section.reading')],
+                      ['online', globalGroups.online, t('readers.section.online')],
+                      ['others', globalGroups.others, t('readers.section.others')],
+                    ] as const
+                  ).map(([key, list, title]) =>
+                    list.length === 0 ? null : (
+                      <View key={key}>
+                        {section(title)}
+                        {list.map((reader) => (
+                          <ReaderRow key={reader.user_id} reader={reader} now={now} action={discoverAction(reader)} />
+                        ))}
+                      </View>
+                    )
+                  )}
+                  {(global.data ?? []).length >= globalLimit ? (
+                    <View style={{ alignItems: 'center', marginTop: theme.spacing.md }}>
+                      <PillButton label={t('readers.more')} tone="soft" onPress={() => setGlobalLimit((current) => current + GLOBAL_PAGE_SIZE)} />
+                    </View>
+                  ) : null}
+                </View>
               )}
             </View>
           ) : null}

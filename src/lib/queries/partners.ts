@@ -148,15 +148,18 @@ export function useFriends() {
   });
 }
 
-/** Everyone online right now who lets me see it. */
-export function useOnlineReaders() {
+/** Every reader in the app (the "Global" tab): reading now first, then online, then by name. */
+export const GLOBAL_PAGE_SIZE = 50;
+
+export function useGlobalReaders(limit: number) {
   const { user } = useAuth();
   return useQuery({
-    queryKey: queryKeys.partners.online(user?.id ?? 'anonymous'),
+    queryKey: queryKeys.partners.global(user?.id ?? 'anonymous', limit),
     enabled: Boolean(user),
     refetchInterval: LIST_REFRESH_MS,
+    placeholderData: (previous) => previous,
     queryFn: async (): Promise<Reader[]> => {
-      const { data, error } = await supabase.rpc('partner_list_online', { p_limit: 100 });
+      const { data, error } = await supabase.rpc('partner_list_global', { p_limit: limit, p_offset: 0 });
       if (error) throw error;
       return (data ?? []) as Reader[];
     },
