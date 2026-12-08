@@ -26,6 +26,7 @@ import { PartnersRealtime } from '@/features/partners/PartnersRealtime';
 import { PresenceBeat } from '@/features/partners/PresenceBeat';
 import { PauseOnLeave } from '@/features/reading/PauseOnLeave';
 import { DialogHost } from '@/components/DialogHost';
+import { WebFocusFix } from '@/components/WebFocusFix';
 import { UpdateAvailableModal } from '@/components/UpdateAvailableModal';
 import { AuthProvider, useAuth } from '@/features/auth/AuthProvider';
 import { I18nProvider, useI18n } from '@/lib/i18n';
@@ -400,6 +401,7 @@ function RootNavigator() {
       <TopProgressBar />
       <UpdateAvailableModal />
       <DialogHost />
+      <WebFocusFix />
       <PauseOnLeave />
       <PresenceBeat />
       <PartnersRealtime />
