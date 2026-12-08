@@ -58,9 +58,18 @@ export function ReaderRow({
         <Text variant="bodyStrong" numberOfLines={1}>
           {reader.display_name}
         </Text>
-        <Text variant="caption" color={subtitle ? 'textMuted' : statusColor} numberOfLines={1} style={reading && !subtitle ? { fontWeight: '700' } : undefined}>
-          {subtitle ?? status}
-        </Text>
+        {subtitle ? (
+          <Text variant="caption" color="textMuted" numberOfLines={1}>
+            {subtitle}
+          </Text>
+        ) : (
+          <Text variant="caption" color="textMuted" numberOfLines={1}>
+            <Text variant="caption" color={statusColor} style={reading ? { fontWeight: '700' } : undefined}>
+              {status}
+            </Text>
+            {reader.finished_count != null ? ` · ${t('readers.booksRead', { count: reader.finished_count })}` : ''}
+          </Text>
+        )}
       </View>
       {action}
     </Pressable>

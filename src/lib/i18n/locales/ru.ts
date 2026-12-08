@@ -370,6 +370,7 @@ export const ru: LocaleCatalogue = {
   'readers.timeLeft': 'осталось {{time}}',
   'readers.statusOnline': 'Онлайн',
   'readers.statusOffline': 'Не в сети',
+  'readers.booksRead': 'Прочитано книг: {{count}}',
   'readers.join': 'Присоединиться',
   'readers.invite': 'Пригласить',
   'readers.addFriend': '+ Друг',

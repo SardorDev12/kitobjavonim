@@ -39,6 +39,8 @@ export type Reader = {
   /** When the running timer ends — set only while the person is reading and lets me see it. */
   reading_until: string | null;
   co_session_id: string | null;
+  /** How many books this reader has finished (the number only, never which books). */
+  finished_count: number | null;
 };
 
 export type FriendRequest = {

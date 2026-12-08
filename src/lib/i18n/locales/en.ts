@@ -355,6 +355,7 @@ export const en = {
   'readers.timeLeft': '{{time}} left',
   'readers.statusOnline': 'Online',
   'readers.statusOffline': 'Offline',
+  'readers.booksRead': '{{count}} books read',
   'readers.join': 'Join',
   'readers.invite': 'Invite',
   'readers.addFriend': '+ Friend',

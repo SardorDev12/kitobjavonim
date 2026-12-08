@@ -358,6 +358,7 @@ export const uz: LocaleCatalogue = {
   'readers.timeLeft': '{{time}} qoldi',
   'readers.statusOnline': 'Onlayn',
   'readers.statusOffline': 'Oflayn',
+  'readers.booksRead': '{{count}} ta kitob o‘qigan',
   'readers.join': 'Qo‘shilish',
   'readers.invite': 'Taklif',
   'readers.addFriend': '+ Do‘st',
