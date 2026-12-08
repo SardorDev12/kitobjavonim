@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { BackHeader, Card, Screen, Text, Toggle } from '@/components/ui';
+import { useRealtimeStatus } from '@/features/partners/PartnersRealtime';
 import { useI18n } from '@/lib/i18n';
 import { DEFAULT_PARTNER_SETTINGS, usePartnerSettings, useUpdatePartnerSettings, type ShareStatus } from '@/lib/queries/partners';
 import { useTheme } from '@/theme';
@@ -14,6 +15,7 @@ export default function ReaderSettingsScreen() {
   const { data } = usePartnerSettings();
   const update = useUpdatePartnerSettings();
   const settings = data ?? DEFAULT_PARTNER_SETTINGS;
+  const live = useRealtimeStatus();
 
   return (
     <View style={styles.fill}>
@@ -65,6 +67,14 @@ export default function ReaderSettingsScreen() {
 
           <Text variant="caption" color="textSubtle">
             {t('readers.settings.anon')}
+          </Text>
+
+          <Text variant="caption" color={live.status === 'live' ? 'primary' : 'textMuted'}>
+            {live.status === 'live'
+              ? t('readers.live.on')
+              : live.status === 'connecting'
+                ? t('readers.live.connecting')
+                : `${t('readers.live.off')}${live.error ? ` (${live.error})` : ''}`}
           </Text>
         </View>
       </Screen>
