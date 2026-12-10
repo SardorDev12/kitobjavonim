@@ -27,6 +27,7 @@ export type SlideCtx = {
   tr: Translate;
   categoryLabel: (id: string) => string;
   onShare: () => void;
+  onRecord: () => void;
   onReplay: () => void;
   onClose: () => void;
 };
@@ -625,9 +626,14 @@ const summary: SlideDef = {
             Shelfiee
           </Txt>
         </View>
-        <View style={{ flexDirection: 'row', gap: 10 * s, marginTop: 10 * s, width: '100%', opacity: grow(t, 1.3) }}>
-          <ActionButton ctx={ctx} label={ctx.tr('yir.share')} primary onPress={ctx.onShare} />
-          <ActionButton ctx={ctx} label={ctx.tr('yir.replay')} onPress={ctx.onReplay} />
+        <View style={{ width: '100%', gap: 10 * s, marginTop: 10 * s, opacity: grow(t, 1.3) }}>
+          <View style={{ flexDirection: 'row' }}>
+            <ActionButton ctx={ctx} label={ctx.tr('yir.share')} primary onPress={ctx.onShare} />
+          </View>
+          <View style={{ flexDirection: 'row', gap: 10 * s }}>
+            <ActionButton ctx={ctx} label={`🎬 ${ctx.tr('yir.record')}`} onPress={ctx.onRecord} />
+            <ActionButton ctx={ctx} label={ctx.tr('yir.replay')} onPress={ctx.onReplay} />
+          </View>
         </View>
         <ActionButton ctx={ctx} label={ctx.tr('yir.close')} quiet onPress={ctx.onClose} />
       </Stage>
