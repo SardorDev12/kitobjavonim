@@ -8,6 +8,7 @@ import { buildSlides } from '@/components/yearReview/Slides';
 import { Button, LoadingState, Text } from '@/components/ui';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { useMinutesLog } from '@/features/reading/readingMinutes';
+import { markYearSeen } from '@/features/yearReview/seen';
 import { useI18n } from '@/lib/i18n';
 import { useLibrary } from '@/lib/queries/library';
 import { useLibraryCategoryCounts } from '@/lib/queries/categories';
@@ -88,6 +89,12 @@ export default function YearReviewScreen() {
   }, []);
 
   const slide = slides[Math.min(index, slides.length - 1)];
+
+  // Reaching the summary counts as watched: the Reading tab stops showing the card.
+  const atSummary = index >= slides.length - 1 && review.booksFinished > 0;
+  useEffect(() => {
+    if (atSummary) markYearSeen(year);
+  }, [atSummary, year]);
 
   const goNext = useCallback(() => {
     setIndex((current) => Math.min(slides.length - 1, current + 1));

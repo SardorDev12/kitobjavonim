@@ -5,6 +5,9 @@ import { ActivityIndicator, FlatList, Pressable, StyleSheet, View } from 'react-
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BookCover } from '@/components/BookCover';
+import { YearBanner } from '@/components/YearBanner';
+import { useYearSeen } from '@/features/yearReview/seen';
+import { reviewYearToOffer } from '@/lib/yearInReview';
 import { PillButton, ReaderRow } from '@/components/ReaderRow';
 import { Avatar } from '@/components/ui';
 import { useCoReading } from '@/features/partners/useCoReading';
@@ -58,6 +61,10 @@ export default function ReadingTrackerScreen() {
   );
   const [heroEntry, ...restInProgress] = inProgress;
   const reportScrollTop = useMemo(() => scrollTopReporter('index'), []);
+  // The year-in-review card sits on top of this tab until it has been watched; after that it lives only on the stats page.
+  const offerYear = useMemo(() => reviewYearToOffer(library ?? []), [library]);
+  const yearSeen = useYearSeen(offerYear);
+  const showYear = offerYear != null && !yearSeen;
 
   if (isPending) return <ScreenSkeleton />;
 
@@ -101,6 +108,11 @@ export default function ReadingTrackerScreen() {
             contentContainerStyle={{ paddingHorizontal: pagePadding, paddingTop: theme.spacing.sm, paddingBottom: theme.spacing['2xl'] }}
             ListHeaderComponent={
               <View style={styles.column}>
+                {showYear ? (
+                  <View style={{ marginBottom: theme.spacing.sm }}>
+                    <YearBanner year={offerYear} />
+                  </View>
+                ) : null}
                 <CoInviteCards />
                 <GoalCard />
                 <HeroReading entry={heroEntry} onUpdate={() => setActiveEntry(heroEntry)} />
