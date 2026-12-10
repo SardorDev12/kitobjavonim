@@ -447,6 +447,7 @@ function RootNavigator() {
         <Stack.Screen name="readers/index" options={{ headerShown: false, title: '' }} />
         <Stack.Screen name="readers/settings" options={{ headerShown: false, title: '' }} />
         <Stack.Screen name="reading/stats" options={{ headerShown: false, title: '' }} />
+        <Stack.Screen name="reading/year" options={{ headerShown: false, title: '', animation: 'fade', gestureEnabled: false }} />
         <Stack.Screen name="reading/finished" options={{ headerShown: false, title: '' }} />
         <Stack.Screen name="reading/timer" options={{ headerShown: false, title: '', gestureEnabled: false, animation: 'fade' }} />
         <Stack.Screen name="settings/profile" options={{ headerShown: false, title: '' }} />

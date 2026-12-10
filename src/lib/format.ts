@@ -65,6 +65,11 @@ export function formatMonthYear(value: string | Date | null | undefined, locale:
 }
 
 /** Short month label ("Sen", "Sep") — the stats page's monthly chart axis. */
+/** Month name alone: "mart", "March", "март". */
+export function formatMonthName(value: Date, locale: Locale): string {
+  return format(value, 'LLLL', { locale: dateLocales[locale] });
+}
+
 export function formatMonthShort(value: Date, locale: Locale): string {
   return format(value, 'LLL', { locale: dateLocales[locale] });
 }

@@ -85,6 +85,7 @@ export const ioniconsGlyphs = {
   'sunny-outline': 62894,
   'swap-horizontal': 62896,
   'text': 62923,
+  'time': 62941,
   'timer-outline': 62945,
   'trash-outline': 62966,
   'trending-down': 62968,
