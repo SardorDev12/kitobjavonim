@@ -27,8 +27,6 @@ export function useStoryMusic({ enabled, playing }: { enabled: boolean; playing:
   const [available, setAvailable] = useState(false);
   const playerRef = useRef<Player | null>(null);
   const wantRef = useRef(false);
-  // TEMPORARY: what the audio module reports, shown on screen while the silent-music bug is hunted.
-  const [debug, setDebug] = useState('audio v2: waiting');
 
   useEffect(() => {
     AsyncStorage.getItem(MUTED_KEY)
@@ -47,17 +45,14 @@ export function useStoryMusic({ enabled, playing }: { enabled: boolean; playing:
     (async () => {
       try {
         const audio = await import('expo-audio');
-        setDebug('audio v2: module ok');
         await audio.setAudioModeAsync({ playsInSilentMode: true, shouldPlayInBackground: false });
         if (cancelled) return;
-        setDebug('audio v2: mode ok');
         const player = audio.createAudioPlayer(require('@/assets/audio/year-story.mp3')) as unknown as Player;
         player.loop = true;
         player.volume = VOLUME;
         playerRef.current = player;
         // A phone starts playing only once the file is loaded: ask again when it is.
         subscription = player.addListener?.('playbackStatusUpdate', (status) => {
-          setDebug(`audio v2: ${JSON.stringify(status).slice(0, 220)}`);
           if (status.isLoaded && wantRef.current && !status.playing) {
             try {
               player.play();
@@ -67,10 +62,8 @@ export function useStoryMusic({ enabled, playing }: { enabled: boolean; playing:
           }
         });
         setAvailable(true);
-        setDebug('audio v2: player made');
         if (wantRef.current) player.play();
-      } catch (error) {
-        setDebug(`audio v2: failed ${String(error).slice(0, 160)}`);
+      } catch {
         // No audio module in this build: the story simply has no music.
       }
     })();
@@ -109,5 +102,5 @@ export function useStoryMusic({ enabled, playing }: { enabled: boolean; playing:
     });
   }, []);
 
-  return { muted, toggleMuted, available, debug };
+  return { muted, toggleMuted, available };
 }
