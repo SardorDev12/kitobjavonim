@@ -1,15 +1,16 @@
 import * as Haptics from 'expo-haptics';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { BackHandler, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { BackHandler, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import Ionicons from '@/components/Ionicons';
 import { BookCover } from '@/components/BookCover';
 import { CoMembersRow } from '@/components/CoMembersRow';
 import { ProgressRing } from '@/components/ProgressRing';
-import { Button, Text, TextField } from '@/components/ui';
+import { Button, Text } from '@/components/ui';
 import { confirmDialog } from '@/features/dialog/dialog';
+import { useDailyGoal } from '@/features/reading/readingGoal';
 import { recordReadingMinutes, useMinutesLog } from '@/features/reading/readingMinutes';
 import { minutesStreak, minutesToday } from '@/features/reading/readingMinutesCalc';
 import {
@@ -273,7 +274,7 @@ function DoneView({ entry, entryTitle, minutes }: { entry: import('@/types/datab
   const pagesRead = Math.max(0, clamped - startPage);
 
   function bump(by: number) {
-    const next = (Number(pageText) || startPage) + by;
+    const next = Math.max(0, (Number(pageText) || startPage) + by);
     setPageText(String(total ? Math.min(next, total) : next));
   }
 
@@ -293,82 +294,141 @@ function DoneView({ entry, entryTitle, minutes }: { entry: import('@/types/datab
   }
 
   const streak = minutesStreak(log);
+  const goal = useDailyGoal();
+  const today = minutesToday(log);
+  const percent = total ? Math.min(100, Math.round((clamped / total) * 100)) : null;
 
   return (
-    <View style={[styles.fill, { backgroundColor: C.background, paddingTop: insets.top + 36, paddingBottom: insets.bottom + 20, paddingHorizontal: 24 }]}>
-      <View style={{ alignItems: 'center', gap: 6 }}>
-        <Text style={{ fontSize: 46 }}>🎉</Text>
-        <Text variant="title" style={{ color: C.text, textAlign: 'center' }}>
-          {t('reading.timer.doneTitle', { minutes })}
-        </Text>
-        <Text variant="body" style={{ color: C.textMuted, textAlign: 'center' }}>
-          {entryTitle ? `${entryTitle} · ` : ''}
-          {t('reading.timer.doneSub')}
-        </Text>
-      </View>
-
-      <View style={{ marginTop: 30, gap: 12 }}>
-        <View style={styles.pageRow}>
-          <TextField
-            containerStyle={{ flex: 1 }}
-            label={t('reading.timer.pageLabel')}
-            hint={total ? t('book.currentPageHint', { total }) : undefined}
-            value={pageText}
-            onChangeText={(value) => setPageText(value.replace(/[^0-9]/g, ''))}
-            keyboardType="number-pad"
-            inputMode="numeric"
-            maxLength={total ? String(total).length : 5}
-            returnKeyType="done"
-          />
-        </View>
-        <View style={styles.chips}>
-          {[10, 20, 30].map((n) => (
-            <Pressable
-              key={n}
-              onPress={() => bump(n)}
-              accessibilityRole="button"
-              style={({ pressed }) => [styles.chip, { backgroundColor: C.primarySoft }, pressed && { opacity: 0.7 }]}
-            >
-              <Text variant="label" style={{ color: C.primaryOnSoft, fontWeight: '700' }}>
-                +{n}
-              </Text>
-            </Pressable>
-          ))}
-        </View>
-      </View>
-
-      <View style={[styles.summary, { backgroundColor: C.surfaceRaised, borderColor: C.border }]}>
-        <View style={{ flex: 1 }}>
-          <Text variant="caption" style={{ color: C.textMuted }}>
-            {t('reading.timer.readToday')}
-          </Text>
-          <Text variant="bodyStrong" style={{ color: C.text }}>
-            {t('reading.timer.todaySummary', { pages: pagesRead, minutes: minutesToday(log) })}
-          </Text>
-        </View>
-        {streak > 0 ? (
-          <View style={[styles.streak, { backgroundColor: C.accentSoft }]}>
-            <Text variant="caption" style={{ color: C.accent, fontWeight: '700' }}>
-              🔥 {t('reading.timer.streakDays', { count: streak })}
+    <ScrollView
+      style={{ flex: 1, backgroundColor: C.background }}
+      contentContainerStyle={{ flexGrow: 1, alignItems: 'center', paddingTop: insets.top + 32, paddingBottom: insets.bottom + 20, paddingHorizontal: 16 }}
+      keyboardShouldPersistTaps="handled"
+    >
+      <View style={styles.doneColumn}>
+        <View style={{ alignItems: 'center', gap: 6 }}>
+          <ProgressRing size={132} progress={goal > 0 ? today / goal : 0} color={C.primary} trackColor={C.borderStrong} thickness={11} segments={90}>
+            <Text style={{ fontSize: 30, lineHeight: 34, fontWeight: '800', color: C.text, fontVariant: ['tabular-nums'] }}>
+              {today}
+              <Text style={{ fontSize: 15, fontWeight: '600', color: C.textMuted }}> / {goal}</Text>
             </Text>
+            <Text variant="caption" style={{ color: C.textMuted }}>
+              {t('reading.timer.ringToday')}
+            </Text>
+          </ProgressRing>
+          <Text variant="title" style={{ color: C.text, textAlign: 'center', marginTop: 12 }}>
+            {t('reading.timer.doneTitle', { minutes })}
+          </Text>
+          <Text variant="body" style={{ color: C.textMuted, textAlign: 'center' }}>
+            {t('reading.timer.doneSub')}
+          </Text>
+          {entry ? (
+            <View style={[styles.bookChip, { backgroundColor: C.surfaceRaised, borderColor: C.border }]}>
+              <BookCover uri={entry.cover_url} title={entry.title} authors={entry.authors} width={18} radius={3} />
+              <Text variant="label" numberOfLines={1} style={{ color: C.text, maxWidth: 220 }}>
+                {entryTitle ?? entry.title}
+              </Text>
+            </View>
+          ) : null}
+        </View>
+
+        <View style={styles.statRow}>
+          <StatTile label={t('reading.timer.statSession')} value={t('reading.timer.minShort', { count: minutes })} />
+          <StatTile label={t('reading.timer.statToday')} value={t('reading.timer.minShort', { count: today })} />
+          <StatTile label={t('reading.timer.statStreak')} value={streak > 0 ? `🔥 ${t('reading.timer.streakDays', { count: streak })}` : '–'} hot={streak > 0} />
+        </View>
+
+        <View style={[styles.pagePanel, { backgroundColor: C.surfaceRaised, borderColor: C.border }]}>
+          <Text variant="caption" style={{ color: C.textMuted, fontWeight: '600', letterSpacing: 0.8, textTransform: 'uppercase' }}>
+            {t('reading.timer.pageLabel')}
+          </Text>
+          <View style={styles.stepper}>
+            <StepButton label="−" onPress={() => bump(-1)} />
+            <View style={{ alignItems: 'center', flex: 1 }}>
+              <TextInput
+                value={pageText}
+                onChangeText={(value) => setPageText(value.replace(/[^0-9]/g, ''))}
+                keyboardType="number-pad"
+                inputMode="numeric"
+                maxLength={total ? String(total).length : 5}
+                returnKeyType="done"
+                selectTextOnFocus
+                accessibilityLabel={t('reading.timer.pageLabel')}
+                style={[styles.pageInput, { color: C.text }]}
+              />
+              <Text variant="caption" style={{ color: C.textMuted }}>
+                {total ? `${t('book.currentPageHint', { total })}${percent !== null ? ` · ${percent}%` : ''}` : ' '}
+              </Text>
+            </View>
+            <StepButton label="+" onPress={() => bump(1)} />
           </View>
+          {percent !== null ? (
+            <View style={[styles.track, { backgroundColor: C.borderStrong }]}>
+              <View style={{ height: '100%', width: `${percent}%`, backgroundColor: C.primary, borderRadius: 99 }} />
+            </View>
+          ) : null}
+          <View style={styles.chips}>
+            {[10, 20, 30].map((n) => (
+              <Pressable
+                key={n}
+                onPress={() => bump(n)}
+                accessibilityRole="button"
+                style={({ pressed }) => [styles.chip, { backgroundColor: C.primarySoft }, pressed && { opacity: 0.7 }]}
+              >
+                <Text variant="label" style={{ color: C.primaryOnSoft, fontWeight: '700' }}>
+                  +{n}
+                </Text>
+              </Pressable>
+            ))}
+          </View>
+          <Text variant="caption" style={{ color: C.primary, fontWeight: '700', textAlign: 'center' }}>
+            {t('reading.timer.pagesThis', { pages: pagesRead })}
+          </Text>
+        </View>
+
+        {error ? (
+          <Text variant="caption" style={{ color: C.danger }}>
+            {error}
+          </Text>
         ) : null}
+
+        <View style={{ gap: 4 }}>
+          <Button title={t('common.save')} block loading={updateProgress.isPending} onPress={() => void save()} />
+          <Pressable onPress={() => clearSession()} accessibilityRole="button" style={{ alignItems: 'center', paddingVertical: 12 }}>
+            <Text variant="body" style={{ color: C.textMuted }}>
+              {t('reading.timer.later')}
+            </Text>
+          </Pressable>
+        </View>
       </View>
+    </ScrollView>
+  );
+}
 
-      {error ? (
-        <Text variant="caption" style={{ color: C.danger, marginTop: 10 }}>
-          {error}
-        </Text>
-      ) : null}
-
-      <View style={{ flex: 1 }} />
-      <Button title={t('common.save')} block loading={updateProgress.isPending} onPress={() => void save()} />
-      <Pressable onPress={() => clearSession()} accessibilityRole="button" style={{ alignItems: 'center', paddingVertical: 16 }}>
-        <Text variant="body" style={{ color: C.textMuted }}>
-          {t('reading.timer.later')}
-        </Text>
-      </Pressable>
+function StatTile({ label, value, hot = false }: { label: string; value: string; hot?: boolean }) {
+  const { colors: C } = useTheme();
+  return (
+    <View style={[styles.statTile, hot ? { backgroundColor: C.accentSoft, borderColor: 'transparent' } : { backgroundColor: C.surfaceRaised, borderColor: C.border }]}>
+      <Text variant="caption" style={{ color: hot ? C.accent : C.textMuted }}>
+        {label}
+      </Text>
+      <Text variant="bodyStrong" numberOfLines={1} style={{ color: hot ? C.accent : C.text, fontSize: 17, fontVariant: ['tabular-nums'] }}>
+        {value}
+      </Text>
     </View>
+  );
+}
+
+function StepButton({ label, onPress }: { label: string; onPress: () => void }) {
+  const { colors: C } = useTheme();
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      style={({ pressed }) => [styles.stepButton, { backgroundColor: C.background, borderColor: C.border }, pressed && { opacity: 0.6 }]}
+    >
+      <Text style={{ fontSize: 24, lineHeight: 28, color: C.text }}>{label}</Text>
+    </Pressable>
   );
 }
 
@@ -379,9 +439,15 @@ const styles = StyleSheet.create({
   middle: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   actions: { flexDirection: 'row', justifyContent: 'center', gap: 26 },
   round: { width: 68, height: 68, borderRadius: 34, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
-  pageRow: { flexDirection: 'row' },
+  doneColumn: { width: '100%', maxWidth: 460, gap: 20 },
+  bookChip: { flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderRadius: 99, paddingVertical: 5, paddingLeft: 6, paddingRight: 12, marginTop: 6 },
+  statRow: { flexDirection: 'row', gap: 10 },
+  statTile: { flex: 1, borderWidth: 1, borderRadius: 16, padding: 12, gap: 2 },
+  pagePanel: { borderWidth: 1, borderRadius: 20, padding: 18, gap: 14 },
+  stepper: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  stepButton: { width: 48, height: 48, borderRadius: 24, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  pageInput: { fontSize: 44, lineHeight: 50, fontWeight: '800', letterSpacing: -1, textAlign: 'center', minWidth: 120, padding: 0, fontVariant: ['tabular-nums'] },
+  track: { height: 8, borderRadius: 99, overflow: 'hidden' },
   chips: { flexDirection: 'row', gap: 8 },
-  chip: { paddingHorizontal: 18, paddingVertical: 9, borderRadius: 99 },
-  summary: { flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1, borderRadius: 18, padding: 14, marginTop: 20 },
-  streak: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 99 },
+  chip: { flex: 1, alignItems: 'center', paddingVertical: 10, borderRadius: 99 },
 });
