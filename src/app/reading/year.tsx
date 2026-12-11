@@ -71,16 +71,12 @@ export default function YearReviewScreen() {
   const [index, setIndex] = useState(0);
   const [elapsed, setElapsed] = useState(0);
   const [paused, setPaused] = useState(false);
-  // Recording a video of the story: steps through "how to" → countdown → the story playing by itself → done.
-  const [recording, setRecording] = useState<'off' | 'ready' | 'count' | 'play' | 'done'>('off');
-  const [count, setCount] = useState(3);
   const cardRef = useRef<View>(null);
   const pausedRef = useRef(false);
-  pausedRef.current = recording === 'off' ? paused : recording !== 'play';
-  const storyPlaying = !pausedRef.current;
+  pausedRef.current = paused;
 
   const hasStory = !isPending && review.booksFinished > 0;
-  const music = useStoryMusic({ enabled: hasStory, playing: storyPlaying });
+  const music = useStoryMusic({ enabled: hasStory, playing: !paused });
 
   const close = useCallback(() => {
     if (router.canGoBack()) router.back();
@@ -123,17 +119,8 @@ export default function YearReviewScreen() {
   // Moves on by itself when the slide's time is up (the summary stays).
   useEffect(() => {
     if (slide.duration != null && elapsed >= slide.duration && index < slides.length - 1) goNext();
-    // While recording, the summary is held for a few seconds and then the recording ends.
-    if (recording === 'play' && index === slides.length - 1 && elapsed >= 4.5) setRecording('done');
-  }, [elapsed, slide, index, slides.length, goNext, recording]);
+  }, [elapsed, slide, index, slides.length, goNext]);
 
-  // The 3-2-1 before the story plays by itself, so the screen recorder's own controls can slide away.
-  useEffect(() => {
-    if (recording !== 'count') return;
-    setCount(3);
-    const timers = [setTimeout(() => setCount(2), 1000), setTimeout(() => setCount(1), 2000), setTimeout(() => { setIndex(0); setElapsed(0); setRecording('play'); }, 3000)];
-    return () => timers.forEach(clearTimeout);
-  }, [recording]);
 
   // Desktop: arrow keys and Esc.
   useEffect(() => {
@@ -171,12 +158,6 @@ export default function YearReviewScreen() {
     void shareYearImage({ cardRef, card, message: shareMessage(), dialogTitle: t('yir.summary.title', { year: review.year }) });
   }
 
-  function startRecording() {
-    setIndex(0);
-    setElapsed(0);
-    setRecording('ready');
-  }
-
   const storyWidth = Math.min(width, 440);
   const storyHeight = isWide ? Math.min(height - 32, 860) : height;
   const s = storyWidth / 390;
@@ -204,7 +185,6 @@ export default function YearReviewScreen() {
   const categoryLabel = (id: string) => categoryOptions.find((option) => option.value === id)?.label ?? id;
   const isLast = index === slides.length - 1;
   const card = buildShareCard({ review, name, tr: t, locale, categoryLabel });
-  const recordingUi = recording !== 'off';
 
   return (
     <View style={[styles.fill, styles.center, { backgroundColor: '#000' }]}>
@@ -220,14 +200,13 @@ export default function YearReviewScreen() {
           tr: t,
           categoryLabel,
           onShare: share,
-          onRecord: startRecording,
           onReplay: replay,
           onClose: close,
         })}
 
         {/* Tap zones: the right side goes forward, the left side back; holding pauses.
-            On the last slide they stop above the buttons. Off while recording a video. */}
-        {recordingUi ? null : <View style={[StyleSheet.absoluteFill, { bottom: isLast ? 330 * s : 0, top: insets.top + 50 }]} pointerEvents="box-none">
+            On the last slide they stop above the buttons. */}
+        <View style={[StyleSheet.absoluteFill, { bottom: isLast ? 330 * s : 0, top: insets.top + 50 }]} pointerEvents="box-none">
           <View style={styles.zones}>
             <Pressable
               style={{ flex: 1 }}
@@ -248,10 +227,10 @@ export default function YearReviewScreen() {
               accessibilityLabel="›"
             />
           </View>
-        </View>}
+        </View>
 
         {/* Progress segments and the close button. */}
-        {recordingUi ? null : <View style={[styles.top, { paddingTop: insets.top + 10, paddingHorizontal: 14 * s }]} pointerEvents="box-none">
+        <View style={[styles.top, { paddingTop: insets.top + 10, paddingHorizontal: 14 * s }]} pointerEvents="box-none">
           <View style={styles.bars} pointerEvents="none">
             {slides.map((item, i) => {
               const fill = i < index ? 1 : i === index ? (item.duration ? Math.min(1, elapsed / item.duration) : 1) : 0;
@@ -272,47 +251,8 @@ export default function YearReviewScreen() {
               <Ionicons name="close" size={22} color="#fff" />
             </Pressable>
           </View>
-        </View>}
+        </View>
 
-        {recording === 'ready' ? (
-          <View style={styles.overlay}>
-            <Text style={{ color: '#fff', fontSize: 28 * s, fontWeight: '800', textAlign: 'center' }}>{t('yir.record.title')}</Text>
-            <View style={{ gap: 12 * s, marginVertical: 22 * s }}>
-              {(['yir.record.step1', 'yir.record.step2', 'yir.record.step3'] as const).map((key, i) => (
-                <View key={key} style={{ flexDirection: 'row', gap: 12 * s, alignItems: 'flex-start' }}>
-                  <View style={{ width: 28 * s, height: 28 * s, borderRadius: 14 * s, backgroundColor: '#E2C37C', alignItems: 'center', justifyContent: 'center' }}>
-                    <Text style={{ color: '#1B1A17', fontWeight: '800', fontSize: 15 * s }}>{i + 1}</Text>
-                  </View>
-                  <Text style={{ flex: 1, color: '#fff', fontSize: 16 * s, lineHeight: 22 * s }}>{t(key)}</Text>
-                </View>
-              ))}
-            </View>
-            <Button title={t('yir.record.start')} block onPress={() => setRecording('count')} />
-            <Pressable onPress={() => setRecording('off')} accessibilityRole="button" style={{ alignItems: 'center', paddingVertical: 14 * s }}>
-              <Text style={{ color: '#fff', opacity: 0.8, fontSize: 16 * s }}>{t('yir.record.cancel')}</Text>
-            </Pressable>
-          </View>
-        ) : null}
-
-        {recording === 'count' ? (
-          <View style={[styles.overlay, { alignItems: 'center' }]}>
-            <Text style={{ color: '#fff', fontSize: 160 * s, lineHeight: 180 * s, fontWeight: '900' }}>{count}</Text>
-          </View>
-        ) : null}
-
-        {recording === 'done' ? (
-          <View style={[styles.doneBar, { paddingBottom: insets.bottom + 18 * s }]}>
-            <Text style={{ color: '#fff', fontSize: 17 * s, fontWeight: '800', textAlign: 'center' }}>{t('yir.record.done')}</Text>
-            <View style={{ flexDirection: 'row', gap: 10 * s, marginTop: 12 * s }}>
-              <Pressable onPress={() => { setIndex(0); setElapsed(0); setRecording('ready'); }} accessibilityRole="button" style={styles.doneButton}>
-                <Text style={{ color: '#fff', fontWeight: '800', fontSize: 15 * s }}>{t('yir.record.again')}</Text>
-              </Pressable>
-              <Pressable onPress={() => setRecording('off')} accessibilityRole="button" style={[styles.doneButton, { backgroundColor: '#E2C37C' }]}>
-                <Text style={{ color: '#1B1A17', fontWeight: '800', fontSize: 15 * s }}>{t('yir.close')}</Text>
-              </Pressable>
-            </View>
-          </View>
-        ) : null}
       </View>
       {Platform.OS === 'web' ? null : <ShareCard ref={cardRef} card={card} />}
     </View>
@@ -320,9 +260,6 @@ export default function YearReviewScreen() {
 }
 
 const styles = StyleSheet.create({
-  overlay: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: 'rgba(8,16,12,0.92)', padding: 28, justifyContent: 'center' },
-  doneBar: { position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(8,16,12,0.9)', paddingHorizontal: 24, paddingTop: 18 },
-  doneButton: { flex: 1, height: 46, borderRadius: 23, backgroundColor: 'rgba(255,255,255,0.18)', alignItems: 'center', justifyContent: 'center' },
   fill: { flex: 1 },
   center: { alignItems: 'center', justifyContent: 'center' },
   zones: { flex: 1, flexDirection: 'row' },
