@@ -456,6 +456,7 @@ export const en = {
   'yir.record.cancel': 'Cancel',
   'yir.record.done': 'Done! Stop the screen recording.',
   'yir.record.again': 'Record again',
+  'yir.music': 'Music',
   'readers.invite.title': 'Invite to read together',
   'readers.invite.sub': '{{minutes}} min · starts together · everyone reads their own book',
   'readers.invite.send': 'Send to {{count}}',

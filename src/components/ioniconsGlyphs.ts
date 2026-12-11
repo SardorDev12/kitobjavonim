@@ -90,5 +90,7 @@ export const ioniconsGlyphs = {
   'trash-outline': 62966,
   'trending-down': 62968,
   'trending-up': 62971,
+  'volume-high': 62995,
+  'volume-mute': 63004,
   'warning': 63016,
 } as const;

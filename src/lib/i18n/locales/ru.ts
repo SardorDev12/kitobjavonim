@@ -471,6 +471,7 @@ export const ru: LocaleCatalogue = {
   'yir.record.cancel': 'Отмена',
   'yir.record.done': 'Готово! Остановите запись экрана.',
   'yir.record.again': 'Записать снова',
+  'yir.music': 'Музыка',
   'readers.invite.title': 'Пригласить читать вместе',
   'readers.invite.sub': '{{minutes}} мин · старт вместе · каждый читает свою книгу',
   'readers.invite.send': 'Отправить: {{count}}',

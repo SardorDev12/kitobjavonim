@@ -459,6 +459,7 @@ export const uz: LocaleCatalogue = {
   'yir.record.cancel': 'Bekor qilish',
   'yir.record.done': 'Tugadi! Ekran yozuvini toʻxtating.',
   'yir.record.again': 'Yana yozish',
+  'yir.music': 'Musiqa',
   'readers.invite.title': 'Birga o‘qishga taklif',
   'readers.invite.sub': '{{minutes}} daqiqa · bir vaqtda boshlanadi · har kim o‘z kitobini o‘qiydi',
   'readers.invite.send': '{{count}} kishiga yuborish',

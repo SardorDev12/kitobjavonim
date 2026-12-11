@@ -12,6 +12,7 @@ import { Button, LoadingState, Text } from '@/components/ui';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { useMinutesLog } from '@/features/reading/readingMinutes';
 import { markYearSeen } from '@/features/yearReview/seen';
+import { useStoryMusic } from '@/features/yearReview/useStoryMusic';
 import { useI18n } from '@/lib/i18n';
 import { useLibrary } from '@/lib/queries/library';
 import { useLibraryCategoryCounts } from '@/lib/queries/categories';
@@ -76,6 +77,10 @@ export default function YearReviewScreen() {
   const cardRef = useRef<View>(null);
   const pausedRef = useRef(false);
   pausedRef.current = recording === 'off' ? paused : recording !== 'play';
+  const storyPlaying = !pausedRef.current;
+
+  const hasStory = !isPending && review.booksFinished > 0;
+  const music = useStoryMusic({ enabled: hasStory, playing: storyPlaying });
 
   const close = useCallback(() => {
     if (router.canGoBack()) router.back();
@@ -258,6 +263,11 @@ export default function YearReviewScreen() {
             })}
           </View>
           <View style={styles.closeRow}>
+            {music.available ? (
+              <Pressable onPress={music.toggleMuted} hitSlop={14} accessibilityRole="button" accessibilityLabel={t('yir.music')} accessibilityState={{ selected: !music.muted }} style={[styles.close, { marginRight: 10 }]}>
+                <Ionicons name={music.muted ? 'volume-mute' : 'volume-high'} size={20} color="#fff" />
+              </Pressable>
+            ) : null}
             <Pressable onPress={close} hitSlop={14} accessibilityRole="button" accessibilityLabel={t('yir.close')} style={styles.close}>
               <Ionicons name="close" size={22} color="#fff" />
             </Pressable>
