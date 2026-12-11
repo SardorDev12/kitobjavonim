@@ -38,7 +38,7 @@ module.exports = {
     name: IS_PREVIEW ? 'Shelfiee (Staging)' : 'Shelfiee',
     slug: 'kitobjavonim',
     owner: 'walterobrien1226',
-    version: '0.5.7',
+    version: '0.6.0',
     orientation: 'default',
     icon: IS_PREVIEW ? './assets/images/icon-preview.png' : './assets/images/icon.png',
     scheme,
