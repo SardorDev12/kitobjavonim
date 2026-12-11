@@ -76,7 +76,9 @@ export default function YearReviewScreen() {
   pausedRef.current = paused;
 
   const hasStory = !isPending && review.booksFinished > 0;
-  const music = useStoryMusic({ enabled: hasStory, playing: true });
+  // The music stays on through card changes and presses, but stops while the share sheet is up.
+  const [sharing, setSharing] = useState(false);
+  const music = useStoryMusic({ enabled: hasStory, playing: !sharing });
 
   const close = useCallback(() => {
     if (router.canGoBack()) router.back();
@@ -155,7 +157,8 @@ export default function YearReviewScreen() {
 
   // The last slide as a picture, together with the text.
   function share() {
-    void shareYearImage({ cardRef, card, message: shareMessage(), dialogTitle: t('yir.summary.title', { year: review.year }) });
+    setSharing(true);
+    void shareYearImage({ cardRef, card, message: shareMessage(), dialogTitle: t('yir.summary.title', { year: review.year }) }).finally(() => setSharing(false));
   }
 
   const storyWidth = Math.min(width, 440);

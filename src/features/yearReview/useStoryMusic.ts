@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { AppState } from 'react-native';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 /**
@@ -34,7 +35,14 @@ export function useStoryMusic({ enabled, playing }: { enabled: boolean; playing:
       .catch(() => {});
   }, []);
 
-  const want = enabled && playing && !muted;
+  // Silent whenever the app is not in front (another app opened, the phone locked, a share target in front).
+  const [inFront, setInFront] = useState(AppState.currentState === 'active');
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', (state) => setInFront(state === 'active'));
+    return () => subscription.remove();
+  }, []);
+
+  const want = enabled && playing && !muted && inFront;
   wantRef.current = want;
 
   // Load the track while the story is open; remove it when the story closes.
