@@ -76,7 +76,7 @@ export default function YearReviewScreen() {
   pausedRef.current = paused;
 
   const hasStory = !isPending && review.booksFinished > 0;
-  const music = useStoryMusic({ enabled: hasStory, playing: !paused });
+  const music = useStoryMusic({ enabled: hasStory, playing: true });
 
   const close = useCallback(() => {
     if (router.canGoBack()) router.back();
