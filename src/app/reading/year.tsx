@@ -251,6 +251,7 @@ export default function YearReviewScreen() {
               <Ionicons name="close" size={22} color="#fff" />
             </Pressable>
           </View>
+          {music.debug ? <Text style={{ color: '#fff', fontSize: 10, marginTop: 6 }}>{music.debug}</Text> : null}
         </View>
 
       </View>
