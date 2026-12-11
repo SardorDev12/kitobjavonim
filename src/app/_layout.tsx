@@ -22,6 +22,7 @@ import { InstallAppPrompt } from '@/components/InstallAppPrompt';
 import { OfflineBanner } from '@/components/OfflineBanner';
 import { EmptyState, Screen, ScreenSkeleton } from '@/components/ui';
 import { TopProgressBar } from '@/components/TopProgressBar';
+import { ReadingSync } from '@/features/reading/ReadingSync';
 import { PartnersRealtime } from '@/features/partners/PartnersRealtime';
 import { PresenceBeat } from '@/features/partners/PresenceBeat';
 import { PauseOnLeave } from '@/features/reading/PauseOnLeave';
@@ -405,6 +406,7 @@ function RootNavigator() {
       <PauseOnLeave />
       <PresenceBeat />
       <PartnersRealtime />
+      <ReadingSync />
       {isAuthFlowRoute ? null : <InstallAppPrompt />}
       <Stack
         screenOptions={{

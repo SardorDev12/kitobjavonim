@@ -339,6 +339,7 @@ export const ru: LocaleCatalogue = {
   'reading.timer.finish': 'Завершить',
   'reading.timer.quitConfirm': 'Остановить сессию? Эти минуты не сохранятся.',
   'reading.timer.quitYes': 'Остановить',
+  'reading.timer.sound': 'Звук окончания',
   'reading.timer.keepReading': 'Продолжить',
   'reading.timer.doneTitle': 'Вы читали {{minutes}} минут!',
   'reading.timer.doneSub': 'Отлично. На какой вы сейчас странице?',

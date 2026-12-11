@@ -20,7 +20,7 @@ function emit() {
   listeners.forEach((listener) => listener());
 }
 
-AsyncStorage.getItem(STORAGE_KEY)
+const logLoaded = AsyncStorage.getItem(STORAGE_KEY)
   .then((raw) => {
     if (!raw) return;
     try {
@@ -36,7 +36,7 @@ AsyncStorage.getItem(STORAGE_KEY)
   })
   .catch(() => {});
 
-AsyncStorage.getItem(BOOK_KEY)
+const booksLoaded = AsyncStorage.getItem(BOOK_KEY)
   .then((raw) => {
     if (!raw) return;
     try {
@@ -50,6 +50,23 @@ AsyncStorage.getItem(BOOK_KEY)
     }
   })
   .catch(() => {});
+
+/** The totals as they stand now (for the one-time upload of minutes read before syncing existed). */
+export function getMinutesSnapshot(): { log: MinutesLog; books: BookMinutes } {
+  return { log, books: bookLog };
+}
+
+/** Replaces the totals with what the server holds (the sum of every finished session on any device). */
+export function applyRemoteMinutes(next: { log: MinutesLog; books: BookMinutes }) {
+  log = next.log;
+  bookLog = next.books;
+  emit();
+  AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(log)).catch(() => {});
+  AsyncStorage.setItem(BOOK_KEY, JSON.stringify(bookLog)).catch(() => {});
+}
+
+/** Resolves once the saved totals have been read from the device. */
+export const minutesLoaded: Promise<void> = Promise.all([logLoaded, booksLoaded]).then(() => undefined);
 
 export function recordReadingMinutes(minutes: number, entryId?: string) {
   log = addMinutesToLog(log, minutes);

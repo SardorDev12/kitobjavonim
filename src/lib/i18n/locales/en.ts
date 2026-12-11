@@ -324,6 +324,7 @@ export const en = {
   'reading.timer.finish': 'Finish',
   'reading.timer.quitConfirm': 'Stop the session? These minutes will not be saved.',
   'reading.timer.quitYes': 'Stop',
+  'reading.timer.sound': 'End-of-session sound',
   'reading.timer.keepReading': 'Continue',
   'reading.timer.doneTitle': 'You read for {{minutes}} minutes!',
   'reading.timer.doneSub': 'Well done. Which page are you on now?',

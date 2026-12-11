@@ -327,6 +327,7 @@ export const uz: LocaleCatalogue = {
   'reading.timer.finish': 'Tugatish',
   'reading.timer.quitConfirm': 'Seansni to‘xtatamizmi? Daqiqalar saqlanmaydi.',
   'reading.timer.quitYes': 'To‘xtatish',
+  'reading.timer.sound': 'Tugash tovushi',
   'reading.timer.keepReading': 'Davom etish',
   'reading.timer.doneTitle': '{{minutes}} daqiqa o‘qidingiz!',
   'reading.timer.doneSub': 'Qoyil. Endi qaysi betdasiz?',

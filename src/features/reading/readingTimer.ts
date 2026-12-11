@@ -1,8 +1,12 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 
+import { newSessionId } from './readingSyncCalc';
+
 /** One timed reading session. Times are wall-clock, so the countdown stays right while the app is in the background. */
 export type ReadingSession = {
+  /** Identifies the session across devices (made when it starts). */
+  id?: string;
   entryId: string;
   durationSec: number;
   startedAt: number;
@@ -21,6 +25,43 @@ const STORAGE_KEY = 'reading.session';
 
 let session: ReadingSession | null = null;
 const listeners = new Set<() => void>();
+
+/**
+ * What happened to the session, for the cross-device sync (readingSync.ts).
+ * The timer itself never talks to the network: it only reports, and anything
+ * that goes wrong over there cannot touch the countdown.
+ */
+export type SessionEvent = 'start' | 'pause' | 'resume' | 'finish' | 'logged' | 'clear';
+type SessionObserver = (event: SessionEvent, session: ReadingSession | null) => void;
+let observer: SessionObserver | null = null;
+
+export function setSessionObserver(next: SessionObserver | null) {
+  observer = next;
+}
+
+function notify(event: SessionEvent, current: ReadingSession | null) {
+  try {
+    observer?.(event, current);
+  } catch {
+    // Sync problems never reach the timer.
+  }
+}
+
+/** Gives a session that was running before ids existed an id, so it can sync. */
+export function ensureSessionId(): ReadingSession | null {
+  if (session && !session.id) {
+    session = { ...session, id: newSessionId() };
+    persist();
+  }
+  return session;
+}
+
+/** Replaces the session with what another device says (or removes it), without reporting it back. */
+export function applyRemoteSession(next: ReadingSession | null) {
+  session = next;
+  persist();
+  emit();
+}
 
 function emit() {
   listeners.forEach((listener) => listener());
@@ -53,9 +94,10 @@ export function startSession(
   now: number = Date.now(),
   coSessionId?: string
 ) {
-  session = { entryId, durationSec, startedAt: now, pausedAt: null, pausedMs: 0, ...(coSessionId ? { coSessionId } : {}) };
+  session = { id: newSessionId(), entryId, durationSec, startedAt: now, pausedAt: null, pausedMs: 0, ...(coSessionId ? { coSessionId } : {}) };
   persist();
   emit();
+  notify('start', session);
 }
 
 export function pauseSession(now: number = Date.now()) {
@@ -63,6 +105,7 @@ export function pauseSession(now: number = Date.now()) {
   session = { ...session, pausedAt: now };
   persist();
   emit();
+  notify('pause', session);
 }
 
 export function resumeSession(now: number = Date.now()) {
@@ -70,6 +113,7 @@ export function resumeSession(now: number = Date.now()) {
   session = { ...session, pausedAt: null, pausedMs: session.pausedMs + (now - session.pausedAt) };
   persist();
   emit();
+  notify('resume', session);
 }
 
 /** Ends the session now: the time read so far becomes its whole length. */
@@ -78,6 +122,7 @@ export function finishEarly(now: number = Date.now()) {
   session = { ...session, durationSec: elapsedSeconds(session, now), pausedAt: null };
   persist();
   emit();
+  notify('finish', session);
 }
 
 export function markLogged() {
@@ -85,12 +130,15 @@ export function markLogged() {
   session = { ...session, logged: true };
   persist();
   emit();
+  notify('logged', session);
 }
 
 export function clearSession() {
+  const previous = session;
   session = null;
   persist();
   emit();
+  notify('clear', previous);
 }
 
 /** Seconds actually spent reading (pauses excluded), capped at the session length. */

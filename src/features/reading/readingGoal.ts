@@ -19,17 +19,46 @@ AsyncStorage.getItem(STORAGE_KEY)
     if (touched || !raw) return;
     const parsed = Number(raw);
     if (Number.isFinite(parsed)) {
+      touched = true;
       goal = clampGoal(parsed);
       emit();
     }
   })
   .catch(() => {});
 
+let observer: ((minutes: number) => void) | null = null;
+
+/** Told when this device's person changes the goal, so the sync can send it on. */
+export function setGoalObserver(next: ((minutes: number) => void) | null) {
+  observer = next;
+}
+
+export function getDailyGoal(): number {
+  return goal;
+}
+
+/** Whether the goal was ever chosen on this device (an untouched default is not worth sending). */
+export function hasChosenGoal(): boolean {
+  return touched;
+}
+
+/** Takes the goal from another device without reporting it back. */
+export function applyRemoteGoal(minutes: number) {
+  goal = clampGoal(minutes);
+  emit();
+  AsyncStorage.setItem(STORAGE_KEY, String(goal)).catch(() => {});
+}
+
 export function setDailyGoal(minutes: number) {
   touched = true;
   goal = clampGoal(minutes);
   emit();
   AsyncStorage.setItem(STORAGE_KEY, String(goal)).catch(() => {});
+  try {
+    observer?.(goal);
+  } catch {
+    // Sync problems never reach the goal.
+  }
 }
 
 export function useDailyGoal(): number {
