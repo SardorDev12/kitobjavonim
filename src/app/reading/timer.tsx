@@ -10,7 +10,6 @@ import { CoMembersRow } from '@/components/CoMembersRow';
 import { ProgressRing } from '@/components/ProgressRing';
 import { Button, Text, TextField } from '@/components/ui';
 import { confirmDialog } from '@/features/dialog/dialog';
-import { playTimerChime, setChimeMuted, useChimeMuted } from '@/features/reading/timerSound';
 import { recordReadingMinutes, useMinutesLog } from '@/features/reading/readingMinutes';
 import { minutesStreak, minutesToday } from '@/features/reading/readingMinutesCalc';
 import {
@@ -60,7 +59,6 @@ export default function ReadingTimerScreen() {
   const insets = useSafeAreaInsets();
   const { width } = useLayout();
   const session = useReadingSession();
-  const chimeMuted = useChimeMuted();
   const now = useNow(250);
   const { data: library } = useLibrary();
 
@@ -101,7 +99,6 @@ export default function ReadingTimerScreen() {
     logged.current = true;
     recordReadingMinutes(Math.max(1, Math.round(session.durationSec / 60)), session.entryId);
     markLogged();
-    void playTimerChime();
     try {
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     } catch {
@@ -172,19 +169,10 @@ export default function ReadingTimerScreen() {
       <View style={styles.top}>
         <View style={[styles.pill, { backgroundColor: C.surfaceRaised, borderColor: C.border }]}>
           {entry ? <BookCover uri={entry.cover_url} title={entry.title} authors={entry.authors} width={20} radius={3} /> : null}
-          <Text variant="label" numberOfLines={1} style={{ color: C.text, maxWidth: width - 220 }}>
+          <Text variant="label" numberOfLines={1} style={{ color: C.text, maxWidth: width - 160 }}>
             {entry?.title ?? ''}
           </Text>
         </View>
-        <Pressable
-          onPress={() => setChimeMuted(!chimeMuted)}
-          accessibilityRole="button"
-          accessibilityLabel={t('reading.timer.sound')}
-          hitSlop={8}
-          style={[styles.soundButton, { backgroundColor: C.surfaceRaised, borderColor: C.border }]}
-        >
-          <Ionicons name={chimeMuted ? 'volume-mute' : 'volume-high'} size={18} color={chimeMuted ? C.textMuted : C.text} />
-        </Pressable>
       </View>
 
       <View style={styles.middle}>
@@ -387,7 +375,6 @@ function DoneView({ entry, entryTitle, minutes }: { entry: import('@/types/datab
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20 },
-  soundButton: { width: 36, height: 36, borderRadius: 18, borderWidth: 1, alignItems: 'center', justifyContent: 'center', marginLeft: 8 },
   pill: { flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderRadius: 99, paddingVertical: 6, paddingLeft: 8, paddingRight: 14 },
   middle: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   actions: { flexDirection: 'row', justifyContent: 'center', gap: 26 },
