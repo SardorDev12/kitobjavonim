@@ -3,25 +3,30 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 /**
  * Background music for the year story: a loopable instrumental track
- * (assets/audio/year-story.mp3), faded in when the story plays and out when it
- * pauses, ends or is closed. The sound reader can turn it off, and the choice is
+ * (assets/audio/year-story.mp3), played while the story plays and paused when it
+ * is held, ends or is closed. The sound reader can turn it off, and the choice is
  * remembered. expo-audio is a native module, so a phone whose installed app was
  * built before it was added simply has no music (`available` stays false and the
  * mute button is hidden) — nothing else changes.
  */
 const MUTED_KEY = 'yearReview.musicMuted';
-const VOLUME = 0.55;
-const FADE_MS = 600;
-const STEP_MS = 50;
+const VOLUME = 0.7;
 
-type Player = { volume: number; loop: boolean; play: () => void; pause: () => void; remove: () => void };
+type Status = { isLoaded?: boolean; playing?: boolean };
+type Player = {
+  volume: number;
+  loop: boolean;
+  play: () => void;
+  pause: () => void;
+  remove: () => void;
+  addListener?: (event: 'playbackStatusUpdate', listener: (status: Status) => void) => { remove: () => void };
+};
 
 export function useStoryMusic({ enabled, playing }: { enabled: boolean; playing: boolean }) {
   const [muted, setMuted] = useState(false);
   const [available, setAvailable] = useState(false);
   const playerRef = useRef<Player | null>(null);
-  const fadeRef = useRef<ReturnType<typeof setInterval> | null>(null);
-  const startedRef = useRef(false);
+  const wantRef = useRef(false);
 
   useEffect(() => {
     AsyncStorage.getItem(MUTED_KEY)
@@ -29,10 +34,14 @@ export function useStoryMusic({ enabled, playing }: { enabled: boolean; playing:
       .catch(() => {});
   }, []);
 
+  const want = enabled && playing && !muted;
+  wantRef.current = want;
+
   // Load the track while the story is open; remove it when the story closes.
   useEffect(() => {
     if (!enabled) return;
     let cancelled = false;
+    let subscription: { remove: () => void } | undefined;
     (async () => {
       try {
         const audio = await import('expo-audio');
@@ -40,19 +49,29 @@ export function useStoryMusic({ enabled, playing }: { enabled: boolean; playing:
         if (cancelled) return;
         const player = audio.createAudioPlayer(require('@/assets/audio/year-story.mp3')) as unknown as Player;
         player.loop = true;
-        player.volume = 0;
+        player.volume = VOLUME;
         playerRef.current = player;
+        // A phone starts playing only once the file is loaded: ask again when it is.
+        subscription = player.addListener?.('playbackStatusUpdate', (status) => {
+          if (status.isLoaded && wantRef.current && !status.playing) {
+            try {
+              player.play();
+            } catch {
+              // Not ready yet.
+            }
+          }
+        });
         setAvailable(true);
+        if (wantRef.current) player.play();
       } catch {
         // No audio module in this build: the story simply has no music.
       }
     })();
     return () => {
       cancelled = true;
-      if (fadeRef.current) clearInterval(fadeRef.current);
+      subscription?.remove();
       const player = playerRef.current;
       playerRef.current = null;
-      startedRef.current = false;
       setAvailable(false);
       try {
         player?.pause();
@@ -63,42 +82,17 @@ export function useStoryMusic({ enabled, playing }: { enabled: boolean; playing:
     };
   }, [enabled]);
 
-  const target = enabled && playing && !muted ? VOLUME : 0;
-
-  // Fade towards the target volume; start the track on the way up, pause it once silent.
+  // Play or pause as the story plays, is held, or the sound is muted.
   useEffect(() => {
     const player = playerRef.current;
     if (!player) return;
-    if (fadeRef.current) clearInterval(fadeRef.current);
     try {
-      if (target > 0 && !startedRef.current) {
-        player.play();
-        startedRef.current = true;
-      } else if (target > 0) {
-        player.play();
-      }
+      if (want) player.play();
+      else player.pause();
     } catch {
-      return;
+      // The player is gone.
     }
-    const step = (VOLUME * STEP_MS) / FADE_MS;
-    fadeRef.current = setInterval(() => {
-      const p = playerRef.current;
-      if (!p) return;
-      try {
-        const next = p.volume < target ? Math.min(target, p.volume + step) : Math.max(target, p.volume - step);
-        p.volume = next;
-        if (next === target) {
-          if (fadeRef.current) clearInterval(fadeRef.current);
-          if (target === 0) p.pause();
-        }
-      } catch {
-        if (fadeRef.current) clearInterval(fadeRef.current);
-      }
-    }, STEP_MS);
-    return () => {
-      if (fadeRef.current) clearInterval(fadeRef.current);
-    };
-  }, [target, available]);
+  }, [want, available]);
 
   const toggleMuted = useCallback(() => {
     setMuted((current) => {

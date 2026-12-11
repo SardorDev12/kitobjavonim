@@ -44,7 +44,12 @@ export function useChimeMuted(): boolean {
   );
 }
 
-type Player = { volume: number; play: () => void; remove: () => void };
+type Player = {
+  volume: number;
+  play: () => void;
+  remove: () => void;
+  addListener?: (event: 'playbackStatusUpdate', listener: (status: { isLoaded?: boolean; playing?: boolean }) => void) => { remove: () => void };
+};
 
 export async function playTimerChime(): Promise<void> {
   if (muted) return;
@@ -53,6 +58,20 @@ export async function playTimerChime(): Promise<void> {
     await audio.setAudioModeAsync({ playsInSilentMode: true, shouldPlayInBackground: false });
     const player = audio.createAudioPlayer(require('@/assets/audio/timer-done.mp3')) as unknown as Player;
     player.volume = 0.9;
+    // A phone plays only once the file is loaded: ask again when it is (once).
+    let retried = false;
+    let heardPlaying = false;
+    player.addListener?.('playbackStatusUpdate', (status) => {
+      if (status.playing) heardPlaying = true;
+      if (status.isLoaded && !status.playing && !heardPlaying && !retried) {
+        retried = true;
+        try {
+          player.play();
+        } catch {
+          // Not ready.
+        }
+      }
+    });
     player.play();
     // The track is about three seconds long; free the player afterwards.
     setTimeout(() => {
