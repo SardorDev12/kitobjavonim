@@ -144,3 +144,14 @@ export function uuidFromString(text: string): string {
   const hex = words.map((w) => w.toString(16).padStart(8, '0')).join('');
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-${'89ab'[parseInt(hex[16], 16) % 4]}${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
 }
+
+/**
+ * The server has no running session, but this device still holds one and the
+ * server knows its row (finished or dropped). Should the device let go of it?
+ * Not while it is a finished session waiting for the page number ("logged"):
+ * its own finish is what turned the server's row from running to done, and
+ * dropping it would close the page screen before the person can type.
+ */
+export function shouldDropLocalSession(local: Pick<ReadingSession, 'logged'>, serverKnowsRow: boolean): boolean {
+  return serverKnowsRow && !local.logged;
+}

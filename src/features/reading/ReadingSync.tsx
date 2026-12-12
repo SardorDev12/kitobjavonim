@@ -14,6 +14,7 @@ import {
   rowToSession,
   sameSession,
   sessionToRow,
+  shouldDropLocalSession,
   uuidFromString,
   type SessionRow,
 } from './readingSyncCalc';
@@ -164,8 +165,8 @@ export function ReadingSync() {
       const { data: own, error: ownError } = await supabase.from('reading_sessions').select('id,status').eq('id', local.id).maybeSingle();
       if (ownError) return;
       if (own) {
-        // It was finished or dropped on another device.
-        applyRemoteSession(null);
+        // It was finished or dropped on another device (or finished here and waiting for the page number: kept).
+        if (shouldDropLocalSession(local, true)) applyRemoteSession(null);
       } else {
         // Started before syncing, or never reached the server: send it.
         enqueue(sessionToRow(local as ReadingSession & { id: string }, userId, local.logged ? 'done' : 'active', local.logged ? { minutes: Math.max(1, Math.round(local.durationSec / 60)), day: dayKey(new Date()) } : {}));

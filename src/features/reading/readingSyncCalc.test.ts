@@ -8,6 +8,7 @@ import {
   rowToSession,
   sameSession,
   sessionToRow,
+  shouldDropLocalSession,
   uuidFromString,
 } from './readingSyncCalc';
 
@@ -67,5 +68,14 @@ describe('totals', () => {
     expect(log).toEqual({ '2026-11-01': 300 });
     expect(books).toEqual({ a: 100 });
     expect(new Set(rows.map((r) => r.id)).size).toBe(rows.length);
+  });
+});
+
+describe('letting go of a local session', () => {
+  it('drops one that ended on another device', () => {
+    expect(shouldDropLocalSession({ logged: false }, true)).toBe(true);
+  });
+  it('keeps a finished one that is waiting for the page number', () => {
+    expect(shouldDropLocalSession({ logged: true }, true)).toBe(false);
   });
 });
