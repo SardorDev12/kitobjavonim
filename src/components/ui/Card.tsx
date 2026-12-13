@@ -22,7 +22,8 @@ export function Card({
 
   const cardStyle: StyleProp<ViewStyle> = [
     {
-      backgroundColor: theme.colors.surface,
+      // In dark mode a card is one surface level above the page, so it reads as a layer.
+      backgroundColor: theme.scheme === 'dark' ? theme.colors.surfaceRaised : theme.colors.surface,
       borderColor: theme.colors.border,
       borderWidth: 1,
       borderRadius: theme.radius.lg,
@@ -39,7 +40,7 @@ export function Card({
       onPress={onPress}
       style={({ pressed, hovered }: PressableState) => [
         cardStyle,
-        hovered && { backgroundColor: theme.colors.surfaceSunken },
+        hovered && { backgroundColor: theme.scheme === 'dark' ? theme.colors.surface : theme.colors.surfaceSunken },
         pressed && { opacity: 0.8 },
       ]}
     >

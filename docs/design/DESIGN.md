@@ -8,7 +8,7 @@ not a real phone, and some predate later tweaks — when a screenshot and the co
 ## Look and feel
 
 - **Brand:** "Forest & Gilt". Deep forest green primary (`#1F5C4A` light, `#5FB892` dark), gilt/gold accent used sparingly
-  (stars, highlights, streak), warm paper neutrals in light mode (`#FCFAF5`), green-black in dark mode (`#111A16`).
+  (stars, highlights, streak), warm paper neutrals in light mode (`#FCFAF5`), and in dark mode a layered neutral with a faint green tint: sunken `#121513` < page `#1C1F1D` < card `#262A28`, each a step lighter than the one below. In dark, `Card` uses `surfaceRaised`; mint `primary` is the only saturated green.
 - **Tokens only:** never hard-code a color in a screen. Use `useTheme().colors` (`primary`, `primarySoft`, `primaryOnSoft`,
   `accent`, `accentSoft`, `surfaceRaised`, `border`, `borderStrong`, `text`, `textMuted`, `danger`...). `palette.test.ts`
   enforces WCAG contrast; keep it passing.

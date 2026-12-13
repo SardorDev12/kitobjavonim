@@ -54,36 +54,40 @@ export const palette = {
     skeleton: '#E9E4D6',
   },
   dark: {
-    background: '#111A16',
-    surface: '#111A16',
-    surfaceSunken: '#0A100D',
-    surfaceRaised: '#1A2520',
+    // Layered surfaces: each level is a step lighter than the one below it
+    // (sunken 0 < page 1 < raised 2), so cards read as cards without glows or
+    // heavy borders. The base is neutral with only a faint green tint; the
+    // saturated green is kept for `primary` so it means "act here".
+    background: '#1C1F1D',
+    surface: '#1C1F1D',
+    surfaceSunken: '#121513',
+    surfaceRaised: '#262A28',
 
-    border: '#25332C',
-    borderStrong: '#364640',
+    border: '#3B413E',
+    borderStrong: '#4A514D',
 
-    text: '#ECF1ED',
-    textMuted: '#A7B4AC',
-    textSubtle: '#7C8A82',
-    textInverted: '#0F1713',
+    text: '#E6EAE7',
+    textMuted: '#A9B0AB',
+    textSubtle: '#8A928D',
+    textInverted: '#0B1F17',
 
-    primary: '#5FB892',
-    primaryHover: '#74C8A4',
-    primarySoft: '#1A3128',
-    primaryOnSoft: '#9ADCBE',
+    primary: '#78C8A4',
+    primaryHover: '#8DD4B3',
+    primarySoft: '#25382F',
+    primaryOnSoft: '#A9DCC3',
 
     accent: '#E2C37C',
-    accentSoft: '#2D2712',
+    accentSoft: '#342E1A',
 
     success: '#7CC298',
-    successSoft: '#1D3226',
+    successSoft: '#243628',
     danger: '#EE8A7B',
-    dangerSoft: '#3A1F1B',
+    dangerSoft: '#3E2724',
     warning: '#E0AE55',
     warningSoft: '#33270F',
 
     overlay: 'rgba(0, 0, 0, 0.6)',
-    skeleton: '#1D2924',
+    skeleton: '#2A2F2C',
   },
 } as const;
 
