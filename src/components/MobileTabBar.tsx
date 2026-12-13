@@ -65,9 +65,8 @@ export function MobileTabBar({ items, bottomInset = 0 }: { items: TabBarItem[]; 
           );
         }
 
-        // Dark mode: the active tab sits on a soft tonal pill behind its icon.
-        const pill = item.active && theme.scheme === 'dark';
-        const color = pill ? theme.colors.primaryOnSoft : item.active ? theme.colors.primary : theme.colors.textMuted;
+        // The active tab is shown by its color alone, with no background behind the icon.
+        const color = item.active ? theme.colors.primary : theme.colors.textMuted;
         return (
           <Pressable
             key={item.key}
@@ -77,7 +76,7 @@ export function MobileTabBar({ items, bottomInset = 0 }: { items: TabBarItem[]; 
             accessibilityState={{ selected: item.active }}
             style={styles.slot}
           >
-            <View style={[styles.iconWrap, pill && { backgroundColor: theme.colors.primarySoft }]}>
+            <View style={styles.iconWrap}>
               <Ionicons name={item.icon} size={24} color={color} />
             </View>
             <Text numberOfLines={1} style={[styles.label, { color, fontWeight: item.active ? '700' : '500' }]}>
