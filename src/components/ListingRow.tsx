@@ -62,9 +62,8 @@ export const ListingRow = memo(function ListingRow({
 
         <View style={styles.meta}>
           {isSale && listing.sale_price !== null ? (
-            <Text variant="label" color="primary">
+            <Text style={{ fontSize: 16, lineHeight: 22, fontWeight: '800', letterSpacing: -0.2, color: theme.colors.primary }}>
               {formatPrice(listing.sale_price, locale, listing.sale_currency)}
-              {listing.price_negotiable ? ' ~' : ''}
             </Text>
           ) : null}
           {isExchange ? (
@@ -73,11 +72,18 @@ export const ListingRow = memo(function ListingRow({
           {listing.condition ? <Chip readOnly label={t(`condition.${listing.condition}`)} /> : null}
         </View>
 
-        {locationLabel ? (
+        {isSale && listing.sale_price !== null && listing.price_negotiable ? (
+          <Text variant="caption" color="textSubtle">
+            {t('book.negotiable')}
+          </Text>
+        ) : null}
+
+        {/* The owner leads the place line, so a listing reads as a person and not a catalogue entry. */}
+        {locationLabel || listing.owner_name ? (
           <View style={styles.location}>
             <Ionicons name="location-outline" size={13} color={theme.colors.textSubtle} />
             <Text variant="caption" color="textSubtle" numberOfLines={1} style={styles.locationText}>
-              {locationLabel}
+              {[listing.owner_name, locationLabel].filter(Boolean).join(' · ')}
             </Text>
           </View>
         ) : null}

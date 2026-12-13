@@ -60,3 +60,9 @@ before implementing. Verify visually in the browser harness when possible and sa
   "Yangilash" and "Yakunlash" are quiet text actions under the card.
 - A reading status has one color everywhere: reading = green (`primarySoft`), finished = gold (`accentSoft` with `accentOnSoft` text),
   wishlist = blue (`infoSoft` with `info` text). Library filter chips carry the status dot and a count; list rows and table rows show a status chip.
+
+## Almashuv listings
+
+- Grid tile (`ListingCard`): a bordered card on `theme.layer.card`; the cover sits on a `surfaceSunken` stage with the swap badge in its corner for exchange listings.
+  Price is bold green on its own line with the condition chip under it; a negotiable price shows "Narx kelishiladi" instead of "~".
+- List row (`ListingRow`): same price treatment; the place line starts with the owner's name.

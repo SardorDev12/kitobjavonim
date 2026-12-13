@@ -40,39 +40,60 @@ export const ListingCard = memo(function ListingCard({
 
   const handlePress = useCallback(() => onPress(listing.id), [onPress, listing.id]);
 
+  const coverWidth = Math.round(width * 0.62);
+  const showPrice = isSale && listing.sale_price !== null;
+
   return (
     <Pressable
       onPress={handlePress}
       accessibilityRole="button"
-      style={({ pressed, hovered }: PressableState) => [{ width, gap: theme.spacing.sm, opacity: pressed ? 0.85 : hovered ? 0.92 : 1 }]}
+      style={({ pressed, hovered }: PressableState) => [
+        styles.card,
+        {
+          width,
+          backgroundColor: theme.layer.card,
+          borderColor: theme.colors.border,
+          borderRadius: theme.radius.lg + 2,
+          opacity: pressed ? 0.85 : hovered ? 0.94 : 1,
+        },
+      ]}
     >
-      <BookCover uri={listing.cover_url} title={listing.title} width={width} radius={theme.radius.md} />
+      {/* The cover sits on a quiet stage so covers of different shapes line up; the swap badge marks exchange listings. */}
+      <View style={[styles.stage, { backgroundColor: theme.colors.surfaceSunken, paddingVertical: theme.spacing.md }]}>
+        <View style={{ borderRadius: theme.radius.sm, ...theme.shadow.card }}>
+          <BookCover uri={listing.cover_url} title={listing.title} width={coverWidth} radius={theme.radius.sm} />
+        </View>
+        {isExchange ? (
+          <View style={styles.badge}>
+            <Chip readOnly tone="primary" icon="swap-horizontal" label={t('discover.type.exchange')} />
+          </View>
+        ) : null}
+      </View>
 
-      <View style={styles.body}>
-        <Text variant="label" numberOfLines={2}>
+      <View style={[styles.body, { padding: theme.spacing.md }]}>
+        <Text variant="label" numberOfLines={2} style={{ fontWeight: '700' }}>
           {listing.title}
         </Text>
 
         {listing.authors.length > 0 ? (
-          <Text variant="caption" color="textSubtle" numberOfLines={1}>
+          <Text variant="caption" color="textMuted" numberOfLines={1}>
             {formatAuthors(listing.authors)}
           </Text>
         ) : null}
 
-        {/* Price is the headline when there is one; a pure exchange gets a chip
-            so the two listing types stay visually distinguishable in one grid. */}
-        {isSale && listing.sale_price !== null ? (
-          <Text variant="bodyStrong" color="primary" numberOfLines={1}>
-            {formatPrice(listing.sale_price, locale, listing.sale_currency)}
-            {listing.price_negotiable ? ' ~' : ''}
-          </Text>
-        ) : null}
-
-        <View style={styles.chips}>
-          {isExchange && !isSale ? (
-            <Chip readOnly tone="primary" icon="swap-horizontal" label={t('discover.type.exchange')} />
+        {/* Price is the headline, on its own line; the condition sits under it. */}
+        <View style={styles.priceBlock}>
+          {showPrice ? (
+            <Text numberOfLines={1} style={{ fontSize: 17, lineHeight: 22, fontWeight: '800', letterSpacing: -0.2, color: theme.colors.primary }}>
+              {formatPrice(listing.sale_price, locale, listing.sale_currency)}
+            </Text>
           ) : null}
           {listing.condition ? <Chip readOnly label={t(`condition.${listing.condition}`)} /> : null}
+          {showPrice && listing.price_negotiable ? (
+            <Text variant="caption" color="textSubtle" numberOfLines={1}>
+              {t('book.negotiable')}
+            </Text>
+          ) : null}
         </View>
 
         {locationLabel ? (
@@ -89,8 +110,11 @@ export const ListingCard = memo(function ListingCard({
 });
 
 const styles = StyleSheet.create({
+  card: { borderWidth: 1, overflow: 'hidden' },
+  stage: { alignItems: 'center', justifyContent: 'center' },
+  badge: { position: 'absolute', left: 8, top: 8 },
   body: { gap: 3 },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 4, marginTop: 2 },
+  priceBlock: { alignItems: 'flex-start', gap: 4, marginTop: 4 },
   location: { flexDirection: 'row', alignItems: 'center', gap: 3, marginTop: 2 },
   locationText: { flex: 1 },
 });
