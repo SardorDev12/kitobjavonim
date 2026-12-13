@@ -67,22 +67,22 @@ export const palette = {
     skeleton: '#E9E4D6',
   },
   dark: {
-    // Layered surfaces: each level is a step lighter than the one below it
-    // (sunken 0 < page 1 < raised 2), so cards read as cards without glows or
-    // heavy borders. The base is neutral with only a faint green tint; the
-    // saturated green is kept for `primary` so it means "act here".
-    background: '#1C1F1D',
-    surface: '#1C1F1D',
-    surfaceSunken: '#121513',
-    surfaceRaised: '#262A28',
-    surfaceRaised2: '#303532',
+    // Neutral greys in the same order Claude Code's dark mode uses: the main window
+    // is the darkest layer (#181818), the sidebar and cards sit one step above it
+    // (#1F1F1F), and fields, tiles and selected segments one more step (#2E2E2E).
+    // The only saturated color is the mint `primary`, so it means "act here".
+    background: '#181818',
+    surface: '#181818',
+    surfaceSunken: '#111111',
+    surfaceRaised: '#1F1F1F',
+    surfaceRaised2: '#2E2E2E',
 
-    border: '#3B413E',
-    borderStrong: '#4A514D',
+    border: '#2C2C2C',
+    borderStrong: '#3E3E3E',
 
-    text: '#E6EAE7',
-    textMuted: '#A9B0AB',
-    textSubtle: '#8A928D',
+    text: '#E2E2E2',
+    textMuted: '#A6A6A6',
+    textSubtle: '#8A8A8A',
     textInverted: '#0B1F17',
 
     primary: '#78C8A4',
@@ -109,7 +109,7 @@ export const palette = {
     warningSoft: '#33270F',
 
     overlay: 'rgba(0, 0, 0, 0.6)',
-    skeleton: '#2A2F2C',
+    skeleton: '#262626',
   },
 } as const;
 

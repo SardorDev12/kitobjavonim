@@ -43,8 +43,9 @@ type Theme = {
   /**
    * Which surface a kind of element sits on. In light mode they are all the
    * page color (separated by borders); in dark mode each is a step on the
-   * surface ladder: bars and fields go down to `surfaceSunken`, cards, sheets
-   * and round controls go up to `surfaceRaised`.
+   * surface ladder: bars (sidebar, tab bar), cards and round controls sit one
+   * step above the page on `surfaceRaised`; fields and floating sheets/dialogs one
+   * more step up on `surfaceRaised2`.
    */
   layer: { card: string; floating: string; control: string; field: string; bar: string };
   spacing: typeof spacing;
@@ -58,7 +59,7 @@ const ThemeContext = createContext<Theme | null>(null);
 function layerFor(scheme: 'light' | 'dark') {
   const c = palette[scheme];
   return scheme === 'dark'
-    ? { card: c.surfaceRaised, floating: c.surfaceRaised, control: c.surfaceRaised, field: c.surfaceSunken, bar: c.surfaceSunken }
+    ? { card: c.surfaceRaised, floating: c.surfaceRaised2, control: c.surfaceRaised, field: c.surfaceRaised2, bar: c.surfaceRaised }
     : { card: c.surface, floating: c.surface, control: c.surface, field: c.surface, bar: c.surface };
 }
 

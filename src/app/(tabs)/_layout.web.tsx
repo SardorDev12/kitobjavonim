@@ -245,7 +245,7 @@ function Sidebar({ state, descriptors, navigation, insets }: TabBarProps) {
             paddingVertical: 12,
             paddingHorizontal: 14,
             gap: 2,
-            backgroundColor: profileActive ? theme.colors.primarySoft : hovered || pressState.pressed ? theme.colors.border : theme.scheme === 'dark' ? theme.colors.surfaceRaised : theme.colors.surfaceSunken,
+            backgroundColor: profileActive ? theme.colors.primarySoft : hovered || pressState.pressed ? (theme.scheme === 'dark' ? theme.colors.borderStrong : theme.colors.border) : theme.scheme === 'dark' ? theme.colors.surfaceRaised2 : theme.colors.surfaceSunken,
           };
         }}
       >
@@ -281,7 +281,7 @@ function SidebarRow({ label, focused, onPress }: { label: string; focused: boole
           borderRadius: 14,
           justifyContent: 'center',
           paddingHorizontal: 14,
-          backgroundColor: focused ? theme.colors.primarySoft : pressState.pressed || hovered ? (theme.scheme === 'dark' ? theme.colors.surfaceRaised : theme.colors.surfaceSunken) : 'transparent',
+          backgroundColor: focused ? theme.colors.primarySoft : pressState.pressed || hovered ? (theme.scheme === 'dark' ? theme.colors.surfaceRaised2 : theme.colors.surfaceSunken) : 'transparent',
         };
       }}
     >
