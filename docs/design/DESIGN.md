@@ -29,6 +29,7 @@ not a real phone, and some predate later tweaks — when a screenshot and the co
 | Reading tab (goal card, 3 action tiles, year banner, friends) | `src/app/(tabs)/index.tsx` | goal ring + tap-to-edit sheet; tiles "Mutolaa · 30" / "Yangilash" / "Yakunlash" |
 | Focus timer (ready / running / paused) | `src/app/reading/timer.tsx` | ring made of ticks (`ProgressRing`); close X top-left, one big Pauza/Davom/Boshlash button with a tonal Tugatish beside it; paused = gold ticks + badge |
 | Finished session | `src/app/reading/timer.tsx` (`DoneView`) | goal ring, 3 stat tiles, page stepper + chips, centred column — mockup in `mockups/timer-done.html` |
+| Wishlist (Istaklar roʻyxati) | `src/app/(tabs)/wishlist.tsx` | a page of the Library section: a hidden pager page / hidden web tab, so the tab bar or sidebar stays; Library highlighted; Library-style header, grouped rows (wide: who-added column); Android back returns to the Library |
 | Reading stats | `src/app/reading/stats.tsx` | "Vaqt" figure in the hero card |
 | Year in Shelfiee (story) | `src/app/reading/year.tsx`, `src/components/yearReview/` | vibrant story slides, music, summary card picture to share |
 | Kitobxonlar (readers) | `src/app/readers/` | friends, presence, co-reading invites |

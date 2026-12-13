@@ -16,7 +16,7 @@ import { Chip, Divider, EmptyState, ListRow, ScreenSkeleton, Sheet, Text, TextFi
 import { useAuth } from '@/features/auth/AuthProvider';
 import { confirmDialog } from '@/features/dialog/dialog';
 import { openAddBook } from '@/features/add/addFlow';
-import { TAB_ROUTES, useActiveTabIndex } from '@/features/tabs/activeTab';
+import { goToTab, TAB_ROUTES, useActiveTabIndex } from '@/features/tabs/activeTab';
 import { useI18n } from '@/lib/i18n';
 import { useKeyboardHeight } from '@/lib/useKeyboardHeight';
 import { useHousehold } from '@/lib/queries/household';
@@ -379,7 +379,7 @@ export default function LibraryScreen() {
               {/* Phones: the wishlist lives here; on wide windows it's in the sidebar. */}
               {isWide ? null : (
                 <Pressable
-                  onPress={() => router.push('/wishlist')}
+                  onPress={() => goToTab('wishlist')}
                   hitSlop={8}
                   accessibilityRole="button"
                   accessibilityLabel={t('wishlist.title')}

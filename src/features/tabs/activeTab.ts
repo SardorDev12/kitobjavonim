@@ -18,6 +18,15 @@ export const TAB_ROUTES = ['index', 'library', 'discover', 'profile'] as const;
 export type TabRoute = (typeof TAB_ROUTES)[number];
 
 /**
+ * Every page the pager hosts. The wishlist is a page of its own that has no
+ * button in the bar: it is reached from the Library and keeps the Library's
+ * tab highlighted, so it feels like part of the same section, with the tab bar
+ * still in reach.
+ */
+export const PAGER_ROUTES = [...TAB_ROUTES, 'wishlist'] as const;
+export type PagerRoute = (typeof PAGER_ROUTES)[number];
+
+/**
  * A module-level registry for the tabs' PagerView instance, mirroring
  * features/add/pendingBook.ts's pattern — the tab layout is the only place
  * that ever mounts a PagerView, but plenty of screens outside it (legal
@@ -41,12 +50,12 @@ const listeners = new Set<() => void>();
  * unmounts the previous layout and mounts a fresh one. registerTabsPager()
  * consumes this once, as the new pager's initial page, then clears it.
  */
-let pendingRoute: TabRoute | null = null;
+let pendingRoute: PagerRoute | null = null;
 
 export function registerTabsPager(instance: PagerView | null) {
   pager = instance;
   if (instance && pendingRoute) {
-    const index = TAB_ROUTES.indexOf(pendingRoute);
+    const index = PAGER_ROUTES.indexOf(pendingRoute);
     pendingRoute = null;
     if (index >= 0) {
       instance.setPageWithoutAnimation(index);
@@ -72,13 +81,13 @@ function getActiveTabIndex(): number {
  * route navigation there is what actually switches tabs on web, not a
  * queued no-op.
  */
-export function goToTab(route: TabRoute) {
+export function goToTab(route: PagerRoute) {
   if (Platform.OS === 'web') {
     router.replace(route === 'index' ? '/(tabs)' : (`/(tabs)/${route}` as const));
     return;
   }
 
-  const index = TAB_ROUTES.indexOf(route);
+  const index = PAGER_ROUTES.indexOf(route);
   if (index < 0) return;
   if (pager) pager.setPage(index);
   else pendingRoute = route;

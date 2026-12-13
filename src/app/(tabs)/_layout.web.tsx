@@ -1,4 +1,4 @@
-import { Tabs, useRouter } from 'expo-router';
+import { Tabs } from 'expo-router';
 import { Image } from 'expo-image';
 import type { ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
@@ -85,6 +85,8 @@ export default function TabsLayout() {
       {/* Not a tab any more: adding a book is a dialog (features/add/addFlow.ts). */}
       <Tabs.Screen name="discover" options={{ title: t('tabs.discover') }} />
       <Tabs.Screen name="profile" options={{ title: t('tabs.profile') }} />
+      {/* A page of the Library section: no tab of its own, but the bar and sidebar stay. */}
+      <Tabs.Screen name="wishlist" options={{ title: t('wishlist.title'), href: null }} />
     </Tabs>
     {/* The add-a-book dialog opened by the sidebar's button — see features/add/addFlow.ts. */}
     <AddBookDialog />
@@ -108,14 +110,16 @@ function PhoneBar({ state, descriptors, navigation, insets }: TabBarProps) {
 
   // Every tab except Add, with the round "+" (which opens the add-a-book
   // dialog instead of switching tab) in the middle.
+  const activeRouteName = state.routes[state.index]?.name;
   const items = state.routes
     .map((route, index) => ({ route, index }))
-    .filter(({ route }) => route.name !== 'add')
+    .filter(({ route }) => route.name !== 'add' && route.name !== 'wishlist')
     .map(({ route, index }) => ({
       key: route.key,
       label: titleOf(descriptors, route),
       icon: TAB_ICONS[route.name as RouteName] ?? ('ellipse-outline' as const),
-      active: index === state.index,
+      // On the wishlist page the Library tab stays highlighted: it is part of that section.
+      active: index === state.index || (route.name === 'library' && activeRouteName === 'wishlist'),
       primary: false,
       onPress: () => {
         const event = navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
@@ -153,7 +157,6 @@ function Sidebar({ state, descriptors, navigation, insets }: TabBarProps) {
   const { t } = useI18n();
   const { profile } = useAuth();
   const { data: library } = useLibrary();
-  const router = useRouter();
 
   function go(routeName: string) {
     const index = state.routes.findIndex((route) => route.name === routeName);
@@ -166,7 +169,7 @@ function Sidebar({ state, descriptors, navigation, insets }: TabBarProps) {
   const activeName = state.routes[state.index]?.name;
   // Add is the button above and Profile is the card below, so the rows in
   // between are the other destinations, in tab order.
-  const rows = state.routes.filter((route) => route.name !== 'add' && route.name !== 'profile');
+  const rows = state.routes.filter((route) => route.name !== 'add' && route.name !== 'profile' && route.name !== 'wishlist');
   const profileActive = activeName === 'profile';
   const bookCount = library?.length;
 
@@ -225,7 +228,7 @@ function Sidebar({ state, descriptors, navigation, insets }: TabBarProps) {
           />
         ))}
         {/* Not a tab — opens its own page. */}
-        <SidebarRow label={t('wishlist.title')} focused={false} onPress={() => router.push('/wishlist')} />
+        <SidebarRow label={t('wishlist.title')} focused={activeName === 'wishlist'} onPress={() => go('wishlist')} />
       </View>
 
       <View style={{ flex: 1 }} />

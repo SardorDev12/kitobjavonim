@@ -1,7 +1,7 @@
 import { useSegments } from 'expo-router';
 import { useEffect, useState } from 'react';
 import PagerView from 'react-native-pager-view';
-import { View } from 'react-native';
+import { BackHandler, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AddBookDialog } from '@/components/AddBookDialog';
@@ -9,7 +9,7 @@ import { AppRefresh } from '@/components/AppRefresh';
 import { FinishCelebration } from '@/components/FinishCelebration';
 import { MobileTabBar, TAB_ICONS, type TabBarItem } from '@/components/MobileTabBar';
 import { openAddBook } from '@/features/add/addFlow';
-import { goToTab, registerTabsPager, setActiveTabIndex, TAB_ROUTES, useActiveTabIndex, type TabRoute } from '@/features/tabs/activeTab';
+import { goToTab, PAGER_ROUTES, registerTabsPager, setActiveTabIndex, TAB_ROUTES, useActiveTabIndex, type PagerRoute, type TabRoute } from '@/features/tabs/activeTab';
 import { useI18n } from '@/lib/i18n';
 import { useTheme } from '@/theme';
 
@@ -17,6 +17,7 @@ import DiscoverScreen from './discover';
 import ReadingTrackerScreen from './index';
 import LibraryScreen from './library';
 import ProfileScreen from './profile';
+import WishlistScreen from './wishlist';
 
 // Tabs change only by tapping the bottom bar: the pager's own swipe is off
 // (scrollEnabled below) and there are no edge-swipe zones.
@@ -51,9 +52,9 @@ export default function TabsLayout() {
   // can be stale, missing, or narrower than the app's real routes.
   const segments = useSegments() as readonly string[];
   const [initialPage] = useState(() => {
-    const requested = segments[1] as TabRoute | undefined;
-    const index = requested ? TAB_ROUTES.indexOf(requested) : -1;
-    return index >= 0 ? index : TAB_ROUTES.indexOf('index');
+    const requested = segments[1] as PagerRoute | undefined;
+    const index = requested ? PAGER_ROUTES.indexOf(requested) : -1;
+    return index >= 0 ? index : PAGER_ROUTES.indexOf('index');
   });
   useEffect(() => {
     setActiveTabIndex(initialPage);
@@ -63,6 +64,17 @@ export default function TabsLayout() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const activeIndex = useActiveTabIndex();
+
+  // The wishlist is a page of the Library section: Android's back button goes back to the Library.
+  const onWishlist = PAGER_ROUTES[activeIndex] === 'wishlist';
+  useEffect(() => {
+    if (!onWishlist) return;
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+      goToTab('library');
+      return true;
+    });
+    return () => subscription.remove();
+  }, [onWishlist]);
 
   function labelFor(route: TabRoute): string {
     switch (route) {
@@ -83,7 +95,8 @@ export default function TabsLayout() {
     key: route,
     label: labelFor(route),
     icon: TAB_ICONS[route],
-    active: index === activeIndex,
+    // On the wishlist page the Library tab stays highlighted: it is part of that section.
+    active: index === activeIndex || (route === 'library' && PAGER_ROUTES[activeIndex] === 'wishlist'),
     onPress: () => goToTab(route),
     primary: false,
   }));
@@ -99,7 +112,7 @@ export default function TabsLayout() {
   return (
     <View style={{ flex: 1, backgroundColor: theme.colors.background }}>
       <FinishCelebration />
-      <AppRefresh scrollKey={TAB_ROUTES[activeIndex]}>
+      <AppRefresh scrollKey={PAGER_ROUTES[activeIndex]}>
         <PagerView
           ref={registerTabsPager}
           style={{ flex: 1 }}
@@ -118,6 +131,9 @@ export default function TabsLayout() {
           </View>
           <View key="profile" style={{ flex: 1, backgroundColor: theme.colors.background }}>
             <ProfileScreen />
+          </View>
+          <View key="wishlist" style={{ flex: 1, backgroundColor: theme.colors.background }}>
+            <WishlistScreen />
           </View>
         </PagerView>
       </AppRefresh>
