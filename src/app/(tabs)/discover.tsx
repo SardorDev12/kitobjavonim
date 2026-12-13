@@ -4,7 +4,6 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { GALLERY_TILE_WIDTH, GALLERY_TILE_WIDTH_WIDE } from '@/components/BookCover';
 import { ListingCard } from '@/components/ListingCard';
 import { ListingRow } from '@/components/ListingRow';
 import { Button, Chip, ChipRow, EmptyState, LoadingState, Select, Sheet, Text, TextField } from '@/components/ui';
@@ -70,24 +69,18 @@ export default function DiscoverScreen() {
     [filters]
   );
 
-  // Tiles stay a fixed, small size on every screen — a wider window just
-  // fits more columns of it, rather than a fixed column count rendering
-  // visibly larger tiles.
-  const gutter = theme.spacing.md;
+  // Listings are cards with text under the cover, so they need more room than the
+  // Library's bare covers: at least ~160 px on a phone (two columns) and ~210 px on
+  // a wide window. The columns are then stretched to fill the row, so the gap
+  // between cards stays small and even instead of growing with the window.
+  const gutter = isWide ? theme.spacing.lg : theme.spacing.md;
   const horizontalPadding = isWide ? pagePadding : theme.spacing.lg;
-  const tileWidth = isWide ? GALLERY_TILE_WIDTH_WIDE : GALLERY_TILE_WIDTH;
+  const minTileWidth = isWide ? 210 : 150;
   const [listWidth, setListWidth] = useState(0);
-  const galleryColumns =
-    listWidth > 0
-      ? Math.max(2, Math.floor((listWidth - horizontalPadding * 2 + gutter) / (tileWidth + gutter)))
-      : 0;
-  // See Library's identical calculation — widened past the base gutter so a
-  // full row's tiles reach the row's right edge exactly, while a partial
-  // last row keeps that same spacing and stays packed to the left.
-  const galleryRowGap =
-    galleryColumns > 1
-      ? Math.max(gutter, (listWidth - horizontalPadding * 2 - galleryColumns * tileWidth) / (galleryColumns - 1))
-      : gutter;
+  const rowWidth = listWidth - horizontalPadding * 2;
+  const galleryColumns = listWidth > 0 ? Math.max(2, Math.floor((rowWidth + gutter) / (minTileWidth + gutter))) : 0;
+  const tileWidth = galleryColumns > 0 ? Math.floor((rowWidth - (galleryColumns - 1) * gutter) / galleryColumns) : minTileWidth;
+  const galleryRowGap = gutter;
 
   return (
     <View style={[styles.fill, styles.center, { backgroundColor: theme.colors.background, paddingTop: insets.top }]}>
