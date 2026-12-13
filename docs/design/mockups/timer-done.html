@@ -1,0 +1,55 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<style>
+:root{--bg:#FCFAF5;--surface:#fff;--border:#E8E3D6;--text:#1B2520;--muted:#6B746E;--primary:#1F5C4A;--soft:#DFEDE6;--onsoft:#14412F;--accent:#B4531A;--accentsoft:#FBE7D6;--track:#E6E1D3}
+body.dark{--bg:#111A16;--surface:#1A2520;--border:#2A3830;--text:#EEF2EE;--muted:#98A59D;--primary:#5FB594;--soft:#23372F;--onsoft:#BFE6D4;--accent:#F0A56B;--accentsoft:#3A2A1C;--track:#2A3830}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.4 Inter,system-ui,sans-serif;min-height:100vh;display:flex;justify-content:center;align-items:flex-start;padding:48px 16px}
+.card{width:100%;max-width:460px;display:flex;flex-direction:column;gap:20px}
+header{text-align:center;display:flex;flex-direction:column;align-items:center;gap:6px}
+.ring{position:relative;width:132px;height:132px;margin-bottom:6px}
+.ring svg{transform:rotate(-90deg)}
+.ring .c{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.ring b{font-size:30px;letter-spacing:-.5px;font-variant-numeric:tabular-nums}
+.ring span{font-size:12px;color:var(--muted)}
+h1{font-size:24px;margin:0;letter-spacing:-.3px}
+.sub{color:var(--muted);margin:0}
+.book{display:inline-flex;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--border);border-radius:99px;padding:5px 12px 5px 6px;font-size:13px;margin-top:6px}
+.book i{width:18px;height:24px;border-radius:3px;background:linear-gradient(135deg,#7A2A35,#4A1A22);display:block}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.stat{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:2px}
+.stat small{color:var(--muted);font-size:12px}.stat strong{font-size:18px;font-variant-numeric:tabular-nums}
+.stat.hot{background:var(--accentsoft);border-color:transparent}.stat.hot strong,.stat.hot small{color:var(--accent)}
+.panel{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:18px;display:flex;flex-direction:column;gap:14px}
+.label{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.stepper{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.round{width:48px;height:48px;border-radius:50%;border:1px solid var(--border);background:var(--bg);color:var(--text);font-size:22px;display:flex;align-items:center;justify-content:center}
+.num{text-align:center}.num b{font-size:44px;letter-spacing:-1px;font-variant-numeric:tabular-nums;line-height:1}
+.num span{display:block;color:var(--muted);font-size:13px;margin-top:4px}
+.bar{height:8px;border-radius:99px;background:var(--track);overflow:hidden}.bar div{height:100%;width:50%;background:var(--primary);border-radius:99px}
+.barrow{display:flex;justify-content:space-between;color:var(--muted);font-size:12px;margin-top:-6px}
+.chips{display:flex;gap:8px}.chip{flex:1;text-align:center;padding:10px 0;border-radius:99px;background:var(--soft);color:var(--onsoft);font-weight:700}
+.delta{color:var(--primary);font-weight:700;font-size:13px;text-align:center;min-height:18px}
+.save{background:var(--primary);color:var(--bg);border-radius:14px;padding:15px;text-align:center;font-weight:700;font-size:16px}
+body.dark .save{color:#0E1713}
+.later{text-align:center;color:var(--muted);padding:2px}
+</style>
+<body class="__CLS__"><div class=card>
+<header>
+ <div class=ring><svg width=132 height=132><circle cx=66 cy=66 r=57 fill=none stroke="var(--track)" stroke-width=11 /><circle cx=66 cy=66 r=57 fill=none stroke="var(--primary)" stroke-width=11 stroke-linecap=round stroke-dasharray="358" stroke-dashoffset="143"/></svg><div class=c><b>18<small style="font-size:15px;font-weight:600"> / 30</small></b><span>daqiqa bugun</span></div></div>
+ <h1>1 daqiqa o‘qidingiz!</h1>
+ <p class=sub>Asrni qaritgan kun · Qoyil. Endi qaysi betdasiz?</p>
+ <div class=book><i></i>Korinfor</div>
+</header>
+<div class=stats>
+ <div class=stat><small>Bu seans</small><strong>1 daq</strong></div>
+ <div class=stat><small>Bugun</small><strong>18 daq</strong></div>
+ <div class="stat hot"><small>Ketma-ket</small><strong>🔥 1 kun</strong></div>
+</div>
+<div class=panel>
+ <div class=label>Hozirgi bet</div>
+ <div class=stepper><div class=round>−</div><div class=num><b>177</b><span>351 betdan · 50%</span></div><div class=round>+</div></div>
+ <div class=bar><div></div></div>
+ <div class=chips><div class=chip>+10</div><div class=chip>+20</div><div class=chip>+30</div></div>
+ <div class=delta>Bugun 0 bet o‘qidingiz</div>
+</div>
+<div><div class=save>Saqlash</div><div class=later style="margin-top:12px">Betni keyin kiritaman</div></div>
+</div></body>

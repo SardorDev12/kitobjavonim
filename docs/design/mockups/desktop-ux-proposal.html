@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Shelfie desktop UX proposal</title>
+<style>
+:root{--bg:#FBF8F1;--surface:#FFFFFF;--ink:#1F2A25;--muted:#5E6B64;--line:#E4DED0;--green:#1F5C4A;--greenSoft:#E1EEE7;--gold:#B8923A;--goldSoft:#F5EBD3;--red:#B5483A;--redSoft:#F8E3E0;--mock:#FFFDF8;--mockLine:#E4DACA;--mockMuted:#8A8174;--sb:#F3EDE0}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#17130F;--surface:#211C16;--ink:#F1EBDD;--muted:#B2A998;--line:#393127;--green:#6CC3A0;--greenSoft:#1B3229;--gold:#E0C179;--goldSoft:#33290F;--red:#E58274;--redSoft:#3A211D;--mock:#2A241D;--mockLine:#443B2F;--mockMuted:#9C9282;--sb:#1D1914}}
+*{box-sizing:border-box}html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,-apple-system,Segoe UI,sans-serif;padding-inline:20px}
+.wrap{max-width:1080px;margin:0 auto;padding-block:48px 80px}
+h1{font-size:clamp(28px,4vw,40px);line-height:1.1;letter-spacing:-.02em;margin:6px 0 12px;text-wrap:balance}
+h2{font-size:24px;letter-spacing:-.01em;margin:56px 0 6px;text-wrap:balance}
+h3{font-size:17px;margin:0 0 6px}
+p{margin:0 0 12px;max-width:68ch}.lead{font-size:18px;color:var(--muted);max-width:62ch}
+.eyebrow{font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--green)}
+.tag{display:inline-block;font-size:12px;font-weight:700;padding:3px 10px;border-radius:99px;background:var(--greenSoft);color:var(--green);margin-right:6px}
+.tag.gold{background:var(--goldSoft);color:var(--gold)}
+.findings{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;margin-top:18px}
+.f{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+.f b{display:block;margin-bottom:4px}.f small{color:var(--muted);font-size:13.5px;display:block}
+code,.k{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.86em;background:var(--greenSoft);color:var(--green);padding:1px 6px;border-radius:6px}
+.k{background:var(--surface);border:1px solid var(--line);border-bottom-width:2px;color:var(--ink);padding:1px 7px}
+.pair>*{min-width:0}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:18px 0 8px}
+@media(max-width:820px){.pair{grid-template-columns:1fr}}
+.lab{font-size:12px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;margin-bottom:8px;display:flex;align-items:center;gap:8px}
+.lab.before{color:var(--red)}.lab.after{color:var(--green)}
+.note{font-size:14px;color:var(--muted);margin:10px 0 0;max-width:none}
+/* ---- mock window ---- */
+.win{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--mock);box-shadow:0 10px 30px rgba(0,0,0,.08)}
+.chrome{height:22px;background:var(--sb);border-bottom:1px solid var(--mockLine);display:flex;align-items:center;gap:5px;padding-left:10px}
+.chrome i{width:7px;height:7px;border-radius:50%;background:var(--mockLine)}
+.body{display:flex;height:340px;position:relative}
+.sb{width:46px;background:var(--sb);border-right:1px solid var(--mockLine);padding:10px 8px;display:flex;flex-direction:column;gap:8px;flex:none}
+.sb i{width:30px;height:7px;border-radius:4px;background:var(--mockLine);display:block}
+.sb i.on{background:var(--green);opacity:.85}
+.sb i.logo{height:22px;width:22px;border-radius:7px;background:var(--green);margin-bottom:6px}
+.main{flex:1;min-width:0;padding:14px 16px;position:relative;overflow:hidden}
+.main.c{padding-inline:20px}
+.row{display:flex;align-items:center;gap:8px}
+.sp{flex:1}
+.t{font-weight:800;font-size:15px;letter-spacing:-.01em}.m{font-size:11px;color:var(--mockMuted)}
+.bk{font-size:20px;line-height:1;color:var(--ink)}
+.bkp{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:700;border:1px solid var(--mockLine);border-radius:99px;padding:5px 11px 5px 8px;background:var(--surface)}
+.btn{display:inline-flex;align-items:center;justify-content:center;height:26px;padding:0 12px;border-radius:8px;font-size:11px;font-weight:700;border:1px solid var(--mockLine);background:var(--surface);color:var(--ink);white-space:nowrap}
+.btn.p{background:var(--green);color:#fff;border-color:var(--green)}
+:root:not([data-theme=light]) .btn.p{color:#0F1A15}
+.btn.full{display:flex;width:100%;height:30px}
+.in{height:26px;border:1px solid var(--mockLine);border-radius:8px;background:var(--surface);margin:3px 0 9px;display:flex;align-items:center;padding:0 9px;font-size:11px;color:var(--mockMuted)}
+.cap{font-size:10px;font-weight:700;color:var(--mockMuted);letter-spacing:.04em}
+.cv{width:100%;aspect-ratio:2/3;border-radius:8px;background:linear-gradient(135deg,#7A2635,#4b1620);position:relative;box-shadow:0 6px 14px rgba(0,0,0,.2)}
+.cv:after{content:"";position:absolute;left:10px;top:12px;width:22px;height:4px;background:#E0C179;border-radius:2px}
+.card{border:1px solid var(--mockLine);border-radius:10px;background:var(--surface);padding:9px 11px;margin-bottom:8px}
+.pill{display:inline-block;font-size:9.5px;font-weight:700;padding:3px 8px;border-radius:99px;background:var(--greenSoft);color:var(--green)}
+.pill.g{background:var(--goldSoft);color:var(--gold)}.pill.n{background:var(--sb);color:var(--mockMuted)}
+.guide{position:absolute;top:0;bottom:0;border-left:1px dashed var(--red);opacity:.55}
+.dim{position:absolute;top:6px;font-size:9.5px;font-weight:700;color:var(--red);background:var(--mock);padding:0 4px}
+table.mt{width:100%;border-collapse:collapse;font-size:11px}
+table.mt th{font-size:9px;letter-spacing:.06em;text-transform:uppercase;color:var(--mockMuted);text-align:left;font-weight:700;padding:6px 6px;border-bottom:1px solid var(--mockLine)}
+table.mt td{padding:6px;border-bottom:1px solid var(--mockLine);vertical-align:middle}
+table.mt tr.h td{background:var(--greenSoft)}
+.thumb{display:inline-block;width:18px;height:26px;border-radius:3px;vertical-align:middle;margin-right:8px}
+/* width tiers */
+.tiers{display:grid;gap:10px;margin-top:16px}
+.tier{display:grid;grid-template-columns:150px 1fr 160px;gap:14px;align-items:center;font-size:14px}
+.tier .bar{height:22px;background:var(--surface);border:1px solid var(--line);border-radius:7px;position:relative}
+.tier .bar i{position:absolute;left:0;top:0;bottom:0;background:var(--green);opacity:.85;border-radius:6px}
+.tier .bar i.bad{background:var(--red);opacity:.6}
+@media(max-width:760px){.tier{grid-template-columns:1fr}}
+table.spec{width:100%;border-collapse:collapse;font-size:14.5px;background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+table.spec th,table.spec td{padding:10px 14px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+table.spec th{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+table.spec tr:last-child td{border-bottom:0}
+.scroll{overflow-x:auto}
+.phase{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin-top:16px}
+.ph{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px}
+.ph h3{display:flex;justify-content:space-between;gap:8px}.ph ul{margin:8px 0 0;padding-left:18px;color:var(--muted);font-size:14.5px}
+.dec{background:var(--surface);border:2px solid var(--green);border-radius:16px;padding:20px 22px;margin-top:20px}
+.dec ol{margin:10px 0 0;padding-left:22px}.dec li{margin:0 0 10px}.dec li small{display:block;color:var(--muted);font-size:14px}
+.pr{margin:0;padding-left:20px;color:var(--muted)}.pr li{margin-bottom:6px}.pr b{color:var(--ink)}
+</style></head><body><div class="wrap">
+
+<div class="eyebrow">Design proposal · for your review · nothing is built yet</div>
+<h1>Making Shelfie feel like a desktop app, not a stretched phone</h1>
+<p class="lead">Today the desktop site is the phone layout centred in a wider window. Below: what I found in the code, what I'd change, and how each change would look. Mock-ups are simplified sketches, not final visuals. At the end are 6 decisions I need from you before I build anything.</p>
+
+<h2>What I found <span style="font-weight:400;color:var(--muted);font-size:16px">(read from the code, not guessed)</span></h2>
+<div class="findings">
+ <div class="f"><b>Back button is a lone chevron</b><small>A 26 px icon (<code>BackHeader</code>) with no label, floating above the title. On desktop it sits far from what it controls and gives no hint where it goes.</small></div>
+ <div class="f"><b>Buttons stretch to the full column</b><small><code>fullWidth</code> is used in 43 places. In a ~1070 px column a “Save” button becomes a 1000 px bar; desktop convention is a content-sized button, right-aligned.</small></div>
+ <div class="f"><b>One content width for everything</b><small>Tab pages, book details and stats all use the same 1120 px cap; settings pages use 480–560, sign-in 420. Forms and toggles end up 1000+ px wide.</small></div>
+ <div class="f"><b>Lists leave the right half empty</b><small>Library rows cap their text column at 480 px (<code>BookCard</code>), so on a wide window each row is a thin phone-style card with empty space beside it.</small></div>
+ <div class="f"><b>Side padding is phone-sized</b><small>Screens use 16 px side padding at every width; desktop pages usually want 32–40 px and larger gaps between sections.</small></div>
+ <div class="f"><b>Little “this is clickable” feedback</b><small>Only the new sidebar has hover states. Other rows, cards and icon buttons have no hover, no visible keyboard focus ring and no tooltips.</small></div>
+</div>
+
+<h2>Principles I'd follow</h2>
+<ul class="pr">
+ <li><b>Match width to the job.</b> Forms narrow, reading pages medium, browsing (library grids) wide.</li>
+ <li><b>Buttons size to their label</b> and sit where the eye ends: primary at the right of a form, cancel to its left.</li>
+ <li><b>Always say where “back” goes</b> — a labelled control at the top-left of the content, aligned with the page edge.</li>
+ <li><b>Use the space</b> with two columns or tables where a phone would scroll a single stack.</li>
+ <li><b>Everything interactive reacts</b> to hover, keyboard focus and press.</li>
+ <li><b>Phones stay exactly as they are.</b> Every change below applies from 900 px wide and up (the app's existing “wide” breakpoint).</li>
+</ul>
+
+<!-- A -->
+<h2>A · Page header and “back”</h2>
+<p>Replace the lone chevron with one consistent page header: a labelled back pill that names the parent page, the page's actions on the right, then the title.</p>
+<div class="pair">
+ <div><div class="lab before">Before</div>
+  <div class="win"><div class="chrome"><i></i><i></i><i></i></div><div class="body"><div class="sb"><i class="logo"></i><i></i><i class="on"></i><i></i></div>
+   <div class="main"><div class="row"><span class="bk">‹</span><span class="sp"></span><span class="m">•••</span></div>
+    <div class="row" style="margin-top:14px;gap:12px;align-items:flex-start"><div style="width:62px"><div class="cv"></div></div><div><div class="t">Xotiralar</div><div class="m">Anna Dostoyevskaya</div><div class="m" style="margin-top:4px">22 Sen 2026 da qoʻshilgan</div></div></div>
+    <p class="note" style="font-size:11px;margin-top:20px">The arrow is tiny, unlabelled and detached from the title.</p></div></div></div></div>
+ <div><div class="lab after">After</div>
+  <div class="win"><div class="chrome"><i></i><i></i><i></i></div><div class="body"><div class="sb"><i class="logo"></i><i></i><i class="on"></i><i></i></div>
+   <div class="main c"><div class="row"><span class="bkp">← Kutubxona</span><span class="sp"></span><span class="btn">Share</span><span class="btn">Edit</span><span class="btn">•••</span></div>
+    <div style="margin-top:16px"><div class="t" style="font-size:20px">Xotiralar</div><div class="m" style="font-size:12px">Anna Dostoyevskaya · 420 pages · Added 22 Sep 2026</div></div>
+    <p class="note" style="font-size:11px;margin-top:22px"><span class="k">Esc</span> also goes back. The label names the parent (“Kutubxona”, “Profil”, “Statistika”).</p></div></div></div></div>
+</div>
+
+<!-- B -->
+<h2>B · Four content widths instead of one</h2>
+<p>Measured on a typical 1304 px window (about 1072 px of content next to the sidebar).</p>
+<div class="tiers">
+ <div class="tier"><b>Today · book page</b><div class="bar"><i class="bad" style="width:100%"></i></div><span style="color:var(--red)">~1070 px, one column</span></div>
+ <div class="tier"><b>Today · settings</b><div class="bar"><i class="bad" style="width:52%"></i></div><span style="color:var(--red)">480–560, centred</span></div>
+ <div class="tier"><b>Proposed · Form</b><div class="bar"><i style="width:56%"></i></div><span>≤ 600 px — settings, add/edit</span></div>
+ <div class="tier"><b>Proposed · Page</b><div class="bar"><i style="width:75%"></i></div><span>≤ 800 px — stats, profile, reading</span></div>
+ <div class="tier"><b>Proposed · Browse</b><div class="bar"><i style="width:100%"></i></div><span>≤ 1200 px — library, exchange</span></div>
+ <div class="tier"><b>Proposed · Detail</b><div class="bar"><i style="width:90%"></i></div><span>two columns 320 + 600 — book page</span></div>
+</div>
+
+<!-- C -->
+<h2>C · Buttons and forms</h2>
+<p>On desktop a button is as wide as its label (minimum about 120 px). Forms get a narrow column and an action row at the bottom. Long forms get a bar that appears once something changed.</p>
+<div class="pair">
+ <div><div class="lab before">Before</div>
+  <div class="win"><div class="chrome"><i></i><i></i><i></i></div><div class="body"><div class="sb"><i class="logo"></i><i></i><i></i><i class="on"></i></div>
+   <div class="main"><div class="t" style="margin-bottom:10px">Edit book</div>
+    <div class="cap">TITLE</div><div class="in">Xotiralar</div><div class="cap">AUTHORS</div><div class="in">Anna Dostoyevskaya</div><div class="cap">PAGES</div><div class="in">420</div>
+    <div class="btn p full">Save</div></div></div></div></div>
+ <div><div class="lab after">After</div>
+  <div class="win"><div class="chrome"><i></i><i></i><i></i></div><div class="body"><div class="sb"><i class="logo"></i><i></i><i></i><i class="on"></i></div>
+   <div class="main c"><div style="max-width:300px"><div class="t" style="margin-bottom:10px">Edit book</div>
+    <div class="cap">TITLE</div><div class="in">Xotiralar</div><div class="cap">AUTHORS</div><div class="in">Anna Dostoyevskaya</div><div class="cap">PAGES</div><div class="in" style="max-width:110px">420</div></div>
+    <div style="position:absolute;left:0;right:0;bottom:0;border-top:1px solid var(--mockLine);background:var(--surface);padding:8px 16px;display:flex;align-items:center;gap:8px"><span class="m">Unsaved changes</span><span class="sp"></span><span class="btn">Cancel</span><span class="btn p" style="min-width:90px">Save changes</span></div></div></div></div></div>
+</div>
+<p class="note">Same rule inside dialogs: Cancel on the left, the main action on the right, never full width. On phones nothing changes.</p>
+
+<!-- D -->
+<h2>D · Book page: two columns</h2>
+<p>The page you sent a screenshot of is a single stack of full-width sections. I'd split it: identity and status on the left (stays in view), the detail cards on the right.</p>
+<div class="pair">
+ <div><div class="lab before">Before</div>
+  <div class="win"><div class="chrome"><i></i><i></i><i></i></div><div class="body"><div class="sb"><i class="logo"></i><i></i><i on></i><i></i></div>
+   <div class="main"><div class="row" style="gap:10px;align-items:flex-start"><div style="width:44px"><div class="cv"></div></div><div><div class="t">Xotiralar</div><div class="m">Anna Dostoyevskaya</div></div></div>
+    <div class="row" style="margin-top:10px"><span class="pill n">Niyatida</span><span class="pill n">Oʻqilmoqda</span><span class="pill">Oʻqilgan</span></div>
+    <div class="card" style="margin-top:10px"><span class="t" style="font-size:12px">Sharhingiz</span></div>
+    <div class="cap">QAYERDA TURADI</div><div class="in">Kitobjavon</div>
+    <div class="card"><span class="t" style="font-size:12px">Eʼlon</span> <span class="m">· Bu nusxa shaxsiy</span></div></div></div></div></div>
+ <div><div class="lab after">After</div>
+  <div class="win"><div class="chrome"><i></i><i></i><i></i></div><div class="body"><div class="sb"><i class="logo"></i><i></i><i class="on"></i><i></i></div>
+   <div class="main c"><div class="row" style="margin-bottom:10px"><span class="bkp">← Kutubxona</span><span class="sp"></span><span class="btn">Edit</span></div>
+    <div style="display:grid;grid-template-columns:96px 1fr;gap:14px">
+     <div><div class="cv"></div><div class="t" style="font-size:12px;margin-top:8px">Xotiralar</div><div class="m">A. Dostoyevskaya</div><div class="m">420 pages</div><div style="margin-top:6px"><span class="pill">Oʻqilgan</span></div></div>
+     <div><div class="card"><div class="row"><span class="t" style="font-size:12px">Sharhingiz</span><span class="sp"></span><span class="m" style="color:var(--green);font-weight:700">Write</span></div></div>
+      <div class="card"><div class="cap">QAYERDA TURADI</div><div class="in" style="margin-bottom:0">Kitobjavon</div></div>
+      <div class="card"><div class="row"><span class="t" style="font-size:12px">Eʼlon</span><span class="sp"></span><span class="m" style="color:var(--green);font-weight:700">Add</span></div></div></div></div></div></div></div></div>
+</div>
+
+<!-- E -->
+<h2>E · Library: a proper table on desktop</h2>
+<p>Rows become table rows with columns you can scan: title, status, shelf, rating, added. Whole row is clickable with a hover highlight. The grid view keeps its layout but uses larger covers (about 150 px instead of today's fixed 100 px, which fits ~9 per row and looks tiny on a big monitor). A search box and filters live in one toolbar; sorting works by clicking a column header.</p>
+<div class="pair" style="grid-template-columns:1fr">
+ <div><div class="lab after">After (replaces the 480 px card rows)</div>
+  <div class="win"><div class="chrome"><i></i><i></i><i></i></div><div class="body" style="height:250px"><div class="sb"><i class="logo"></i><i></i><i class="on"></i><i></i></div>
+   <div class="main c"><div class="row" style="margin-bottom:10px"><span class="t" style="font-size:17px">Kutubxona</span><span class="m">· 567 books</span><span class="sp"></span><span class="btn p">+ Add book</span></div>
+    <div class="row" style="margin-bottom:8px"><div class="in" style="margin:0;width:200px">⌕  Search your books</div><span class="pill">All</span><span class="pill n">Reading</span><span class="pill n">Finished</span><span class="pill n">Listed</span><span class="sp"></span><span class="btn">List ▾</span></div>
+    <table class="mt"><thead><tr><th>Title ↑</th><th>Status</th><th>Shelf</th><th>Rating</th><th>Added</th></tr></thead><tbody>
+     <tr class="h"><td><span class="thumb" style="background:#7A2635"></span><b>Abadiy er</b> <span class="m">Fyodor Dostoyevskiy</span></td><td><span class="pill">Finished</span></td><td>3 · row 2</td><td>★★★★★</td><td>14 Nov</td></tr>
+     <tr><td><span class="thumb" style="background:#1F5C4A"></span><b>Oʻlimdan soʻng</b> <span class="m">Abu Homid Gʻazzoliy</span></td><td><span class="pill g">Reading</span></td><td>1 · row 1</td><td>—</td><td>02 Nov</td></tr>
+     <tr><td><span class="thumb" style="background:#2B3A67"></span><b>Zulmat ichra nur</b> <span class="m">Mirkarim Osim</span></td><td><span class="pill n">Want to read</span></td><td>—</td><td>—</td><td>28 Oct</td></tr>
+    </tbody></table></div></div></div></div>
+</div>
+
+<!-- F -->
+<h2>F · Interaction polish (small, but it's what makes it feel like software)</h2>
+<div class="findings" style="grid-template-columns:repeat(auto-fit,minmax(230px,1fr))">
+ <div class="f"><b>Hover, focus, cursor</b><small>Every row, card and icon button gets a hover background and pointer cursor. Tab-key focus shows a clear ring in the brand colour.</small></div>
+ <div class="f"><b>Tooltips on icon buttons</b><small>Share, edit, “more”, collapse and the arrows get a short label on hover.</small></div>
+ <div class="f"><b>Keyboard shortcuts</b><small><span class="k">/</span> search · <span class="k">N</span> add a book · <span class="k">Esc</span> back or close a dialog · <span class="k">G</span> then <span class="k">L</span> library. A small “?” help lists them.</small></div>
+ <div class="f"><b>Dialogs</b><small>Already centred at 460 px. Add: Esc closes, focus is trapped inside, the primary button gets focus, width fits content (confirm 420 / form 520).</small></div>
+</div>
+
+<!-- G -->
+<h2>G · Sign-in: split screen</h2>
+<p>Today the form is a 420 px column in a big empty window. Desktop standard is a brand panel beside it.</p>
+<div class="pair">
+ <div><div class="lab before">Before</div>
+  <div class="win"><div class="chrome"><i></i><i></i><i></i></div><div class="body" style="height:230px;justify-content:center;align-items:center;background:var(--mock)"><div style="width:130px"><div class="t" style="text-align:center;margin-bottom:8px">Sign in</div><div class="in"> Email</div><div class="in"> Password</div><div class="btn p full">Sign in</div></div></div></div></div>
+ <div><div class="lab after">After</div>
+  <div class="win"><div class="chrome"><i></i><i></i><i></i></div><div class="body" style="height:230px"><div style="flex:1;background:linear-gradient(160deg,#2B5242,#14271F);padding:20px;color:#FFFDF8;display:flex;flex-direction:column;justify-content:flex-end"><div style="width:26px;height:26px;border-radius:8px;background:#E0C179;margin-bottom:10px"></div><div style="font-weight:800;font-size:17px;line-height:1.1">Your library,<br>in your pocket.</div><div style="font-size:10px;opacity:.75;margin-top:6px">Scan covers · track pages · swap books</div></div><div style="flex:1;display:flex;align-items:center;justify-content:center"><div style="width:130px"><div class="t" style="margin-bottom:8px">Sign in</div><div class="in"> Email</div><div class="in"> Password</div><div class="btn p full">Sign in</div></div></div></div></div></div>
+</div>
+
+<h2>Spec: the numbers I'd use</h2>
+<div class="scroll"><table class="spec"><thead><tr><th>What</th><th>Today</th><th>Proposed (≥ 900 px only)</th></tr></thead><tbody>
+ <tr><td>Side padding</td><td>16 px</td><td>32 px (40 px from 1200 px)</td></tr>
+ <tr><td>Section gap</td><td>24 px (typical)</td><td>32 px</td></tr>
+ <tr><td>Content widths</td><td>1120 / 560 / 480 / 420</td><td>Form 600 · Page 800 · Detail 960 · Browse 1200</td></tr>
+ <tr><td>Button</td><td>full width, 46 px tall</td><td>content width, min 120 px, 40 px tall (36 px in dialogs)</td></tr>
+ <tr><td>Form action row</td><td>one full-width button</td><td>right-aligned; Cancel left of primary</td></tr>
+ <tr><td>Back control</td><td>26 px chevron, no label</td><td>40 px pill, “← Parent name”, aligned to content edge</td></tr>
+ <tr><td>Library rows</td><td>cards, text capped at 480 px</td><td>table, hover row, click anywhere</td></tr>
+ <tr><td>Library grid tiles</td><td>100 px fixed (≈ 9 per row at 1200 px)</td><td>≈ 150 px (≈ 6 per row)</td></tr>
+</tbody></table></div>
+
+<h2>How I'd roll it out</h2>
+<div class="phase">
+ <div class="ph"><h3>Phase 1 <span class="tag">foundation</span></h3><ul><li>Page header with labelled back, Esc to go back</li><li>Width tiers + desktop padding</li><li>Content-sized buttons, right-aligned form actions</li><li>Hover / focus / tooltips everywhere</li></ul><p class="note">Touches shared components, so every page improves at once.</p></div>
+ <div class="ph"><h3>Phase 2 <span class="tag">key screens</span></h3><ul><li>Book page two-column</li><li>Library table and denser grid</li><li>Edit and settings forms with save bar</li></ul></div>
+ <div class="ph"><h3>Phase 3 <span class="tag gold">extras</span></h3><ul><li>Stats and Reading tab in two columns</li><li>Split sign-in</li><li>Keyboard shortcuts and “?” help</li></ul></div>
+</div>
+<p class="note">Each phase is its own commit; I'd check it in a browser at 1304 px and at phone width before committing, and nothing is pushed until you say so.</p>
+
+<div class="dec"><h2 style="margin:0 0 4px">Decisions I need from you</h2>
+ <p style="margin:0;color:var(--muted)">Reply with the numbers you want changed; anything you don't mention, I'd build as recommended.</p>
+ <ol>
+  <li><b>Back control.</b> Labelled pill (“← Kutubxona”) as drawn?<small>Alternative: breadcrumbs (“Kutubxona / Xotiralar”). I recommend the pill.</small></li>
+  <li><b>Content widths.</b> OK with the four tiers (600 / 800 / 960 / 1200)?<small>Or keep one width and only fix buttons and padding.</small></li>
+  <li><b>Library table.</b> Replace the card rows with a table on desktop?<small>Alternative: keep cards but let them span two columns.</small></li>
+  <li><b>Book page two-column.</b> Yes?<small>The left column (cover and status) would stay in view while the right scrolls.</small></li>
+  <li><b>Sign-in split screen.</b> Worth doing, or skip for now?<small>It is purely cosmetic; I'd do it last.</small></li>
+  <li><b>Keyboard shortcuts.</b> Include them, or leave out?<small>Esc-to-go-back is part of Phase 1 either way.</small></li>
+ </ol></div>
+</div></body></html>

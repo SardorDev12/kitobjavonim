@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Profile redesign</title>
+<style>
+:root{--page:#EEF0EB;--ink:#18221D;--mut:#55625B}
+@media (prefers-color-scheme:dark){:root{--page:#0B100D;--ink:#ECF1ED;--mut:#A7B4AC}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;padding:28px 16px 70px}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:26px;margin:0 0 4px}h2{font-size:19px;margin:40px 0 6px}
+.lead{color:var(--mut);max-width:720px;margin:0 0 18px}
+.row{display:flex;flex-wrap:wrap;gap:28px;align-items:flex-start}
+.col{display:flex;flex-direction:column;gap:8px;width:360px;max-width:100%}
+.note{color:var(--mut);font-size:13.5px}.note b{color:var(--ink)}
+ul.rm{margin:4px 0 0;padding-left:18px;font-size:13.5px}ul.rm li{margin-bottom:3px}
+svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+/* themes */
+[data-t=dark]{--bg:#111A16;--raised:#1A2520;--sunk:#0A100D;--bd:#25332C;--tx:#ECF1ED;--mu:#A7B4AC;--sub:#7C8A82;--pri:#5FB892;--pri-soft:#1A3128;--pri-on:#9ADCBE;--acc:#E2C37C;--acc-soft:#2D2712;--inv:#0F1713;--dg:#EE8A7B}
+[data-t=light]{--bg:#FCFAF5;--raised:#fff;--sunk:#F1EDE2;--bd:#E5DFD0;--tx:#18221D;--mu:#55625B;--sub:#76827B;--pri:#1F5C4A;--pri-soft:#DFEDE6;--pri-on:#14412F;--acc:#A98427;--acc-soft:#F4EBD2;--inv:#FCFAF5;--dg:#B03A2E}
+.phone{width:360px;height:760px;border-radius:30px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);overflow:hidden;position:relative;display:flex;flex-direction:column;box-shadow:0 18px 40px rgba(0,0,0,.18)}
+.sb{height:28px;display:flex;justify-content:space-between;align-items:center;padding:0 22px;font-size:12px;color:var(--mu);flex:none}
+.scroll{flex:1;overflow:hidden;padding:0 18px}
+.tabs{height:62px;border-top:1px solid var(--bd);display:flex;align-items:center;justify-content:space-around;font-size:10.5px;color:var(--sub);background:var(--bg);flex:none}
+.tabs span{display:flex;flex-direction:column;align-items:center;gap:3px}.tabs .on{color:var(--pri);font-weight:700}
+.tabs svg{width:22px;height:22px}
+.plus{width:54px;height:54px;border-radius:27px;background:var(--pri);color:var(--inv);display:grid;place-items:center;font-size:30px;margin-top:-22px;box-shadow:0 6px 16px rgba(0,0,0,.25)}
+/* hero */
+.hero{margin-top:8px;border-radius:24px;padding:18px;background:linear-gradient(160deg,var(--pri-soft),var(--raised) 75%);border:1px solid var(--bd)}
+.who{display:flex;gap:14px;align-items:center}
+.av{width:68px;height:68px;border-radius:34px;background:linear-gradient(135deg,#4d8c6d,#c9a24f);display:grid;place-items:center;color:#fff;font-weight:800;font-size:24px;flex:none;border:3px solid var(--raised)}
+.who h3{margin:0;font-size:19px;line-height:1.2;letter-spacing:-.01em}.who .sub{color:var(--mu);font-size:13px}
+.since{display:inline-block;margin-top:6px;font-size:11.5px;font-weight:600;color:var(--pri-on);background:var(--pri-soft);padding:2px 9px;border-radius:99px;border:1px solid var(--bd)}
+.stats{display:flex;margin-top:16px;border-top:1px solid var(--bd);padding-top:14px}
+.stats div{flex:1;text-align:center}.stats b{display:block;font-size:22px;letter-spacing:-.02em;color:var(--pri)}.stats span{font-size:11.5px;color:var(--mu)}
+.stats div+div{border-left:1px solid var(--bd)}
+/* sections */
+.sec{margin:18px 0 6px 6px;font-size:11.5px;font-weight:700;letter-spacing:.08em;color:var(--sub);text-transform:uppercase}
+.card{border:1px solid var(--bd);background:var(--raised);border-radius:18px;overflow:hidden}
+.li{display:flex;align-items:center;gap:12px;padding:11px 14px;min-height:52px}
+.li+.li{border-top:1px solid var(--bd)}
+.tile{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;background:var(--pri-soft);color:var(--pri-on);flex:none}
+.tile.g{background:var(--acc-soft);color:var(--acc)}
+.li .t{flex:1;font-weight:600;font-size:15px}.li .v{color:var(--mu);font-size:14px}.li .ch{color:var(--sub);width:16px;height:16px}
+.seg{display:flex;background:var(--sunk);border-radius:10px;padding:3px;gap:2px}
+.seg i{font-style:normal;font-size:12.5px;font-weight:600;padding:5px 8px;border-radius:8px;color:var(--mu)}
+.seg i.on{background:var(--raised);color:var(--tx);box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.out{margin:18px 0 6px;display:flex;align-items:center;justify-content:center;gap:8px;height:48px;border-radius:14px;color:var(--dg);font-weight:700;border:1px solid var(--bd);background:var(--raised)}
+.ver{text-align:center;color:var(--sub);font-size:12px;margin-top:10px}
+/* web */
+.web{width:1180px;max-width:100%;height:600px;border-radius:14px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);display:flex;overflow:hidden;box-shadow:0 18px 40px rgba(0,0,0,.14)}
+.rail{width:210px;border-right:1px solid var(--bd);padding:20px 16px;display:flex;flex-direction:column;gap:6px;flex:none}
+.rail .brand{font-weight:800;font-size:19px;margin-bottom:10px}
+.rail .add{height:42px;border-radius:12px;background:var(--pri);color:var(--inv);display:grid;place-items:center;font-weight:700;margin-bottom:10px}
+.rail a{padding:10px 12px;border-radius:12px;font-weight:600;font-size:14.5px;color:var(--tx)}.rail a.on{background:var(--pri-soft);color:var(--pri-on)}
+.rail .me{margin-top:auto;border-radius:14px;background:var(--pri-soft);padding:10px 12px;font-weight:700;font-size:14px;color:var(--pri-on)}
+.main{flex:1;padding:36px 40px;display:grid;grid-template-columns:300px 1fr;gap:28px;align-content:start;overflow:hidden}
+.side .hero{margin:0;text-align:center}.side .who{flex-direction:column;gap:10px}.side .av{width:92px;height:92px;font-size:32px}
+.side .btn{margin-top:14px;height:44px;border-radius:12px;background:var(--pri);color:var(--inv);display:grid;place-items:center;font-weight:700}
+.side .btn2{margin-top:8px;height:44px;border-radius:12px;border:1px solid var(--bd);background:var(--raised);color:var(--dg);display:flex;align-items:center;justify-content:center;gap:8px;font-weight:700}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:18px 20px}
+.cols .sec{margin:0 0 6px 4px}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute"><defs>
+<symbol id="user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-5 15-5 16 0"/></symbol>
+<symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></symbol>
+<symbol id="up" viewBox="0 0 24 24"><path d="M7 18a4 4 0 010-8 5 5 0 019.5-1A4 4 0 0117 18M12 12v7M9 14l3-3 3 3"/></symbol>
+<symbol id="ppl" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-4.5 11-4.5 12 0M16 5a3.2 3.2 0 010 6M18 20c0-2.5-1-4-2.5-4.6"/></symbol>
+<symbol id="lang" viewBox="0 0 24 24"><path d="M4 6h9M8.5 4v2M6 6c.5 4 3 6.5 6 8M11 6c-.5 4-3.5 7-7 8M13 20l4-9 4 9M14.5 17h5"/></symbol>
+<symbol id="moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 019.5 4 8 8 0 1020 14.5z"/></symbol>
+<symbol id="sync" viewBox="0 0 24 24"><path d="M4 12a8 8 0 0113.5-5.8L20 8.5M20 4v4.5h-4.5M20 12a8 8 0 01-13.5 5.8L4 15.5M4 20v-4.5h4.5"/></symbol>
+<symbol id="doc" viewBox="0 0 24 24"><path d="M7 3h7l4 4v14H7zM14 3v4h4M10 12h5M10 16h5"/></symbol>
+<symbol id="shield" viewBox="0 0 24 24"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.500-7-4.500-7-9V6z"/><path d="M9 12l2 2 4-4"/></symbol>
+<symbol id="mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.500 7l8.500 6 8.500-6"/></symbol>
+<symbol id="chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+<symbol id="out" viewBox="0 0 24 24"><path d="M10 4H5v16h5M15 8l4 4-4 4M19 12H9"/></symbol>
+<symbol id="book" viewBox="0 0 24 24"><path d="M3 5c3-1 6-1 9 1 3-2 6-2 9-1v14c-3-1-6-1-9 1-3-2-6-2-9-1z"/></symbol>
+<symbol id="lib" viewBox="0 0 24 24"><path d="M4 4h4v16H4zM10 4h4v16h-4zM16 6l4 1-3 13-4-1z"/></symbol>
+<symbol id="swap" viewBox="0 0 24 24"><path d="M7 7h12l-3-3M17 17H5l3 3"/></symbol>
+</defs></svg>
+<div class="wrap">
+<h1>Profile page — redesign for review</h1>
+<p class="lead">Today: one long flat list of 10–11 identical rows, an avatar header with three lines of small grey text, a floating Sign-out button, and a footer that reads "v · update · Telegram: scheme" (looks like debug text). Proposed: a profile card that shows who you are and your reading numbers, rows grouped by purpose with coloured icon tiles, appearance switchable in one tap, and a quiet sign-out. Nothing is built yet.</p>
+
+<h2>Mobile</h2>
+<div class="row">
+ <!-- dark -->
+ <div class="phone" data-t="dark"><div class="sb"><span>12:43</span><span>●●● 16%</span></div>
+  <div class="scroll">
+   <div class="hero"><div class="who"><div class="av">SF</div><div><h3>Sardor Farhod o‘g‘li</h3><div class="sub">Yangihayot, Toshkent shahri</div><span class="since">Avgustdan beri — 2026</span></div></div>
+    <div class="stats"><div><b>568</b><span>Kitob</span></div><div><b>29</b><span>O‘qilgan</span></div><div><b>1</b><span>O‘qilmoqda</span></div></div></div>
+   <div class="sec">Hisob</div>
+   <div class="card"><div class="li"><span class="tile"><svg class="i"><use href="#user"/></svg></span><span class="t">Profilni tahrirlash</span><svg class="i ch"><use href="#chev"/></svg></div><div class="li"><span class="tile"><svg class="i"><use href="#lock"/></svg></span><span class="t">Email va parol</span><svg class="i ch"><use href="#chev"/></svg></div></div>
+   <div class="sec">Kutubxona</div>
+   <div class="card"><div class="li"><span class="tile g"><svg class="i"><use href="#up"/></svg></span><span class="t">Kitoblarni import qilish</span><svg class="i ch"><use href="#chev"/></svg></div><div class="li"><span class="tile g"><svg class="i"><use href="#ppl"/></svg></span><span class="t">Oila</span><svg class="i ch"><use href="#chev"/></svg></div></div>
+  </div>
+  <div class="tabs"><span><svg><use href="#book"/></svg>O‘qish</span><span><svg><use href="#lib"/></svg>Kutubxona</span><span class="plus">+</span><span><svg><use href="#swap"/></svg>Almashuv</span><span class="on"><svg><use href="#user"/></svg>Profil</span></div>
+ </div>
+ <!-- light, scrolled lower part -->
+ <div class="phone" data-t="light"><div class="sb"><span>12:43</span><span>●●● 16%</span></div>
+  <div class="scroll">
+   <div class="sec" style="margin-top:14px">Ilova</div>
+   <div class="card"><div class="li"><span class="tile"><svg class="i"><use href="#lang"/></svg></span><span class="t">Til</span><span class="v">O‘zbekcha</span><svg class="i ch"><use href="#chev"/></svg></div><div class="li"><span class="tile"><svg class="i"><use href="#moon"/></svg></span><span class="t">Ko‘rinish</span><div class="seg"><i>Yorug‘</i><i class="on">Qorong‘i</i><i>Tizim</i></div></div><div class="li"><span class="tile"><svg class="i"><use href="#sync"/></svg></span><span class="t">Yangilanishlarni tekshirish</span><svg class="i ch"><use href="#chev"/></svg></div></div>
+   <div class="sec">Yordam</div>
+   <div class="card"><div class="li"><span class="tile"><svg class="i"><use href="#doc"/></svg></span><span class="t">Foydalanish shartlari</span><svg class="i ch"><use href="#chev"/></svg></div><div class="li"><span class="tile"><svg class="i"><use href="#shield"/></svg></span><span class="t">Maxfiylik siyosati</span><svg class="i ch"><use href="#chev"/></svg></div><div class="li"><span class="tile"><svg class="i"><use href="#mail"/></svg></span><span class="t">Murojaat yuborish</span><svg class="i ch"><use href="#chev"/></svg></div></div>
+   <div class="out"><svg class="i"><use href="#out"/></svg>Chiqish</div>
+   <div class="ver">Shelfie 1.4.2</div>
+  </div>
+  <div class="tabs"><span><svg><use href="#book"/></svg>O‘qish</span><span><svg><use href="#lib"/></svg>Kutubxona</span><span class="plus">+</span><span><svg><use href="#swap"/></svg>Almashuv</span><span class="on"><svg><use href="#user"/></svg>Profil</span></div>
+ </div>
+ <div class="col">
+  <div class="note"><b>What's different</b></div>
+  <ul class="rm"><li><b>Profile card</b>: bigger avatar, name, place, a "member since" chip, and three real numbers (books, read, reading) — the page now says something about you.</li>
+  <li><b>Grouped sections</b>: Hisob · Kutubxona · Ilova · Yordam, instead of one 11-row list. The two phone screens above are the top and the bottom of the same page.</li>
+  <li><b>Coloured icon tiles</b> (green for account/app, gold for library) make rows scannable.</li>
+  <li><b>Appearance inline</b>: Yorug‘ / Qorong‘i / Tizim as a segmented switch — one tap, no popup. (Language stays a row: it opens the picker.)</li>
+  <li><b>Sign-out</b> is a quiet outlined red button at the end, with the app version under it — the "v · update · Telegram: scheme" line goes.</li></ul>
+  <div class="note" style="margin-top:6px"><b>Moved / kept:</b> Wishlist is no longer here (it's in Library's header). "Yangilanishlarni tekshirish" shows on the phone app only.</div>
+ </div>
+</div>
+
+<h2>Web (wide)</h2>
+<p class="lead">On a desktop the page uses two columns instead of a narrow list: your profile card stays on the left, settings sit in two columns of grouped cards on the right, so nothing needs scrolling.</p>
+<div class="web" data-t="light">
+ <div class="rail"><div class="brand">Shelfie</div><div class="add">+ Add a book</div><a>Reading</a><a>Library</a><a>Exchange</a><a>Wishlist</a><div class="me">Profile · Sardor<br><span style="font-weight:500;font-size:12px">568 Books</span></div></div>
+ <div class="main">
+  <div class="side"><div class="hero"><div class="who"><div class="av">SF</div><div><h3>Sardor Farhod o‘g‘li</h3><div class="sub">Yangihayot, Tashkent City</div><span class="since">Reader since August 2026</span></div></div>
+    <div class="stats"><div><b>568</b><span>Books</span></div><div><b>29</b><span>Read</span></div><div><b>1</b><span>Reading</span></div></div>
+    <div class="btn">Edit profile</div><div class="btn2"><svg class="i"><use href="#out"/></svg>Sign out</div></div></div>
+  <div class="cols">
+   <div><div class="sec">Account</div><div class="card"><div class="li"><span class="tile"><svg class="i"><use href="#lock"/></svg></span><span class="t">Email &amp; password</span><svg class="i ch"><use href="#chev"/></svg></div></div>
+    <div class="sec" style="margin-top:18px">Library</div><div class="card"><div class="li"><span class="tile g"><svg class="i"><use href="#up"/></svg></span><span class="t">Import books</span><svg class="i ch"><use href="#chev"/></svg></div><div class="li"><span class="tile g"><svg class="i"><use href="#ppl"/></svg></span><span class="t">Family</span><svg class="i ch"><use href="#chev"/></svg></div></div></div>
+   <div><div class="sec">App</div><div class="card"><div class="li"><span class="tile"><svg class="i"><use href="#lang"/></svg></span><span class="t">Language</span><span class="v">English</span><svg class="i ch"><use href="#chev"/></svg></div><div class="li"><span class="tile"><svg class="i"><use href="#moon"/></svg></span><span class="t">Appearance</span><div class="seg"><i class="on">Light</i><i>Dark</i><i>System</i></div></div></div>
+    <div class="sec" style="margin-top:18px">Help</div><div class="card"><div class="li"><span class="tile"><svg class="i"><use href="#doc"/></svg></span><span class="t">Terms of Service</span><svg class="i ch"><use href="#chev"/></svg></div><div class="li"><span class="tile"><svg class="i"><use href="#shield"/></svg></span><span class="t">Privacy Policy</span><svg class="i ch"><use href="#chev"/></svg></div><div class="li"><span class="tile"><svg class="i"><use href="#mail"/></svg></span><span class="t">Send an inquiry</span><svg class="i ch"><use href="#chev"/></svg></div></div></div>
+  </div>
+ </div>
+</div>
+<div class="row" style="margin-top:16px"><div class="col" style="width:760px"><div class="note"><b>Web notes</b></div><ul class="rm"><li>Profile card + "Edit profile" + "Sign out" stay together on the left, so they never scroll away.</li><li>Settings in two columns of cards; the wide table of identical rows is gone.</li><li>"Wishlist" is a row in the sidebar (already built).</li></ul>
+<div class="note" style="margin-top:6px"><b>Questions for you</b></div><ul class="rm"><li>Show the three numbers (books / read / reading) in the profile card, or keep it text-only?</li><li>Appearance as an inline switch, or keep it as a row that opens a popup?</li><li>OK to drop the footer line "v · update · Telegram: scheme" and show just "Shelfie &lt;version&gt;"?</li></ul></div></div>
+</div></body></html>

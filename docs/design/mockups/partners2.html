@@ -1,0 +1,134 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Kitobxonlar design</title><style>
+:root{--page:#EEF0EB;--ink:#18221D;--mut:#55625B;--card:#fff;--bd:#DCE0D7}
+*{box-sizing:border-box}body{margin:0;background:var(--page);color:var(--ink);font:14px/1.45 Inter,system-ui,sans-serif;padding:28px 20px 48px}
+.wrap{max-width:1240px;margin:0 auto}h1{margin:0 0 6px;font-size:26px;letter-spacing:-.02em}h2{margin:34px 0 12px;font-size:17px}
+.lead{color:var(--mut);max-width:74ch;margin:0}.row{display:flex;gap:22px;flex-wrap:wrap;align-items:flex-start}
+.item{width:300px}.cap{font-size:12.5px;color:var(--mut);margin-top:10px}.cap b{display:block;color:var(--ink);font-size:13px}
+.box{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px 18px;margin-top:16px}.box ul{margin:6px 0 0;padding-left:18px}.box li{margin:4px 0}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:16px}@media(max-width:800px){.cols{grid-template-columns:1fr}}
+[data-t=light]{--bg:#FCFAF5;--raised:#fff;--sunk:#F1EDE2;--b:#E5DFD0;--tx:#18221D;--mu:#55625B;--sub:#76827B;--pri:#1F5C4A;--soft:#DFEDE6;--on:#14412F;--acc:#A98427;--accs:#F4EBD2;--dg:#B03A2E;--live:#2FA36B}
+[data-t=dark]{--bg:#111A16;--raised:#1A2520;--sunk:#0A100D;--b:#25332C;--tx:#ECF1ED;--mu:#A7B4AC;--sub:#7C8A82;--pri:#5FB892;--soft:#1A3128;--on:#9ADCBE;--acc:#E2C37C;--accs:#2D2712;--dg:#EE8A7B;--live:#4FD08E}
+.phone{width:300px;height:600px;border-radius:26px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);overflow:hidden;position:relative;box-shadow:0 14px 32px rgba(0,0,0,.16);display:flex;flex-direction:column}
+.sb{display:flex;justify-content:space-between;padding:10px 18px 0;font-size:11px;color:var(--mu)}
+.ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.rb{width:38px;height:38px;border-radius:19px;border:1px solid var(--b);background:var(--raised);display:grid;place-items:center;color:var(--tx);flex:none}
+.hdr{display:flex;align-items:center;justify-content:space-between;padding:10px 14px 0}
+.ttl{font-size:25px;font-weight:800;letter-spacing:-.02em;padding:0 16px}
+.live{display:inline-flex;align-items:center;gap:7px;background:var(--soft);color:var(--on);border-radius:99px;padding:5px 12px 5px 9px;font-size:12px;font-weight:700}
+.dot{width:8px;height:8px;border-radius:4px;background:var(--live);box-shadow:0 0 0 3px rgba(47,163,107,.25)}
+.av{width:42px;height:42px;border-radius:21px;display:grid;place-items:center;color:#fff;font-weight:700;font-size:15px;position:relative;flex:none}
+.av .on{position:absolute;right:-1px;bottom:-1px;width:12px;height:12px;border-radius:6px;background:var(--live);border:2px solid var(--bg)}
+.av .off{background:var(--sub)}
+.li{display:flex;align-items:center;gap:11px;padding:10px 16px}.li+.li{border-top:1px solid var(--b)}
+.nm{font-weight:700;font-size:14px}.st{font-size:11.5px;color:var(--mu)}.st b{color:var(--pri)}
+.mini{margin-left:auto;font-size:12px;font-weight:700;padding:7px 12px;border-radius:99px;background:var(--pri);color:var(--bg);white-space:nowrap}
+.mini.s{background:var(--sunk);color:var(--mu)}.mini.o{background:var(--soft);color:var(--on)}
+.tabs{display:flex;background:var(--sunk);border-radius:12px;padding:3px;margin:10px 16px 0}.tabs span{flex:1;text-align:center;padding:7px 0;border-radius:9px;font-size:12px;font-weight:700;color:var(--mu)}.tabs .on{background:var(--pri);color:var(--bg)}
+.sec{font-size:10.5px;letter-spacing:.08em;color:var(--sub);font-weight:700;padding:14px 16px 2px}
+.search{margin:10px 16px 0;border:1px solid var(--b);background:var(--raised);border-radius:12px;padding:10px 12px;color:var(--sub);font-size:13px}
+.banner{margin:10px 16px 0;background:var(--accs);border:1px solid var(--b);border-radius:16px;padding:12px}
+.btn{height:42px;border-radius:14px;display:grid;place-items:center;font-weight:700;font-size:14px}.btn.p{background:var(--pri);color:var(--bg)}.btn.s{background:var(--raised);border:1px solid var(--b)}
+.card{margin:10px 16px 0;border:1px solid var(--b);background:var(--raised);border-radius:16px;padding:12px}
+.ring{width:190px;height:190px;margin:0 auto;position:relative}.ring svg{width:100%;height:100%}.ring .tm{position:absolute;inset:0;display:grid;place-content:center;text-align:center}.ring b{font-size:40px;letter-spacing:-1px}
+.dim{position:absolute;inset:0;background:rgba(10,16,13,.5)}.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--bg);border-radius:22px 22px 0 0;padding:14px 16px 18px;border-top:1px solid var(--b)}
+.sw{width:42px;height:24px;border-radius:12px;background:var(--pri);position:relative;flex:none}.sw i{position:absolute;right:3px;top:3px;width:18px;height:18px;border-radius:9px;background:var(--bg)}.sw.off{background:var(--sunk)}.sw.off i{right:auto;left:3px;background:var(--sub)}
+.chk{width:22px;height:22px;border-radius:11px;border:2px solid var(--b);margin-left:auto;display:grid;place-items:center;flex:none}.chk.on{background:var(--pri);border-color:var(--pri);color:var(--bg)}
+</style></head><body><div class="wrap"><svg width="0" height="0" style="position:absolute"><defs>
+<symbol id="back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+<symbol id="users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c0-3.500 3-6 6.500-6s6.500 2.500 6.500 6M16 4.500a3.500 3.500 0 010 7M18 14.500c2 .8 3.500 2.700 3.500 5.500"/></symbol>
+<symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="timer" viewBox="0 0 24 24"><circle cx="12" cy="13.500" r="7.500"/><path d="M12 9.500v4l2.500 1.500M9.500 3h5M12 3v3"/></symbol>
+<symbol id="chart" viewBox="0 0 24 24"><path d="M5 20V10M12 20V4M19 20v-7"/></symbol>
+<symbol id="x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="chk" viewBox="0 0 24 24"><path d="M5 12.500l4.500 4.500L19 7.500"/></symbol>
+</defs></svg>
+<h1>Kitobxonlar (readers) — design v2 for review</h1>
+<p class="lead">Friends and other readers in the app, who is online, who is reading right now (with the time left), and reading together. Nothing is built yet.</p>
+
+<div class="box" style="margin-top:16px"><b>My recommendation on sessions: invite friends only</b><ul>
+<li><b>Friends:</b> you can invite them to read together, or tap “Qo‘shilish” on a friend who is already reading. Both timers start at the same moment for the same 30 minutes.</li>
+<li><b>Everyone else (global):</b> you can see them (if they allow it) and send a <b>friend request</b>, nothing more. No session invites from strangers: this avoids spam and harassment, and a request is a deliberate first step.</li>
+<li><b>Privacy first:</b> each person chooses who sees their online / reading status: <b>Hamma / Do‘stlar / Hech kim</b>. Default: <b>Do‘stlar</b>. The “128 o‘qiyapti” counter is an anonymous total, so it works even for people who hide.</li></ul></div>
+
+<h2>Phone</h2><div class="row">
+<div class="item"><div class="phone" data-t="dark"><div class="sb"><span>12:43</span><span>●●● 85%</span></div>
+ <div style="padding:12px 16px 0"><span class="live"><i class="dot"></i>128 kishi o‘qiyapti</span></div>
+ <div class="hdr" style="padding-top:6px"><div class="ttl" style="padding:0">Mutolaam</div><div style="display:flex;gap:8px"><div class="rb"><svg class="ic"><use href="#users"/></svg></div><div class="rb"><svg class="ic"><use href="#chart"/></svg></div></div></div>
+ <div class="banner" style="background:var(--raised)"><div style="display:flex;gap:10px;align-items:center"><div class="av" style="background:#6B4E8C">A</div><div><div class="nm" style="font-size:13px">Aziza birga o‘qishga taklif qildi</div><div class="st">30 daqiqa · birga o‘qish</div></div></div><div style="display:flex;gap:8px;margin-top:10px"><div class="btn p" style="flex:1.3;height:38px">Qo‘shilish</div><div class="btn s" style="flex:1;height:38px">Keyinroq</div></div></div>
+ <div class="card" style="display:flex;align-items:center;gap:10px"><svg width="34" height="34" viewBox="0 0 46 46" style="transform:rotate(-90deg);flex:none"><circle cx="23" cy="23" r="19" fill="none" stroke="var(--sunk)" stroke-width="7"/><circle cx="23" cy="23" r="19" fill="none" stroke="var(--pri)" stroke-width="7" stroke-linecap="round" stroke-dasharray="119.4" stroke-dashoffset="71.6"/></svg><div style="flex:1"><small style="color:var(--mu)">Bugun</small><div style="font-weight:700">12 / 30 daqiqa</div></div></div>
+ <div class="sec">DO‘STLAR HOZIR</div>
+ <div class="li"><div class="av" style="background:#6B4E8C">A<i class="on"></i></div><div><div class="nm">Aziza</div><div class="st"><b>O‘qiyapti</b> · 18:20 qoldi</div></div></div>
+ <div class="li"><div class="av" style="background:#B5703A">J<i class="on"></i></div><div><div class="nm">Jasur</div><div class="st">Onlayn</div></div></div>
+</div><div class="cap"><b>1 · Reading tab</b>Top-left: a live pill “● 128 kishi o‘qiyapti” (tap → Kitobxonlar). A new people button next to the stats button. A friend’s invite appears as a card with no book, just “30 daqiqa · birga o‘qish”. “Do‘stlar hozir” shows who is reading or online.</div></div>
+<div class="item"><div class="phone" data-t="light"><div class="sb"><span>12:43</span><span>●●● 85%</span></div>
+ <div class="hdr"><div class="rb"><svg class="ic"><use href="#back"/></svg></div><div class="rb"><svg class="ic"><use href="#plus"/></svg></div></div>
+ <div class="ttl" style="margin-top:6px">Kitobxonlar</div>
+ <div class="tabs"><span class="on">Do‘stlar</span><span>Hamma</span><span>So‘rovlar 2</span></div>
+ <div class="sec">HOZIR O‘QIYAPTI · 2</div>
+ <div class="li"><div class="av" style="background:#6B4E8C">A<i class="on"></i></div><div><div class="nm">Aziza Karimova</div><div class="st"><b>18:20 qoldi</b> · o‘qiyapti</div></div><span class="mini o">Qo‘shilish</span></div>
+ <div class="li"><div class="av" style="background:#2F5D62">M<i class="on"></i></div><div><div class="nm">Madina</div><div class="st"><b>04:55 qoldi</b> · o‘qiyapti</div></div><span class="mini o">Qo‘shilish</span></div>
+ <div class="sec">ONLAYN · 1</div>
+ <div class="li"><div class="av" style="background:#B5703A">J<i class="on"></i></div><div><div class="nm">Jasur Aliyev</div><div class="st">Hozir ilovada</div></div><span class="mini">Taklif</span></div>
+ <div class="sec">OFFLAYN</div>
+ <div class="li"><div class="av" style="background:#7A2635">S</div><div><div class="nm">Sherzod</div><div class="st">2 soat oldin</div></div><span class="mini s">Taklif</span></div>
+ <div class="li"><div class="av" style="background:#1F5C4A">D</div><div><div class="nm">Dilnoza</div><div class="st">Kecha</div></div><span class="mini s">Taklif</span></div>
+</div><div class="cap"><b>2 · Kitobxonlar · Do‘stlar</b>Three tabs: Do‘stlar / Hamma / So‘rovlar. Friends are grouped: reading now (with the time left), online, offline (last seen). No book names are shown. Reading friends have “Qo‘shilish”, the others “Taklif”.</div></div>
+<div class="item"><div class="phone" data-t="light"><div class="sb"><span>12:43</span><span>●●● 85%</span></div>
+ <div class="hdr"><div class="rb"><svg class="ic"><use href="#back"/></svg></div><span class="live"><i class="dot"></i>128 o‘qiyapti</span></div>
+ <div class="ttl" style="margin-top:6px">Kitobxonlar</div>
+ <div class="tabs"><span>Do‘stlar</span><span class="on">Hamma</span><span>So‘rovlar 2</span></div>
+ <div class="search">Ism bo‘yicha qidirish</div>
+ <div class="sec">HOZIR O‘QIYAPTI · 126</div>
+ <div class="li"><div class="av" style="background:#7A2635">N<i class="on"></i></div><div><div class="nm">Nodira</div><div class="st"><b>12:10 qoldi</b> · Toshkent</div></div><span class="mini">+ Do‘st</span></div>
+ <div class="li"><div class="av" style="background:#1F5C4A">B<i class="on"></i></div><div><div class="nm">Bobur</div><div class="st"><b>25:40 qoldi</b> · Samarqand</div></div><span class="mini s">Yuborildi</span></div>
+ <div class="sec">ONLAYN · 41</div>
+ <div class="li"><div class="av" style="background:#6B4E8C">L<i class="on"></i></div><div><div class="nm">Laylo</div><div class="st">Onlayn · Buxoro</div></div><span class="mini">+ Do‘st</span></div>
+ <div class="li"><div class="av" style="background:#2F5D62">O<i class="on"></i></div><div><div class="nm">Otabek</div><div class="st">Onlayn · Toshkent</div></div><span class="mini">+ Do‘st</span></div>
+ <div class="sec">BOSHQALAR</div>
+ <div class="li"><div class="av" style="background:#B5703A">K</div><div><div class="nm">Kamola</div><div class="st">Andijon</div></div><span class="mini">+ Do‘st</span></div>
+</div><div class="cap"><b>3 · Kitobxonlar · Hamma</b>All users who allow it: reading-now first, then online, then the rest, with a search. Only “+ Do‘st” here: the request then shows “Yuborildi”.</div></div>
+<div class="item"><div class="phone" data-t="light"><div class="sb"><span>12:43</span><span>●●● 85%</span></div>
+ <div class="hdr"><div class="rb"><svg class="ic"><use href="#back"/></svg></div></div><div class="ttl" style="margin-top:6px">Kitobxonlar</div>
+ <div class="li" style="margin-top:12px"><div class="av" style="background:#6B4E8C">A<i class="on"></i></div><div><div class="nm">Aziza Karimova</div><div class="st"><b>18:20 qoldi</b></div></div></div>
+ <div class="dim"></div>
+ <div class="sheet"><div style="font-weight:800;font-size:17px">Birga o‘qishga taklif</div><div class="st" style="margin-top:2px">30 daqiqa · bir vaqtda boshlanadi · kitobsiz</div>
+  <div class="li" style="padding:12px 0"><div class="av" style="background:#6B4E8C">A<i class="on"></i></div><div><div class="nm">Aziza</div><div class="st">O‘qiyapti</div></div><span class="chk on"><svg class="ic" style="width:14px;height:14px"><use href="#chk"/></svg></span></div>
+  <div class="li" style="padding:12px 0"><div class="av" style="background:#B5703A">J<i class="on"></i></div><div><div class="nm">Jasur</div><div class="st">Onlayn</div></div><span class="chk on"><svg class="ic" style="width:14px;height:14px"><use href="#chk"/></svg></span></div>
+  <div class="li" style="padding:12px 0"><div class="av" style="background:#7A2635">S</div><div><div class="nm">Sherzod</div><div class="st">Offlayn · taklif kutadi</div></div><span class="chk"></span></div>
+  <div class="st" style="margin:6px 0 12px">Har kim o‘z kitobini o‘qiydi — kitob taklifga qo‘shilmaydi.</div>
+  <div class="btn p">2 kishiga yuborish</div></div>
+</div><div class="cap"><b>4 · Invite</b>Pick one or more friends (offline ones get it when they open the app). The invite carries no book: everyone reads their own. The time is the fixed 30 minutes.</div></div>
+<div class="item"><div class="phone" data-t="dark"><div class="sb"><span>12:43</span><span>●●● 85%</span></div>
+ <div style="display:flex;justify-content:center;padding-top:14px"><span style="display:inline-flex;gap:8px;align-items:center;background:var(--raised);border:1px solid var(--b);border-radius:99px;padding:5px 12px 5px 6px;font-size:12px;font-weight:600"><span style="width:18px;height:26px;border-radius:3px;background:linear-gradient(160deg,#2B3A6B,#1B2347)"></span>Yulduzli tunlar</span></div>
+ <div style="margin-top:26px"><div class="ring"><svg viewBox="0 0 236 236"><circle cx="118" cy="118" r="106" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="12"/><circle cx="118" cy="118" r="106" fill="none" stroke="var(--pri)" stroke-width="12" stroke-linecap="round" stroke-dasharray="666" stroke-dashoffset="500"/></svg><div class="tm"><b>22:30</b><span style="color:var(--mu);font-size:12px">qoldi</span></div></div></div>
+ <div class="sec" style="text-align:center;padding-top:20px">BIRGA O‘QIYAPTI</div>
+ <div style="display:flex;justify-content:center;gap:18px;margin-top:8px"><div style="text-align:center"><div class="av" style="background:#6B4E8C">A<i class="on"></i></div><div class="st" style="margin-top:4px">Aziza</div></div><div style="text-align:center"><div class="av" style="background:#B5703A">J<i class="on"></i></div><div class="st" style="margin-top:4px">Jasur</div></div><div style="text-align:center"><div class="av" style="background:var(--sunk);color:var(--sub);border:1px dashed var(--b)">…</div><div class="st" style="margin-top:4px">Sherzod</div></div></div>
+ <div class="st" style="text-align:center;margin-top:12px;padding:0 24px">Hamma bir vaqtda boshladi.<br>Har kim o‘z kitobini o‘qiydi.</div>
+ <div style="margin-top:auto;padding:0 16px 30px;display:flex;justify-content:center;gap:20px"><div style="text-align:center;font-size:12px;color:var(--mu)"><div class="rb" style="width:56px;height:56px;border-radius:28px;margin:0 auto 6px"><svg class="ic" style="width:24px;height:24px"><use href="#chk"/></svg></div>Tugatish</div><div style="text-align:center;font-size:12px;color:var(--mu)"><div class="rb" style="width:56px;height:56px;border-radius:28px;margin:0 auto 6px"><svg class="ic" style="width:24px;height:24px"><use href="#x"/></svg></div>Chiqish</div></div>
+</div><div class="cap"><b>5 · Reading together</b>Same timer page as today, plus a “Birga o‘qiyapti” row: friends’ avatars with a green dot once they are in. If someone has not joined yet, their circle is empty.</div></div>
+<div class="item"><div class="phone" data-t="light"><div class="sb"><span>12:43</span><span>●●● 85%</span></div>
+ <div class="hdr"><div class="rb"><svg class="ic"><use href="#back"/></svg></div></div><div class="ttl" style="margin-top:6px">Kitobxonlar</div>
+ <div class="sec">KIM MENI KO‘RADI</div>
+ <div class="card" style="padding:4px 0">
+  <div class="li" style="padding:12px 16px"><div style="flex:1"><div class="nm">Mutolaa holatim</div><div class="st">Onlayn va “o‘qiyapti” ko‘rinishi</div></div></div>
+  <div class="tabs" style="margin:0 12px 12px"><span>Hamma</span><span class="on">Do‘stlar</span><span>Hech kim</span></div></div>
+ <div class="card" style="padding:0"><div class="li" style="padding:12px 16px"><div style="flex:1"><div class="nm">Do‘st so‘rovlarini qabul qilish</div><div class="st">Hamma menga so‘rov yubora oladi</div></div><div class="sw"><i></i></div></div><div style="border-top:1px solid var(--b)"></div><div class="li" style="padding:12px 16px"><div style="flex:1"><div class="nm">Takliflarni qabul qilish</div><div class="st">Faqat do‘stlardan</div></div><div class="sw"><i></i></div></div></div>
+ <div class="st" style="padding:12px 18px">“Hech kim” tanlansa ham, sizning o‘qishingiz umumiy hisobda (128 kishi) anonim sanaladi.</div>
+</div><div class="cap"><b>6 · Privacy (Profil → Kitobxonlar)</b>Who sees my online and reading status, whether to accept friend requests, and whether to accept invites.</div></div>
+</div>
+
+<div class="cols">
+<div class="box"><b>How it would work (short)</b><ul>
+<li><b>Online / reading now:</b> the app reports “I am here” and, while a timer runs, “reading, ends at HH:MM” (never which book). Others see the time left by counting down to that end time, so nothing needs to update every second.</li>
+<li><b>The counter:</b> the number of people with a running timer right now, counted without names.</li>
+<li><b>Friends:</b> a request, accept / decline, remove. A blocked person can’t send requests.</li>
+<li><b>Needs the database (you run the migration):</b> friendships, presence, invites, and visibility settings. I will write the migration for you to review and run.</li>
+<li><b>Notifications:</b> a closed-app invite needs push notifications, which wait for the next Play build. Until then, invites show when the app is open.</li></ul></div>
+<div class="box"><b>Changed since v1</b><ul><li>The feature is called <b>Kitobxonlar</b> (not Hamkorlar).</li><li>No book is shown or shared anywhere: not on the invite, not on the invite card, not in friend rows. Anyone can read any book.</li></ul><b style="display:block;margin-top:12px">Still open</b><ul>
+<li><b>Default privacy:</b> Do‘stlar (my pick) or Hamma? “Hamma” makes the global list fuller but exposes more.</li>
+<li><b>Global list size:</b> show everyone, or only people who are online / reading now (plus search)? With many users a full list gets long.</li>
+
+<li><b>Invite rules:</b> friends only (my pick), or also let anyone with “Hamma” on be invited?</li>
+<li><b>Group size:</b> up to how many in one session? I assumed 5.</li></ul></div>
+</div>
+</div></body></html>

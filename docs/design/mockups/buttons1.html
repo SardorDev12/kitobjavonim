@@ -1,0 +1,67 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mobile buttons design</title>
+<style>
+:root{--page:#EEF0EB;--ink:#18221D;--mut:#55625B;--card:#fff;--bd:#DCE0D7}
+*{box-sizing:border-box}body{margin:0;background:var(--page);color:var(--ink);font:14px/1.45 Inter,system-ui,sans-serif;padding:28px 20px 48px}
+.wrap{max-width:1180px;margin:0 auto}h1{margin:0 0 6px;font-size:26px;letter-spacing:-.02em}h2{margin:34px 0 12px;font-size:17px}
+.lead{color:var(--mut);max-width:70ch;margin:0}.row{display:flex;gap:22px;flex-wrap:wrap;align-items:flex-start}
+.item{width:300px}.cap{font-size:12.5px;color:var(--mut);margin-top:10px}.cap b{display:block;color:var(--ink);font-size:13px}
+.box{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px 18px;margin-top:16px}.box ul{margin:6px 0 0;padding-left:18px}.box li{margin:4px 0}
+[data-t=light]{--bg:#FCFAF5;--raised:#fff;--sunk:#F1EDE2;--b:#E5DFD0;--tx:#18221D;--mu:#55625B;--pri:#1F5C4A;--soft:#DFEDE6;--dg:#B03A2E;--dgs:#F8E1DD}
+[data-t=dark]{--bg:#111A16;--raised:#1A2520;--sunk:#0A100D;--b:#25332C;--tx:#ECF1ED;--mu:#A7B4AC;--pri:#5FB892;--soft:#1A3128;--dg:#EE8A7B;--dgs:#3A1E1A}
+.phone{width:300px;height:430px;border-radius:26px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);overflow:hidden;position:relative;box-shadow:0 14px 32px rgba(0,0,0,.16)}
+.sb{display:flex;justify-content:space-between;padding:10px 18px 0;font-size:11px;color:var(--mu)}
+.hdr{display:flex;align-items:center;justify-content:space-between;padding:10px 14px 0}
+.ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.old{width:34px;height:34px;display:grid;place-items:center;color:var(--tx)}
+.rb{width:40px;height:40px;border-radius:20px;border:1px solid var(--b);background:var(--raised);display:grid;place-items:center;color:var(--tx);box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.rb.tint{background:var(--soft);border-color:transparent;color:var(--pri)}
+.grp{display:flex;gap:8px}
+.book{display:flex;gap:14px;padding:16px 16px 0}.cv{width:92px;height:138px;border-radius:6px;background:linear-gradient(160deg,#7A4B3A,#3D2A25);color:#fff;font-size:9px;font-weight:700;padding:8px 6px;flex:none}
+.bt{font-size:21px;font-weight:800;letter-spacing:-.02em;padding-top:4px}.bs{color:var(--mu);font-size:13px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;padding:16px}.chip{padding:8px 14px;border-radius:99px;background:var(--sunk);font-size:12.5px;font-weight:600}.chip.on{background:var(--pri);color:var(--bg)}
+.dim{position:absolute;inset:0;background:rgba(10,16,13,.5)}
+.dlg{position:absolute;left:16px;right:16px;top:150px;background:var(--bg);border-radius:22px;padding:8px;border:1px solid var(--b)}
+.mrow{display:flex;align-items:center;gap:12px;padding:12px;border-radius:14px;font-weight:600;font-size:14.5px}
+.mi{width:36px;height:36px;border-radius:12px;background:var(--soft);color:var(--pri);display:grid;place-items:center;flex:none}
+.mrow.dg{color:var(--dg)}.mrow.dg .mi{background:var(--dgs);color:var(--dg)}
+.sep{height:1px;background:var(--b);margin:2px 12px}
+</style></head><body><div class="wrap">
+<svg width="0" height="0" style="position:absolute"><defs>
+<symbol id="back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+<symbol id="more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/></symbol>
+<symbol id="edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9a2.800 2.800 0 00-4-4L4 16zM13.500 6.500l4 4"/></symbol>
+<symbol id="trash" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 002 2h6a2 2 0 002-2l1-12M9 7V4h6v3"/></symbol>
+</defs></svg>
+<h1>Mobile buttons — new header design</h1>
+<p class="lead">The back and “more” buttons on the book page (and every page using the same header) are bare icons today. The proposal: round tonal buttons, the same style as the stats button on the Reading tab, so they read as buttons. Nothing is built yet.</p>
+
+<h2>Book page header</h2>
+<div class="row">
+<div class="item"><div class="phone" data-t="light"><div class="sb"><span>12:43</span><span>●●● 85%</span></div>
+ <div class="hdr"><div class="old"><svg class="ic"><use href="#back"/></svg></div><div class="old"><svg class="ic" style="fill:currentColor;stroke:none"><use href="#more"/></svg></div></div>
+ <div class="book"><div class="cv">FYODOR DOSTOYEVSKY</div><div><div class="bt">O‘smir</div><div class="bs">Fyodor Dostoyevskiy</div></div></div>
+ <div class="chips"><span class="chip">O‘qilmagan</span><span class="chip on">O‘qilmoqda</span><span class="chip">O‘qilgan</span></div></div>
+ <div class="cap"><b>Now</b>Bare chevron and dots with no outline.</div></div>
+
+<div class="item"><div class="phone" data-t="light"><div class="sb"><span>12:43</span><span>●●● 85%</span></div>
+ <div class="hdr"><div class="rb"><svg class="ic"><use href="#back"/></svg></div><div class="grp"><div class="rb"><svg class="ic"><use href="#edit"/></svg></div><div class="rb"><svg class="ic" style="fill:currentColor;stroke:none"><use href="#more"/></svg></div></div></div>
+ <div class="book"><div class="cv">FYODOR DOSTOYEVSKY</div><div><div class="bt">O‘smir</div><div class="bs">Fyodor Dostoyevskiy</div></div></div>
+ <div class="chips"><span class="chip">O‘qilmagan</span><span class="chip on">O‘qilmoqda</span><span class="chip">O‘qilgan</span></div></div>
+ <div class="cap"><b>Proposed · light</b>40px round buttons: back on the left; edit (new, one tap) and more on the right.</div></div>
+
+<div class="item"><div class="phone" data-t="dark"><div class="sb"><span>12:43</span><span>●●● 85%</span></div>
+ <div class="hdr"><div class="rb"><svg class="ic"><use href="#back"/></svg></div><div class="grp"><div class="rb"><svg class="ic"><use href="#edit"/></svg></div><div class="rb"><svg class="ic" style="fill:currentColor;stroke:none"><use href="#more"/></svg></div></div></div>
+ <div class="book"><div class="cv">FYODOR DOSTOYEVSKY</div><div><div class="bt">O‘smir</div><div class="bs">Fyodor Dostoyevskiy</div></div></div>
+ <div class="chips"><span class="chip">O‘qilmagan</span><span class="chip on">O‘qilmoqda</span><span class="chip">O‘qilgan</span></div></div>
+ <div class="cap"><b>Proposed · dark</b>Same buttons on the dark theme.</div></div>
+
+<div class="item"><div class="phone" data-t="light"><div class="sb"><span>12:43</span><span>●●● 85%</span></div>
+ <div class="hdr"><div class="rb"><svg class="ic"><use href="#back"/></svg></div><div class="grp"><div class="rb"><svg class="ic"><use href="#edit"/></svg></div><div class="rb"><svg class="ic" style="fill:currentColor;stroke:none"><use href="#more"/></svg></div></div></div>
+ <div class="book"><div class="cv">FYODOR DOSTOYEVSKY</div><div><div class="bt">O‘smir</div><div class="bs">Fyodor Dostoyevskiy</div></div></div><div class="dim"></div>
+ <div class="dlg"><div class="mrow"><span class="mi"><svg class="ic"><use href="#edit"/></svg></span>Tahrirlash</div><div class="sep"></div><div class="mrow dg"><span class="mi"><svg class="ic"><use href="#trash"/></svg></span>Kitobni o‘chirish</div></div></div>
+ <div class="cap"><b>“More” menu</b>Same centred card as the other app dialogs. Each row gets a tinted icon tile; delete is red.</div></div>
+</div>
+
+<div class="box"><b>Where it applies</b><ul><li>One change in the shared header, so every page that uses it gets it: book page, listing, reading stats, finished books, add-by-hand, legal pages.</li><li>Back stays a round button on phones. On desktop it stays the labelled “← Profil” pill.</li><li>Buttons are 40px with a 1px border and a very light shadow. They keep a 48px touch area.</li></ul></div>
+<div class="box"><b>Questions for you</b><ul><li>Do you want the new ✎ edit shortcut on phones, or only back and “more”?</li><li>Do you also mean other buttons I haven't drawn, such as the status chips or the primary buttons on other pages? Tell me which screens and I'll add them to this design.</li></ul></div>
+</div></body></html>

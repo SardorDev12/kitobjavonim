@@ -1,0 +1,55 @@
+# Shelfiee — design guide
+
+The current design of the app, for anyone (human or Claude session) picking up the work.
+Source of truth for colors is `src/theme/tokens.ts`; this file explains the intent and
+points at screenshots and mockups. Screenshots are from the browser harness (react-native-web),
+not a real phone, and some predate later tweaks — when a screenshot and the code disagree, the code wins.
+
+## Look and feel
+
+- **Brand:** "Forest & Gilt". Deep forest green primary (`#1F5C4A` light, `#5FB892` dark), gilt/gold accent used sparingly
+  (stars, highlights, streak), warm paper neutrals in light mode (`#FCFAF5`), green-black in dark mode (`#111A16`).
+- **Tokens only:** never hard-code a color in a screen. Use `useTheme().colors` (`primary`, `primarySoft`, `primaryOnSoft`,
+  `accent`, `accentSoft`, `surfaceRaised`, `border`, `borderStrong`, `text`, `textMuted`, `danger`...). `palette.test.ts`
+  enforces WCAG contrast; keep it passing.
+- **Light / dark / system** is the only theme choice. `background` and `surface` are intentionally equal.
+- **Language:** Uzbek first (`uz`), with `en` and `ru`. Every user-facing string goes through `t('key')`; add the key to all three
+  locale files (`src/lib/i18n/locales/`). Uzbek uses the typographic apostrophes (`o‘`, `g‘`).
+- **Shapes:** round pills (radius 99) for chips and status, 16–20px radius cards with a 1px `border`, round header buttons
+  (`HeaderIconButton`), full-width primary `Button`. Generous spacing; numbers use tabular figures.
+- **Icons:** Ionicons from a *trimmed* font. After adding a new icon name run `python3.13 scripts/build-icon-font.py`.
+- **Desktop:** content lives in a centred column (about 440–460px for focused flows such as the timer's finished screen,
+  wider for lists). Never stretch a form across a wide window. Escape closes full-screen flows on web.
+- **Tone:** short, warm, encouraging Uzbek copy ("Qoyil.", "Asrni qaritgan kun").
+
+## Screens and where they live
+
+| Screen | File | Notes |
+|---|---|---|
+| Reading tab (goal card, 3 action tiles, year banner, friends) | `src/app/(tabs)/index.tsx` | goal ring + tap-to-edit sheet; tiles "Mutolaa · 30" / "Yangilash" / "Yakunlash" |
+| Focus timer (ready / running) | `src/app/reading/timer.tsx` | ring made of ticks (`ProgressRing`), Pauza / Tugatish / Yopish round buttons |
+| Finished session | `src/app/reading/timer.tsx` (`DoneView`) | goal ring, 3 stat tiles, page stepper + chips, centred column — mockup in `mockups/timer-done.html` |
+| Reading stats | `src/app/reading/stats.tsx` | "Vaqt" figure in the hero card |
+| Year in Shelfiee (story) | `src/app/reading/year.tsx`, `src/components/yearReview/` | vibrant story slides, music, summary card picture to share |
+| Kitobxonlar (readers) | `src/app/readers/` | friends, presence, co-reading invites |
+| Book page | `src/app/book/[id].tsx` | round header buttons, one-row statuses, time read line |
+
+## Screenshots (`docs/design/screens/`, harness renders)
+
+- `timer_run.png` — running timer · `goal_after.png` — daily goal after editing · `read_phone.png` — Reading tab on a phone
+- `rd_friends.png` — Kitobxonlar · `st_desk.png`, `s_week.png` — Stats on desktop · `t_desk.png` — timer on desktop
+- `bk_dark.png` — book page in dark mode · `fin_phone_dark.png` — finished-session screen (older layout, dark)
+- `nav_all.png` — navigation overview · `yr_00.png`, `yr_03.png`, `y_summary.png`, `y_persona.png`, `z_summary.png` — year story slides
+
+## Mockups (`docs/design/mockups/`, self-contained HTML)
+
+- `timer-done.html` (+ `timer-done-desktop|phone|phone-dark.png`) — the redesigned finished-session screen, **implemented**.
+  Note: the mockup used an orange for the streak tile; the app uses the theme `accent` (gilt) instead.
+- `reading.html`, `partners1/2.html`, `profile.html`, `buttons1.html`, `wishlist.html` — earlier proposals for the Reading tab,
+  Kitobxonlar, Profile, buttons and Wishlist. Treat as direction, not as spec: some were adjusted during implementation.
+- `desktop-ux-proposal.html` — wider-window layout proposal.
+
+## Working agreement
+
+When asked to "give design", produce a mockup (HTML → screenshot for desktop, phone, phone dark) and wait for approval
+before implementing. Verify visually in the browser harness when possible and say plainly what was not checked on a real device.

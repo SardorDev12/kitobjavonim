@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Reading tab redesign</title>
+<style>
+:root{--page:#EEF0EB;--ink:#18221D;--mut:#55625B}
+@media (prefers-color-scheme:dark){:root{--page:#0B100D;--ink:#ECF1ED;--mut:#A7B4AC}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;padding:28px 16px 60px}
+.wrap{max-width:1180px;margin:0 auto}
+h1{font-size:26px;margin:0 0 4px}h2{font-size:19px;margin:40px 0 6px}
+.lead{color:var(--mut);max-width:680px;margin:0 0 18px}
+.row{display:flex;flex-wrap:wrap;gap:28px;align-items:flex-start}
+.col{display:flex;flex-direction:column;gap:12px;width:340px;max-width:100%}
+.note{color:var(--mut);font-size:13.5px}
+.note b{color:var(--ink)}
+ul.rm{margin:6px 0 0;padding-left:18px;color:var(--mut);font-size:13.5px}
+.tag{display:inline-block;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#1F5C4A;background:#DFEDE6;padding:3px 9px;border-radius:99px}
+/* ---- phone ---- */
+.phone{width:340px;height:700px;border-radius:30px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);overflow:hidden;position:relative;display:flex;flex-direction:column;box-shadow:0 18px 40px rgba(0,0,0,.18)}
+.phone[data-t=dark]{--bg:#111A16;--raised:#1A2520;--sunk:#0A100D;--bd:#25332C;--tx:#ECF1ED;--mu:#A7B4AC;--sub:#7C8A82;--pri:#5FB892;--pri-soft:#1A3128;--pri-on:#9ADCBE;--acc:#E2C37C;--inv:#0F1713;--glow:rgba(95,184,146,.28)}
+.phone[data-t=light]{--bg:#FCFAF5;--raised:#fff;--sunk:#F1EDE2;--bd:#E5DFD0;--tx:#18221D;--mu:#55625B;--sub:#76827B;--pri:#1F5C4A;--pri-soft:#DFEDE6;--pri-on:#14412F;--acc:#A98427;--inv:#FCFAF5;--glow:rgba(31,92,74,.22)}
+.sb{height:28px;display:flex;justify-content:space-between;align-items:center;padding:0 22px;font-size:12px;color:var(--mu)}
+.scroll{flex:1;overflow:hidden;padding:0 20px}
+.hdr{display:flex;align-items:center;justify-content:space-between;padding:10px 0 6px}
+.hdr h3{margin:0;font-size:30px;letter-spacing:-.02em}
+.ic{display:flex;gap:10px}.ic i{width:40px;height:40px;border-radius:20px;border:1px solid var(--bd);background:var(--raised);display:grid;place-items:center}
+.ic svg{width:20px;height:20px;stroke:var(--tx);fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.tabs{height:62px;border-top:1px solid var(--bd);display:flex;align-items:center;justify-content:space-around;font-size:10.5px;color:var(--sub);background:var(--bg);position:relative}
+.tabs span{display:flex;flex-direction:column;align-items:center;gap:3px}.tabs .on{color:var(--pri);font-weight:700}
+.tabs svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8}
+.plus{width:54px;height:54px;border-radius:27px;background:var(--pri);color:var(--inv);display:grid;place-items:center;font-size:30px;margin-top:-22px;box-shadow:0 6px 16px rgba(0,0,0,.25)}
+/* covers */
+.cv{border-radius:10px;position:relative;overflow:hidden;color:#FFFDF8;font-weight:700;padding:14px 12px;display:flex;flex-direction:column}
+.cv:before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;background:rgba(0,0,0,.22)}
+.cv:after{content:"";display:block;width:18px;height:2px;background:#E0C179;margin:0 0 8px;order:-1;flex:none}
+.cv small{display:block;font-weight:500;color:#E0C179;margin-top:8px}
+.c1{background:#1F5C4A}.c2{background:#4A4F57}.c3{background:#7A2635}
+/* A hero */
+.hero{display:flex;flex-direction:column;align-items:center;text-align:center;padding-top:10px}
+.glow{position:relative}
+.glow:before{content:"";position:absolute;inset:-26px -34px -10px;background:radial-gradient(closest-side,var(--glow),transparent);filter:blur(6px)}
+.hero .cv{width:124px;height:186px;font-size:18px;line-height:1.2;box-shadow:0 18px 30px rgba(0,0,0,.35);z-index:1;position:relative}
+.hero h4{margin:16px 0 2px;font-size:22px;letter-spacing:-.01em}
+.hero .au{color:var(--mu);font-size:14px}
+.meter{width:100%;margin-top:12px}
+.meter .top{display:flex;align-items:baseline;justify-content:space-between}
+.meter .pct{font-size:34px;font-weight:800;letter-spacing:-.02em;color:var(--pri)}
+.meter .pg{font-size:13px;color:var(--mu)}
+.bar{height:12px;border-radius:6px;background:var(--sunk);overflow:hidden;margin-top:6px}
+.bar>i{display:block;height:100%;border-radius:6px;background:var(--pri)}
+.left{margin-top:7px;font-size:13px;color:var(--sub);text-align:left}
+.acts{display:flex;gap:10px;margin-top:12px;width:100%}
+.btn{height:50px;border-radius:14px;display:flex;align-items:center;justify-content:center;gap:8px;font-weight:700;font-size:15.5px}
+.btn.p{flex:1;background:var(--pri);color:var(--inv)}
+.btn.s{width:50px;border:1px solid var(--bd);background:var(--raised);color:var(--tx)}
+.btn svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.sec{margin:16px 0 8px;font-size:12px;font-weight:700;letter-spacing:.08em;color:var(--sub);text-transform:uppercase}
+.mini{display:flex;gap:12px;align-items:center;padding:10px;border:1px solid var(--bd);border-radius:16px;background:var(--raised);margin-bottom:8px}
+.mini .cv{width:40px;height:60px;padding:0;border-radius:6px;flex:none}.mini .cv:before,.mini .cv:after{display:none}
+.mini .t{flex:1;min-width:0}.mini b{display:block;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mini .bar{height:6px;margin-top:8px}.mini .n{font-weight:800;color:var(--pri);font-size:15px}
+/* B card */
+.bcard{border-radius:24px;padding:18px;margin-top:10px;background:linear-gradient(160deg,var(--pri-soft),var(--raised) 70%);border:1px solid var(--bd);position:relative;overflow:hidden}
+.bcard .big{font-size:72px;line-height:1;font-weight:800;letter-spacing:-.04em;color:var(--pri)}
+.bcard .big sup{font-size:28px;font-weight:700;margin-left:2px;vertical-align:top;position:relative;top:10px}
+.bcard .who{display:flex;gap:14px;margin-top:14px;align-items:center}
+.bcard .cv{width:62px;height:93px;padding:0;flex:none;border-radius:8px;box-shadow:0 8px 16px rgba(0,0,0,.3)}.bcard .cv:before,.bcard .cv:after{display:none}
+.bcard h4{margin:0;font-size:18px}.bcard .au{color:var(--mu);font-size:13px}
+.seg{display:flex;gap:4px;margin-top:16px}.seg i{flex:1;height:10px;border-radius:5px;background:var(--sunk)}.seg i.f{background:var(--pri)}
+.bcard .stat{display:flex;justify-content:space-between;font-size:13px;color:var(--mu);margin-top:8px}
+.bcard .acts{margin-top:14px}
+/* empty */
+.empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:10px;padding:0 24px 60px}
+.stack{position:relative;width:150px;height:140px;margin-bottom:10px}
+.stack .cv{position:absolute;width:76px;height:114px;padding:0;opacity:.95}.stack .cv:before,.stack .cv:after{display:none}
+.empty h4{margin:0;font-size:20px}.empty p{margin:0;color:var(--mu);font-size:14px}
+</style></head><body><div class="wrap">
+<h1>Reading tab — redesign for review</h1>
+<p class="lead">Today the page repeats the same progress three times (text, bar, percent chip), spends a row on a count and a section label, and gives equal weight to six pieces of detail. Below are two directions. Both keep every action (update progress, finish, search, stats) but cut the noise. Nothing is built yet — tell me which one (or what to mix) and I'll implement it.</p>
+
+<h2>Option A — "Spotlight" <span class="tag">recommended</span></h2>
+<p class="lead">The book you're reading is the star: a large cover with a soft glow, one big percentage, one bar, one primary button. Other books you're reading drop to compact rows.</p>
+<div class="row">
+ <div class="phone" data-t="dark"><div class="sb"><span>12:43</span><span>●●● 16%</span></div>
+  <div class="scroll">
+   <div class="hdr"><h3>Mutolaam</h3><div class="ic"><i><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></i><i><svg viewBox="0 0 24 24"><path d="M5 20V10M12 20V4M19 20v-7"/></svg></i></div></div>
+   <div class="hero"><div class="glow"><div class="cv c1">Asrni<br>qaritgan<br>kun<small>Chingiz Aytmatov</small></div></div>
+    <h4>Asrni qaritgan kun</h4><div class="au">Chingiz Aytmatov</div>
+    <div class="meter"><div class="top"><span class="pct">28%</span><span class="pg">100 / 351 bet</span></div><div class="bar"><i style="width:28%"></i></div><div class="left">~251 bet qoldi</div></div>
+    <div class="acts"><div class="btn p">Betni yangilash</div><div class="btn s" title="Tugatish"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div></div>
+   </div>
+   <div class="sec">Yana o‘qilmoqda</div>
+   <div class="mini"><div class="cv c2"></div><div class="t"><b>Zulmat ichra nur</b><div class="bar"><i style="width:45%"></i></div></div><span class="n">45%</span></div>
+  </div>
+  <div class="tabs"><span class="on"><svg viewBox="0 0 24 24"><path d="M3 5c3-1 6-1 9 1 3-2 6-2 9-1v14c-3-1-6-1-9 1-3-2-6-2-9-1z"/></svg>O‘qish</span><span><svg viewBox="0 0 24 24"><path d="M4 4h4v16H4zM10 4h4v16h-4zM16 6l4 1-3 13-4-1z"/></svg>Kutubxona</span><span class="plus">+</span><span><svg viewBox="0 0 24 24"><path d="M7 7h12l-3-3M17 17H5l3 3"/></svg>Almashuv</span><span><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-5 15-5 16 0"/></svg>Profil</span></div>
+ </div>
+ <div class="phone" data-t="light"><div class="sb"><span>12:43</span><span>●●● 16%</span></div>
+  <div class="scroll">
+   <div class="hdr"><h3>Mutolaam</h3><div class="ic"><i><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></i><i><svg viewBox="0 0 24 24"><path d="M5 20V10M12 20V4M19 20v-7"/></svg></i></div></div>
+   <div class="hero"><div class="glow"><div class="cv c1">Asrni<br>qaritgan<br>kun<small>Chingiz Aytmatov</small></div></div>
+    <h4>Asrni qaritgan kun</h4><div class="au">Chingiz Aytmatov</div>
+    <div class="meter"><div class="top"><span class="pct">28%</span><span class="pg">100 / 351 bet</span></div><div class="bar"><i style="width:28%"></i></div><div class="left">~251 bet qoldi</div></div>
+    <div class="acts"><div class="btn p">Betni yangilash</div><div class="btn s"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div></div>
+   </div>
+   <div class="sec">Yana o‘qilmoqda</div>
+   <div class="mini"><div class="cv c2"></div><div class="t"><b>Zulmat ichra nur</b><div class="bar"><i style="width:45%"></i></div></div><span class="n">45%</span></div>
+  </div>
+  <div class="tabs"><span class="on"><svg viewBox="0 0 24 24"><path d="M3 5c3-1 6-1 9 1 3-2 6-2 9-1v14c-3-1-6-1-9 1-3-2-6-2-9-1z"/></svg>O‘qish</span><span><svg viewBox="0 0 24 24"><path d="M4 4h4v16H4zM10 4h4v16h-4zM16 6l4 1-3 13-4-1z"/></svg>Kutubxona</span><span class="plus">+</span><span><svg viewBox="0 0 24 24"><path d="M7 7h12l-3-3M17 17H5l3 3"/></svg>Almashuv</span><span><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-5 15-5 16 0"/></svg>Profil</span></div>
+ </div>
+ <div class="col">
+  <div class="note"><b>What's different</b></div>
+  <ul class="rm" style="color:var(--ink)">
+   <li><b>One number, not three.</b> The percent is big and on the bar's row; the pages sit beside it.</li>
+   <li><b>One primary action.</b> "Betni yangilash" is a full-size filled button; "finish" becomes a ✓ button (long label gone, tooltip "Kitobni tugatish").</li>
+   <li><b>Cover as the hero</b> with a soft glow in the app's green — the eye-catching part.</li>
+   <li><b>Search moves to a header icon</b> (opens the search field), freeing a whole row.</li>
+   <li><b>Other books</b> are compact rows: tap to open, tap the row's % to update.</li>
+  </ul>
+  <div class="note" style="margin-top:6px"><b>Removed:</b></div>
+  <ul class="rm"><li>"1 o‘qilmoqda" count line</li><li>"O‘QISHNI DAVOM ETTIRISH" section label</li><li>"14 Noy 2026 da boshlangan"</li><li>Duplicate "28%" chip + the "351 betdan 100-bet (28%)" sentence</li><li>Card border/box around the hero</li></ul>
+  <div class="note" style="margin-top:6px">Pace hint ("~251 bet qoldi") stays as the only secondary line.</div>
+ </div>
+</div>
+
+<h2>Option B — "Big number"</h2>
+<p class="lead">A bolder, more typographic take: the percentage is the headline. A tinted card carries the book, a segmented bar, and the two buttons. Better if you like the card look of the rest of the app; less dramatic than A.</p>
+<div class="row">
+ <div class="phone" data-t="dark"><div class="sb"><span>12:43</span><span>●●● 16%</span></div>
+  <div class="scroll">
+   <div class="hdr"><h3>Mutolaam</h3><div class="ic"><i><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></i><i><svg viewBox="0 0 24 24"><path d="M5 20V10M12 20V4M19 20v-7"/></svg></i></div></div>
+   <div class="bcard"><div class="big">28<sup>%</sup></div>
+    <div class="who"><div class="cv c1"></div><div><h4>Asrni qaritgan kun</h4><div class="au">Chingiz Aytmatov</div></div></div>
+    <div class="seg"><i class="f"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="stat"><span>100 / 351 bet</span><span>~251 bet qoldi</span></div>
+    <div class="acts"><div class="btn p">Betni yangilash</div><div class="btn s"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div></div>
+   </div>
+   <div class="sec">Yana o‘qilmoqda</div>
+   <div class="mini"><div class="cv c2"></div><div class="t"><b>Zulmat ichra nur</b><div class="bar"><i style="width:45%"></i></div></div><span class="n">45%</span></div>
+   <div class="mini"><div class="cv c3"></div><div class="t"><b>Abadiy er</b><div class="bar"><i style="width:12%"></i></div></div><span class="n">12%</span></div>
+  </div>
+  <div class="tabs"><span class="on"><svg viewBox="0 0 24 24"><path d="M3 5c3-1 6-1 9 1 3-2 6-2 9-1v14c-3-1-6-1-9 1-3-2-6-2-9-1z"/></svg>O‘qish</span><span><svg viewBox="0 0 24 24"><path d="M4 4h4v16H4zM10 4h4v16h-4zM16 6l4 1-3 13-4-1z"/></svg>Kutubxona</span><span class="plus">+</span><span><svg viewBox="0 0 24 24"><path d="M7 7h12l-3-3M17 17H5l3 3"/></svg>Almashuv</span><span><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-5 15-5 16 0"/></svg>Profil</span></div>
+ </div>
+ <div class="phone" data-t="light"><div class="sb"><span>12:43</span><span>●●● 16%</span></div>
+  <div class="scroll">
+   <div class="hdr"><h3>Mutolaam</h3><div class="ic"><i><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></i><i><svg viewBox="0 0 24 24"><path d="M5 20V10M12 20V4M19 20v-7"/></svg></i></div></div>
+   <div class="bcard"><div class="big">28<sup>%</sup></div>
+    <div class="who"><div class="cv c1"></div><div><h4>Asrni qaritgan kun</h4><div class="au">Chingiz Aytmatov</div></div></div>
+    <div class="seg"><i class="f"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="stat"><span>100 / 351 bet</span><span>~251 bet qoldi</span></div>
+    <div class="acts"><div class="btn p">Betni yangilash</div><div class="btn s"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div></div>
+   </div>
+   <div class="sec">Yana o‘qilmoqda</div>
+   <div class="mini"><div class="cv c2"></div><div class="t"><b>Zulmat ichra nur</b><div class="bar"><i style="width:45%"></i></div></div><span class="n">45%</span></div>
+   <div class="mini"><div class="cv c3"></div><div class="t"><b>Abadiy er</b><div class="bar"><i style="width:12%"></i></div></div><span class="n">12%</span></div>
+  </div>
+  <div class="tabs"><span class="on"><svg viewBox="0 0 24 24"><path d="M3 5c3-1 6-1 9 1 3-2 6-2 9-1v14c-3-1-6-1-9 1-3-2-6-2-9-1z"/></svg>O‘qish</span><span><svg viewBox="0 0 24 24"><path d="M4 4h4v16H4zM10 4h4v16h-4zM16 6l4 1-3 13-4-1z"/></svg>Kutubxona</span><span class="plus">+</span><span><svg viewBox="0 0 24 24"><path d="M7 7h12l-3-3M17 17H5l3 3"/></svg>Almashuv</span><span><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-5 15-5 16 0"/></svg>Profil</span></div>
+ </div>
+ <div class="col"><div class="note"><b>Compared with A</b></div>
+  <ul class="rm" style="color:var(--ink)"><li>The big "28%" is the headline; cover is smaller.</li><li>Segmented bar (8 steps) reads at a glance.</li><li>Tinted card keeps the app's current card look.</li><li>Same removals as A.</li></ul></div>
+</div>
+
+<h2>Empty state (both options)</h2>
+<p class="lead">Today it's plain text. Proposed: a small stack of covers and one clear button that opens your library to pick a book to start.</p>
+<div class="row">
+ <div class="phone" data-t="dark"><div class="sb"><span>12:43</span><span>●●● 16%</span></div>
+  <div class="scroll"><div class="hdr"><h3>Mutolaam</h3><div class="ic"><i><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></i><i><svg viewBox="0 0 24 24"><path d="M5 20V10M12 20V4M19 20v-7"/></svg></i></div></div></div>
+  <div class="empty"><div class="stack"><div class="cv c2" style="left:4px;top:18px;transform:rotate(-9deg)"></div><div class="cv c3" style="right:4px;top:18px;transform:rotate(9deg)"></div><div class="cv c1" style="left:37px;top:0"></div></div>
+   <h4>Hozircha hech narsa o‘qilmayapti</h4><p>Kutubxonangizdan kitob tanlang va o‘qishni boshlang.</p><div class="btn p" style="width:100%;margin-top:10px">Kitob tanlash</div></div>
+  <div class="tabs"><span class="on"><svg viewBox="0 0 24 24"><path d="M3 5c3-1 6-1 9 1 3-2 6-2 9-1v14c-3-1-6-1-9 1-3-2-6-2-9-1z"/></svg>O‘qish</span><span><svg viewBox="0 0 24 24"><path d="M4 4h4v16H4zM10 4h4v16h-4zM16 6l4 1-3 13-4-1z"/></svg>Kutubxona</span><span class="plus">+</span><span><svg viewBox="0 0 24 24"><path d="M7 7h12l-3-3M17 17H5l3 3"/></svg>Almashuv</span><span><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-5 15-5 16 0"/></svg>Profil</span></div>
+ </div>
+ <div class="col"><div class="note"><b>Open questions for you</b></div>
+  <ul class="rm" style="color:var(--ink)"><li>Search as a header icon (frees a row) — or keep the always-visible field?</li><li>"Finish" as a ✓ icon button — or keep a text button "Tugatish"?</li><li>When several books are in progress: this layout (1 hero + compact rows) — or equal-sized cards?</li></ul></div>
+</div>
+</div></body></html>

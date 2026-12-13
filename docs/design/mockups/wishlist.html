@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Wishlist redesign</title>
+<style>
+:root{--page:#EEF0EB;--ink:#18221D;--mut:#55625B;--card:#fff;--bd:#DCE0D7}
+@media (prefers-color-scheme:dark){:root{--page:#0B100D;--ink:#ECF1ED;--mut:#A7B4AC;--card:#141D18;--bd:#25332C}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;padding:28px 16px 70px}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:26px;margin:0 0 4px}h2{font-size:19px;margin:34px 0 8px}
+.lead{color:var(--mut);max-width:760px;margin:0 0 16px}
+.row{display:flex;flex-wrap:wrap;gap:26px;align-items:flex-start}
+.col{display:flex;flex-direction:column;gap:8px;width:350px;max-width:100%}
+.note{color:var(--mut);font-size:13.5px}.note b{color:var(--ink)}
+ul.rm{margin:4px 0 0;padding-left:18px;font-size:13.5px}ul.rm li{margin-bottom:4px}
+svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+[data-t=dark]{--bg:#111A16;--raised:#1A2520;--sunk:#0A100D;--bd:#25332C;--tx:#ECF1ED;--mu:#A7B4AC;--sub:#7C8A82;--pri:#5FB892;--soft:#1A3128;--on:#9ADCBE;--acc:#E2C37C;--accs:#2D2712;--inv:#0F1713;--dg:#EE8A7B}
+[data-t=light]{--bg:#FCFAF5;--raised:#fff;--sunk:#F1EDE2;--bd:#E5DFD0;--tx:#18221D;--mu:#55625B;--sub:#76827B;--pri:#1F5C4A;--soft:#DFEDE6;--on:#14412F;--acc:#A98427;--accs:#F4EBD2;--inv:#FCFAF5;--dg:#B03A2E}
+.phone{width:350px;height:740px;border-radius:30px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);overflow:hidden;position:relative;display:flex;flex-direction:column;box-shadow:0 18px 40px rgba(0,0,0,.18)}
+.sb{height:28px;display:flex;justify-content:space-between;align-items:center;padding:0 22px;font-size:12px;color:var(--mu);flex:none}
+.pad{padding:0 18px}
+.top{display:flex;align-items:center;justify-content:space-between;padding:6px 18px 0}
+.circ{width:38px;height:38px;border-radius:19px;border:1px solid var(--bd);background:var(--raised);display:grid;place-items:center}
+h3.t{margin:10px 0 0;font-size:29px;letter-spacing:-.02em;line-height:1.1}
+.cnt{display:inline-block;margin:6px 0 0;font-size:12px;font-weight:700;color:var(--on);background:var(--soft);padding:3px 10px;border-radius:99px;border:1px solid var(--bd)}
+.qa{margin:16px 18px 0;display:flex;gap:8px}.qa .in{flex:1;height:46px;border-radius:14px;border:1px solid var(--bd);background:var(--raised);display:flex;align-items:center;padding:0 14px;color:var(--sub);font-size:14.5px;gap:8px}
+.qa .go{width:46px;height:46px;border-radius:14px;background:var(--pri);color:var(--inv);display:grid;place-items:center}
+.sec{margin:16px 20px 6px;font-size:11px;font-weight:700;letter-spacing:.08em;color:var(--sub);text-transform:uppercase}
+.card{margin:0 18px 10px;border:1px solid var(--bd);background:var(--raised);border-radius:18px;padding:12px;display:flex;gap:12px;align-items:center}
+.cv{width:50px;height:75px;border-radius:5px;flex:none;color:#FFFDF8;font-weight:700;font-size:7.5px;padding:7px 5px;line-height:1.15;position:relative;overflow:hidden;box-shadow:0 3px 8px rgba(0,0,0,.3)}
+.cv:before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:rgba(0,0,0,.22)}.cv i{display:block;width:12px;height:1.5px;background:#E0C179;margin-bottom:4px}
+.card .b{flex:1;min-width:0}.card b{display:block;font-size:15px;line-height:1.25}.card .au{font-size:12.5px;color:var(--mu)}
+.who{display:inline-flex;gap:5px;align-items:center;margin-top:5px;font-size:11px;color:var(--sub)}.who i{width:16px;height:16px;border-radius:8px;background:var(--acc);color:#222;display:grid;place-items:center;font-style:normal;font-weight:800;font-size:8px}
+.buy{margin-top:8px;display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px;border-radius:10px;background:var(--soft);color:var(--on);font-weight:700;font-size:12.5px}
+.heart{color:#EE8A7B}
+.c1{background:#1F5C4A}.c2{background:#7A2635}.c3{background:#2B3A67}.c4{background:#8A4B1F}.c5{background:#4A4F57}.c6{background:#3E3A5E}
+.empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 28px 60px;gap:8px}
+.stack{position:relative;width:150px;height:130px;margin-bottom:12px}.stack .cv{position:absolute;width:70px;height:105px}
+.empty h4{margin:0;font-size:20px}.empty p{margin:0;color:var(--mu);font-size:14px}
+.btn{height:48px;border-radius:14px;background:var(--pri);color:var(--inv);display:grid;place-items:center;font-weight:700;font-size:15px}
+.dim{position:absolute;inset:0;background:rgba(0,0,0,.55);display:grid;place-items:center;padding:20px}
+.dlg{width:100%;background:var(--bg);border:1px solid var(--bd);border-radius:22px;padding:16px;box-shadow:0 20px 50px rgba(0,0,0,.5)}
+.dlg h5{margin:0 0 12px;font-size:18px}.fld{margin-bottom:10px}.fld small{display:block;font-size:11.5px;color:var(--mu);margin-bottom:4px}.fld div{height:42px;border-radius:12px;border:1px solid var(--bd);background:var(--raised);padding:0 12px;display:flex;align-items:center;font-size:14.5px}
+.tg{display:flex;justify-content:space-between;align-items:center;margin:6px 0 12px;font-size:14px}.sw{width:42px;height:24px;border-radius:12px;background:var(--pri);position:relative}.sw:after{content:"";position:absolute;right:3px;top:3px;width:18px;height:18px;border-radius:9px;background:#fff}
+.btn2{height:44px;border-radius:12px;border:1px solid var(--bd);display:grid;place-items:center;font-weight:700;font-size:14px;color:var(--dg);margin-top:8px;background:var(--raised)}
+/* web */
+.web{width:1180px;max-width:100%;height:640px;border-radius:14px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);display:flex;overflow:hidden;box-shadow:0 18px 40px rgba(0,0,0,.14)}
+.rail{width:210px;border-right:1px solid var(--bd);padding:20px 16px;display:flex;flex-direction:column;gap:6px;flex:none}
+.rail .brand{font-weight:800;font-size:19px;margin-bottom:10px}.rail .add{height:42px;border-radius:12px;background:var(--pri);color:var(--inv);display:grid;place-items:center;font-weight:700;margin-bottom:10px}
+.rail a{padding:10px 12px;border-radius:12px;font-weight:600;font-size:14.5px}.rail a.on{background:var(--soft);color:var(--on)}
+.main{flex:1;padding:30px 36px;display:grid;grid-template-columns:290px 1fr;gap:26px;align-content:start}
+.side .box{border:1px solid var(--bd);border-radius:22px;background:linear-gradient(160deg,var(--soft),var(--raised) 75%);padding:18px}
+.side .hh{width:46px;height:46px;border-radius:23px;background:var(--raised);border:1px solid var(--bd);display:grid;place-items:center;color:#EE8A7B;font-size:24px}
+.side .big{font-size:44px;font-weight:800;letter-spacing:-.03em;color:var(--pri);line-height:1;margin-top:10px}.side .lb{color:var(--mu);font-size:13px}
+.side .fld div{background:var(--bg)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}.grid2 .card{margin:0}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute"><defs>
+<symbol id="back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+<symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="cart" viewBox="0 0 24 24"><path d="M5 6h2l2 10h9l2-7H8M10 20.5h.01M17 20.5h.01"/></symbol>
+<symbol id="srch" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.500-3.500"/></symbol>
+</defs></svg>
+<div class="wrap">
+<h1>Wishlist (Istaklar ro‘yxati) — redesign for review</h1>
+<p class="lead">Today: a page of plain text cards (title, author, a chevron) with a big “add” button at the bottom, and a separate add page and edit page. Proposed: a friendlier list with generated covers, one-line quick add at the top, a “Sotib oldim” (bought it) button that moves a book into your library, and the family’s wishes grouped separately. No new data is stored — it uses the title, author and family-sharing the page already has. Nothing is built yet.</p>
+
+<h2>Mobile</h2>
+<div class="row">
+ <div class="phone" data-t="dark"><div class="sb"><span>12:43</span><span>●●● 85%</span></div>
+  <div class="top"><div class="circ"><svg class="i"><use href="#back"/></svg></div><div class="circ" style="color:#EE8A7B;font-size:20px">♥</div></div>
+  <div class="pad"><h3 class="t">Istaklar<br>ro‘yxati</h3><span class="cnt">5 ta kitob</span></div>
+  <div class="qa"><div class="in"><svg class="i" style="width:17px"><use href="#plus"/></svg>Yangi istak: kitob nomi…</div><div class="go"><svg class="i"><use href="#plus"/></svg></div></div>
+  <div class="sec">Mening istaklarim</div>
+  <div class="card"><div class="cv c1"><i></i>Ikki eshik orasi</div><div class="b"><b>Ikki eshik orasi</b><div class="au">O‘tkir Hoshimov</div><span class="buy"><svg class="i" style="width:14px"><use href="#cart"/></svg>Sotib oldim</span></div><span class="heart">♥</span></div>
+  <div class="card"><div class="cv c2"><i></i>Boburnoma</div><div class="b"><b>Boburnoma</b><div class="au">Zahiriddin Muhammad Bobur</div><span class="buy"><svg class="i" style="width:14px"><use href="#cart"/></svg>Sotib oldim</span></div><span class="heart">♥</span></div>
+  <div class="card"><div class="cv c3"><i></i>Atomic Habits</div><div class="b"><b>Atomic Habits</b><div class="au">James Clear</div><span class="buy"><svg class="i" style="width:14px"><use href="#cart"/></svg>Sotib oldim</span></div><span class="heart">♥</span></div>
+  <div class="sec">Oila qo‘shgan</div>
+  <div class="card"><div class="cv c4"><i></i>Oq kema</div><div class="b"><b>Oq kema</b><div class="au">Chingiz Aytmatov</div><span class="who"><i>D</i>Dilnoza qo‘shgan</span></div><span class="heart">♥</span></div>
+ </div>
+ <div class="phone" data-t="light"><div class="sb"><span>12:43</span><span>●●● 85%</span></div>
+  <div class="top"><div class="circ"><svg class="i"><use href="#back"/></svg></div><div class="circ" style="color:#EE8A7B;font-size:20px">♥</div></div>
+  <div class="pad"><h3 class="t">Istaklar<br>ro‘yxati</h3></div>
+  <div class="empty"><div class="stack"><div class="cv c5" style="left:4px;top:18px;transform:rotate(-9deg)"></div><div class="cv c2" style="right:4px;top:18px;transform:rotate(9deg)"></div><div class="cv c1" style="left:40px;top:0"><i></i></div><span class="heart" style="position:absolute;right:-2px;top:-6px;font-size:30px">♥</span></div>
+   <h4>Istaklar ro‘yxati bo‘sh</h4><p>Sotib olmoqchi bo‘lgan kitoblaringizni shu yerda saqlang — pul tushganda eslab yurish shart emas.</p><div class="btn" style="width:100%;margin-top:14px">Birinchi istakni qo‘shish</div></div>
+ </div>
+ <div class="phone" data-t="dark"><div class="sb"><span>12:43</span><span>●●● 85%</span></div>
+  <div class="top"><div class="circ"><svg class="i"><use href="#back"/></svg></div><div class="circ" style="color:#EE8A7B;font-size:20px">♥</div></div>
+  <div class="pad"><h3 class="t">Istaklar<br>ro‘yxati</h3><span class="cnt">5 ta kitob</span></div>
+  <div class="sec" style="margin-top:20px">Mening istaklarim</div>
+  <div class="card"><div class="cv c1"><i></i>Ikki eshik orasi</div><div class="b"><b>Ikki eshik orasi</b><div class="au">O‘tkir Hoshimov</div></div></div>
+  <div class="dim"><div class="dlg"><h5>Istakni tahrirlash</h5><div class="fld"><small>Nomi</small><div>Ikki eshik orasi</div></div><div class="fld"><small>Muallif</small><div>O‘tkir Hoshimov</div></div><div class="tg"><span>Oila bilan ulashish</span><span class="sw"></span></div><div class="btn">Saqlash</div><div class="btn2">Ro‘yxatdan olib tashlash</div></div></div>
+ </div>
+ <div class="col" style="width:330px"><div class="note"><b>What's different (mobile)</b></div>
+  <ul class="rm"><li><b>Quick add on the page</b>: type a title, press +, done — no separate add page. (Author can be added afterwards in edit.)</li>
+  <li><b>Generated covers</b> (the same cloth-binding covers the library uses) so the list looks like books, not a text table.</li>
+  <li><b>“Sotib oldim”</b> button: opens the add-a-book form already filled with the title (and removes it from the wishlist when saved — the app already does that part).</li>
+  <li><b>Grouped</b>: “Mening istaklarim” and “Oila qo‘shgan” (with who added it) — shown only if you're in a family.</li>
+  <li><b>Edit in a centred dialog</b> (like the other popups now) instead of a separate page: name, author, family share, remove.</li>
+  <li><b>Friendlier empty state</b> with the reason to use it.</li></ul>
+  <div class="note" style="margin-top:6px"><b>Removed:</b> the bottom full-width button, the separate add page, the sentence under the title, the chevron on every row.</div>
+ </div>
+</div>
+
+<h2>Web (wide)</h2>
+<div class="web" data-t="light">
+ <div class="rail"><div class="brand">Shelfie</div><div class="add">+ Kitob qo‘shish</div><a>Mutolaam</a><a>Kutubxona</a><a>Almashuv</a><a class="on">Istaklar ro‘yxati</a></div>
+ <div class="main">
+  <div class="side"><div class="box"><div class="hh">♥</div><div class="big">5</div><div class="lb">ta kitob istaklar ro‘yxatida</div>
+   <div style="height:1px;background:var(--bd);margin:14px 0"></div>
+   <div class="fld"><small>Yangi istak</small><div>Kitob nomi</div></div><div class="fld"><small>Muallif (ixtiyoriy)</small><div>Muallif</div></div><div class="btn">Qo‘shish</div></div></div>
+  <div><h3 class="t" style="margin:0 0 4px;font-size:34px">Istaklar ro‘yxati</h3><div class="note" style="margin-bottom:16px">Sotib olmoqchi bo‘lgan kitoblaringiz</div>
+   <div class="grid2">
+    <div class="card"><div class="cv c1"><i></i>Ikki eshik orasi</div><div class="b"><b>Ikki eshik orasi</b><div class="au">O‘tkir Hoshimov</div><span class="buy"><svg class="i" style="width:14px"><use href="#cart"/></svg>Sotib oldim</span></div><span class="heart">♥</span></div>
+    <div class="card"><div class="cv c2"><i></i>Boburnoma</div><div class="b"><b>Boburnoma</b><div class="au">Zahiriddin Muhammad Bobur</div><span class="buy"><svg class="i" style="width:14px"><use href="#cart"/></svg>Sotib oldim</span></div><span class="heart">♥</span></div>
+    <div class="card"><div class="cv c3"><i></i>Atomic Habits</div><div class="b"><b>Atomic Habits</b><div class="au">James Clear</div><span class="buy"><svg class="i" style="width:14px"><use href="#cart"/></svg>Sotib oldim</span></div><span class="heart">♥</span></div>
+    <div class="card"><div class="cv c4"><i></i>Oq kema</div><div class="b"><b>Oq kema</b><div class="au">Chingiz Aytmatov</div><span class="who"><i>D</i>Dilnoza qo‘shgan</span></div><span class="heart">♥</span></div>
+    <div class="card"><div class="cv c6"><i></i>Sariq devni minib</div><div class="b"><b>Sariq devni minib</b><div class="au">Xudoyberdi To‘xtaboyev</div><span class="buy"><svg class="i" style="width:14px"><use href="#cart"/></svg>Sotib oldim</span></div><span class="heart">♥</span></div>
+   </div></div>
+ </div>
+</div>
+<div class="row" style="margin-top:14px"><div class="col" style="width:820px"><div class="note"><b>Web notes</b></div><ul class="rm"><li>Left: a count and a ready-to-use add form that stays put; no extra page to open.</li><li>Right: the list in two columns of cards (family items show who added them).</li><li>Click a card to edit it in a dialog.</li></ul>
+<div class="note" style="margin-top:8px"><b>Questions for you</b></div><ul class="rm"><li><b>Quick add</b> at the top of the page (title only, + button) — or keep a separate add screen?</li><li><b>“Sotib oldim”</b> button on every card — yes? (It opens the add form pre-filled; nothing new is saved in the database.)</li><li><b>Edit in a popup</b> instead of its own page — OK?</li><li>Keep the heart on the right of each card, or remove it?</li></ul></div></div>
+</div></body></html>
