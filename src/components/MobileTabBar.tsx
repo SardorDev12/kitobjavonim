@@ -65,7 +65,9 @@ export function MobileTabBar({ items, bottomInset = 0 }: { items: TabBarItem[]; 
           );
         }
 
-        const color = item.active ? theme.colors.primary : theme.colors.textMuted;
+        // Dark mode: the active tab sits on a soft tonal pill behind its icon.
+        const pill = item.active && theme.scheme === 'dark';
+        const color = pill ? theme.colors.primaryOnSoft : item.active ? theme.colors.primary : theme.colors.textMuted;
         return (
           <Pressable
             key={item.key}
@@ -75,7 +77,9 @@ export function MobileTabBar({ items, bottomInset = 0 }: { items: TabBarItem[]; 
             accessibilityState={{ selected: item.active }}
             style={styles.slot}
           >
-            <Ionicons name={item.icon} size={24} color={color} />
+            <View style={[styles.iconWrap, pill && { backgroundColor: theme.colors.primarySoft }]}>
+              <Ionicons name={item.icon} size={24} color={color} />
+            </View>
             <Text numberOfLines={1} style={[styles.label, { color, fontWeight: item.active ? '700' : '500' }]}>
               {item.label}
             </Text>
@@ -90,6 +94,7 @@ const styles = StyleSheet.create({
   bar: { flexDirection: 'row', alignItems: 'center', borderTopWidth: StyleSheet.hairlineWidth },
   slot: { flex: 1, height: ROW_HEIGHT, alignItems: 'center', justifyContent: 'center', gap: 3 },
   label: { fontSize: 11 },
+  iconWrap: { width: 54, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
   addButton: {
     width: ROW_HEIGHT,
     height: ROW_HEIGHT,

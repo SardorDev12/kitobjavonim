@@ -130,7 +130,10 @@ export default function ProfileScreen() {
       accessibilityRole="button"
       style={({ pressed }) => [
         styles.signOut,
-        { borderColor: theme.colors.border, backgroundColor: theme.colors.surfaceRaised, borderRadius: theme.radius.lg },
+        // Dark mode: a plain red text button, so the card keeps a single tonal action.
+        theme.scheme === 'dark'
+          ? { borderColor: 'transparent', backgroundColor: 'transparent', borderRadius: theme.radius.lg }
+          : { borderColor: theme.colors.border, backgroundColor: theme.colors.surfaceRaised, borderRadius: theme.radius.lg },
         pressed && { opacity: 0.7 },
       ]}
     >

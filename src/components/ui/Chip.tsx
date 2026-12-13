@@ -27,8 +27,12 @@ export function Chip({ label, selected = false, onPress, icon, readOnly = false,
     danger: { bg: theme.colors.dangerSoft, fg: theme.colors.danger },
   }[tone];
 
-  const background = selected ? theme.colors.primary : toneColors.bg;
-  const foreground = selected ? theme.colors.textInverted : toneColors.fg;
+  // Dark mode: a selected chip is a tonal fill (not a second solid mint block next to the main
+  // button) and a plain control chip is an outlined raised pill.
+  const dark = theme.scheme === 'dark';
+  const outlined = dark && !readOnly && tone === 'neutral' && !selected;
+  const background = selected ? (dark ? theme.colors.primarySoft : theme.colors.primary) : outlined ? theme.layer.control : toneColors.bg;
+  const foreground = selected ? (dark ? theme.colors.primaryOnSoft : theme.colors.textInverted) : toneColors.fg;
 
   const content = (
     <View
@@ -36,6 +40,8 @@ export function Chip({ label, selected = false, onPress, icon, readOnly = false,
         styles.chip,
         {
           backgroundColor: background,
+          borderWidth: outlined ? 1 : 0,
+          borderColor: theme.colors.border,
           borderRadius: theme.radius.pill,
           paddingVertical: readOnly ? 4 : 8,
           paddingHorizontal: readOnly ? 8 : 14,
