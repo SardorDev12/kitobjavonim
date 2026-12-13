@@ -109,7 +109,7 @@ export default function DiscoverScreen() {
             style={({ pressed }) => [
               styles.iconButton,
               {
-                backgroundColor: theme.colors.surface,
+                backgroundColor: theme.layer.control,
                 borderColor: theme.colors.border,
                 borderRadius: theme.radius.md,
                 opacity: pressed ? 0.7 : 1,

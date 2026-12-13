@@ -23,7 +23,7 @@ export function Card({
   const cardStyle: StyleProp<ViewStyle> = [
     {
       // In dark mode a card is one surface level above the page, so it reads as a layer.
-      backgroundColor: theme.scheme === 'dark' ? theme.colors.surfaceRaised : theme.colors.surface,
+      backgroundColor: theme.layer.card,
       borderColor: theme.colors.border,
       borderWidth: 1,
       borderRadius: theme.radius.lg,

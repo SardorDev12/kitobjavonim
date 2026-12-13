@@ -93,7 +93,7 @@ export function AuthorsField({ label, hint, value, onChangeText, onFocus }: Auth
         <View
           style={[
             styles.list,
-            { backgroundColor: theme.colors.surface, borderColor: theme.colors.border, borderRadius: theme.radius.md },
+            { backgroundColor: theme.layer.floating, borderColor: theme.colors.border, borderRadius: theme.radius.md },
           ]}
         >
           {filtered.map((name, index) => (

@@ -40,6 +40,13 @@ type Theme = {
    * flashes light-then-dark right after the splash screen disappears.
    */
   modeLoaded: boolean;
+  /**
+   * Which surface a kind of element sits on. In light mode they are all the
+   * page color (separated by borders); in dark mode each is a step on the
+   * surface ladder: bars and fields go down to `surfaceSunken`, cards, sheets
+   * and round controls go up to `surfaceRaised`.
+   */
+  layer: { card: string; floating: string; control: string; field: string; bar: string };
   spacing: typeof spacing;
   radius: typeof radius;
   typography: typeof typography;
@@ -47,6 +54,13 @@ type Theme = {
 };
 
 const ThemeContext = createContext<Theme | null>(null);
+
+function layerFor(scheme: 'light' | 'dark') {
+  const c = palette[scheme];
+  return scheme === 'dark'
+    ? { card: c.surfaceRaised, floating: c.surfaceRaised, control: c.surfaceRaised, field: c.surfaceSunken, bar: c.surfaceSunken }
+    : { card: c.surface, floating: c.surface, control: c.surface, field: c.surface, bar: c.surface };
+}
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const systemScheme = useColorScheme() === 'dark' ? 'dark' : 'light';
@@ -93,6 +107,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       mode,
       setMode,
       modeLoaded,
+      layer: layerFor(scheme),
       spacing,
       radius,
       typography,

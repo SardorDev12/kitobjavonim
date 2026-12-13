@@ -36,7 +36,7 @@ export function DialogHost() {
             styles.card,
             {
               width: Math.min(360, width - 40),
-              backgroundColor: theme.colors.surface,
+              backgroundColor: theme.layer.floating,
               borderRadius: theme.radius.xl,
               padding: theme.spacing.xl,
               gap: theme.spacing.md,

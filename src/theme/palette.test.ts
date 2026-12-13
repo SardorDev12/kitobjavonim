@@ -17,6 +17,9 @@ function contrast(a: string, b: string): number {
 /** [foreground, background, minimum ratio, what it is] */
 const PAIRS: [ColorName, ColorName, number, string][] = [
   ['text', 'background', 4.5, 'body text on the page'],
+  ['text', 'surfaceRaised', 4.5, 'body text on a card'],
+  ['textMuted', 'surfaceRaised', 4.5, 'muted text on a card'],
+  ['textMuted', 'surfaceRaised2', 4.5, 'muted text on tiles and selected segments'],
   ['textMuted', 'background', 4.5, 'muted text on the page'],
   ['textSubtle', 'background', 3, 'hints and placeholders'],
   ['textInverted', 'primary', 4.5, 'button label on the primary color'],

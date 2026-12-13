@@ -26,6 +26,8 @@ export const palette = {
     surface: '#FCFAF5',
     surfaceSunken: '#F1EDE2',
     surfaceRaised: '#FFFFFF',
+    // One step above surfaceRaised: icon tiles, selected segments, hover on cards.
+    surfaceRaised2: '#F6F3EA',
 
     border: '#E5DFD0',
     borderStrong: '#CFC6B2',
@@ -62,6 +64,7 @@ export const palette = {
     surface: '#1C1F1D',
     surfaceSunken: '#121513',
     surfaceRaised: '#262A28',
+    surfaceRaised2: '#303532',
 
     border: '#3B413E',
     borderStrong: '#4A514D',

@@ -377,7 +377,7 @@ export default function LibraryScreen() {
                   style={({ pressed }) => [
                     styles.iconButton,
                     {
-                      backgroundColor: theme.colors.surface,
+                      backgroundColor: theme.layer.control,
                       borderColor: theme.colors.border,
                       borderRadius: theme.radius.md,
                       opacity: pressed ? 0.7 : 1,
@@ -395,7 +395,7 @@ export default function LibraryScreen() {
                 style={({ pressed }) => [
                   styles.iconButton,
                   {
-                    backgroundColor: theme.colors.surface,
+                    backgroundColor: theme.layer.control,
                     borderColor: theme.colors.border,
                     borderRadius: theme.radius.md,
                     opacity: pressed ? 0.7 : 1,
@@ -414,7 +414,7 @@ export default function LibraryScreen() {
                   style={({ pressed }) => [
                     styles.iconButton,
                     {
-                      backgroundColor: theme.colors.surface,
+                      backgroundColor: theme.layer.control,
                       borderColor: theme.colors.border,
                       borderRadius: theme.radius.md,
                       opacity: pressed ? 0.7 : 1,
@@ -625,7 +625,7 @@ export default function LibraryScreen() {
               flexDirection: 'row',
               alignItems: 'center',
               gap: theme.spacing.sm,
-              backgroundColor: theme.colors.surface,
+              backgroundColor: theme.layer.card,
               borderRadius: theme.radius.lg,
               paddingVertical: theme.spacing.lg,
               paddingHorizontal: theme.spacing.xl,

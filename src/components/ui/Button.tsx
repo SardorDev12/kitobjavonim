@@ -66,7 +66,7 @@ export function Button({
       border: 'transparent',
     },
     secondary: {
-      background: theme.colors.surface,
+      background: theme.layer.control,
       pressed: theme.colors.surfaceSunken,
       hover: theme.colors.surfaceSunken,
       text: theme.colors.text,

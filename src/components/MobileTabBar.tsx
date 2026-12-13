@@ -39,7 +39,7 @@ export function MobileTabBar({ items, bottomInset = 0 }: { items: TabBarItem[]; 
       style={[
         styles.bar,
         {
-          backgroundColor: theme.colors.surface,
+          backgroundColor: theme.layer.bar,
           borderTopColor: theme.colors.border,
           paddingBottom: bottomInset,
         },

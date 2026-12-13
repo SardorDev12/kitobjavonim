@@ -88,7 +88,7 @@ export function TextField({
         style={[
           styles.field,
           {
-            backgroundColor: theme.colors.surface,
+            backgroundColor: theme.layer.field,
             borderColor,
             borderRadius: theme.radius.md,
             minHeight: multiline ? 108 : 46,

@@ -94,7 +94,7 @@ export function BackHeader({
               return [
                 styles.pill,
                 {
-                  backgroundColor: state.pressed || hovered ? theme.colors.surfaceSunken : theme.colors.surface,
+                  backgroundColor: state.pressed || hovered ? theme.colors.surfaceSunken : theme.layer.control,
                   borderColor: theme.colors.border,
                 },
               ];

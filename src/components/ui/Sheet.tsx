@@ -51,7 +51,7 @@ export function Sheet({ visible, onClose, title, children, maxHeightRatio = 0.85
           // Swallows the press so tapping inside the panel does not dismiss it.
           onPress={(e) => e.stopPropagation()}
           style={{
-            backgroundColor: theme.colors.surface,
+            backgroundColor: theme.layer.floating,
             width: Math.min(460, width - 32),
             maxHeight: (height - keyboardHeight - 32) * maxHeightRatio,
             paddingTop: title ? 0 : theme.spacing.lg,

@@ -144,7 +144,7 @@ export function AddBookDialog() {
           onPress={(event) => event.stopPropagation()}
           style={[
             styles.panel,
-            { backgroundColor: theme.colors.surface },
+            { backgroundColor: theme.layer.floating },
             isWide
               ? {
                   width: DIALOG_WIDTH,

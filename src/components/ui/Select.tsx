@@ -81,7 +81,7 @@ export function Select<T extends string>({
         style={({ pressed, hovered }: PressableState) => [
           styles.trigger,
           {
-            backgroundColor: theme.colors.surface,
+            backgroundColor: theme.layer.field,
             borderColor: error ? theme.colors.danger : theme.colors.border,
             borderRadius: theme.radius.md,
             paddingHorizontal: theme.spacing.md,

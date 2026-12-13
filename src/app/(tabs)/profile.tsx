@@ -154,7 +154,7 @@ export default function ProfileScreen() {
       ]}
     >
       {/* A soft wash of the brand green in the corner — decoration only. */}
-      <View pointerEvents="none" style={[styles.wash, { backgroundColor: theme.colors.primarySoft }]} />
+      {theme.scheme === 'light' ? <View pointerEvents="none" style={[styles.wash, { backgroundColor: theme.colors.primarySoft }]} /> : null}
 
       <View style={isWide ? styles.whoWide : styles.who}>
         <Avatar uri={profile?.avatar_url} name={profile?.display_name} size={isWide ? 92 : 68} />
@@ -180,14 +180,14 @@ export default function ProfileScreen() {
       <View style={[styles.stats, { borderTopColor: theme.colors.border }]}>
         <Stat value={counts.books} label={t('profile.stat.books')} />
         <View style={[styles.statDivider, { backgroundColor: theme.colors.border }]} />
-        <Stat value={counts.finished} label={t('status.finished')} />
+        <Stat value={counts.finished} label={t('status.finished')} dot="accent" />
         <View style={[styles.statDivider, { backgroundColor: theme.colors.border }]} />
-        <Stat value={counts.reading} label={t('status.reading')} />
+        <Stat value={counts.reading} label={t('status.reading')} dot="primary" />
       </View>
 
       {isWide ? (
         <View style={{ gap: theme.spacing.sm, marginTop: theme.spacing.lg }}>
-          <Button title={t('profile.edit')} block onPress={() => router.push('/settings/profile')} />
+          <Button title={t('profile.edit')} variant="tint" block onPress={() => router.push('/settings/profile')} />
           {signOutButton}
         </View>
       ) : null}
@@ -319,9 +319,11 @@ function Row({
 function IconTile({ icon, tone }: { icon: IconName; tone: 'green' | 'gold' }) {
   const theme = useTheme();
   const gold = tone === 'gold';
+  const dark = theme.scheme === 'dark';
   return (
-    <View style={[styles.tile, { backgroundColor: gold ? theme.colors.accentSoft : theme.colors.primarySoft }]}>
-      <Ionicons name={icon} size={18} color={gold ? theme.colors.accent : theme.colors.primaryOnSoft} />
+    // Dark mode: one neutral tile with a mint icon, so tile color never competes with status colors.
+    <View style={[styles.tile, { backgroundColor: dark ? theme.colors.surfaceRaised2 : gold ? theme.colors.accentSoft : theme.colors.primarySoft }]}>
+      <Ionicons name={icon} size={18} color={dark ? theme.colors.primary : gold ? theme.colors.accent : theme.colors.primaryOnSoft} />
     </View>
   );
 }
@@ -349,7 +351,7 @@ function AppearanceRow() {
               accessibilityRole="button"
               accessibilityState={{ selected }}
               accessibilityLabel={t(`profile.appearance.${mode}`)}
-              style={[styles.segment, selected && { backgroundColor: theme.colors.surfaceRaised, ...theme.shadow.card }]}
+              style={[styles.segment, selected && { backgroundColor: theme.scheme === 'dark' ? theme.colors.surfaceRaised2 : theme.colors.surfaceRaised, ...theme.shadow.card }]}
             >
               <Text variant="caption" color={selected ? 'text' : 'textMuted'} style={{ fontWeight: '600' }}>
                 {label(mode)}
@@ -362,16 +364,21 @@ function AppearanceRow() {
   );
 }
 
-function Stat({ value, label }: { value: number; label: string }) {
+function Stat({ value, label, dot }: { value: number; label: string; dot?: 'accent' | 'primary' }) {
   const theme = useTheme();
+  const dark = theme.scheme === 'dark';
   return (
     <View style={styles.stat}>
-      <Text style={{ fontSize: 24, lineHeight: 30, fontWeight: '800', letterSpacing: -0.4, color: theme.colors.primary, fontVariant: ['tabular-nums'] }}>
+      <Text style={{ fontSize: 24, lineHeight: 30, fontWeight: '800', letterSpacing: -0.4, color: dark ? theme.colors.text : theme.colors.primary, fontVariant: ['tabular-nums'] }}>
         {value}
       </Text>
-      <Text variant="caption" color="textMuted" numberOfLines={1}>
-        {label}
-      </Text>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+        {/* Dark mode: a small dot carries the status color (gold finished, mint reading). */}
+        {dark && dot ? <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: theme.colors[dot] }} /> : null}
+        <Text variant="caption" color="textMuted" numberOfLines={1}>
+          {label}
+        </Text>
+      </View>
     </View>
   );
 }
