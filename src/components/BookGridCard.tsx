@@ -3,13 +3,14 @@ import { memo, useCallback } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { useAuth } from '@/features/auth/AuthProvider';
-import { formatAuthors } from '@/lib/format';
+import { formatAuthors, readingPercent } from '@/lib/format';
 import { useI18n } from '@/lib/i18n';
 import { useTheme } from '@/theme';
 import type { LibraryEntry } from '@/types/database';
 
 import { BookCover } from './BookCover';
-import { Text } from './ui';
+import { Chip, Text } from './ui';
+import { STATUS_TONE } from './ui/Chip';
 import type { PressableState } from '@/lib/hover';
 
 /**
@@ -40,6 +41,10 @@ export const BookGridCard = memo(function BookGridCard({
   const handlePress = useCallback(() => onPress(entry.id), [onPress, entry.id]);
   const handleLongPress = useCallback(() => onLongPress?.(entry.id), [onLongPress, entry.id]);
 
+  const status = entry.reading_status;
+  const percent = status === 'reading' ? readingPercent(entry) : null;
+  const badgeSize = Math.max(18, Math.round(width * 0.2));
+
   return (
     <Pressable
       onPress={handlePress}
@@ -49,7 +54,23 @@ export const BookGridCard = memo(function BookGridCard({
       style={({ pressed, hovered }: PressableState) => [{ width, gap: theme.spacing.sm, opacity: pressed ? 0.85 : hovered ? 0.92 : 1 }]}
     >
       <View>
-        <BookCover uri={entry.cover_url} title={entry.title} authors={entry.authors} width={width} radius={theme.radius.md} read={entry.reading_status === 'finished'} />
+        <BookCover uri={entry.cover_url} title={entry.title} authors={entry.authors} width={width} radius={theme.radius.md} />
+        {/* The cover says where the book stands: a progress bar while reading, a gold check when finished, a blue bookmark on the wishlist. */}
+        {percent != null && !selectable ? (
+          <View style={[styles.progressTrack, { borderBottomLeftRadius: theme.radius.md, borderBottomRightRadius: theme.radius.md }]}>
+            <View style={{ height: '100%', width: `${percent}%`, backgroundColor: '#EBCB7F' }} />
+          </View>
+        ) : null}
+        {!selectable && status === 'finished' ? (
+          <View style={[styles.statusBadge, { width: badgeSize, height: badgeSize, borderRadius: badgeSize / 2, backgroundColor: theme.colors.accent }]}>
+            <Ionicons name="checkmark" size={Math.round(badgeSize * 0.62)} color={theme.scheme === 'dark' ? '#2A2108' : '#FFFFFF'} />
+          </View>
+        ) : null}
+        {!selectable && status === 'want_to_read' ? (
+          <View style={[styles.statusBadge, { width: badgeSize, height: badgeSize, borderRadius: badgeSize / 2, backgroundColor: theme.colors.info }]}>
+            <Ionicons name="bookmark" size={Math.round(badgeSize * 0.6)} color={theme.scheme === 'dark' ? '#0E1B26' : '#FFFFFF'} />
+          </View>
+        ) : null}
         {selectable ? (
           <View style={[styles.checkboxBadge, { backgroundColor: theme.colors.background }]}>
             <Ionicons
@@ -72,6 +93,12 @@ export const BookGridCard = memo(function BookGridCard({
           </Text>
         ) : null}
 
+        {status === 'reading' && percent != null ? (
+          <Chip readOnly tone={STATUS_TONE.reading} label={`${percent}%`} />
+        ) : status === 'finished' ? (
+          <Chip readOnly tone={STATUS_TONE.finished} label={entry.rating ? `★ ${entry.rating}` : t('status.finished')} />
+        ) : null}
+
         {addedByOther ? (
           <Text variant="caption" color="textSubtle" numberOfLines={1}>
             {t('household.addedBy', { name: addedByOther })}
@@ -85,4 +112,6 @@ export const BookGridCard = memo(function BookGridCard({
 const styles = StyleSheet.create({
   body: { gap: 3, alignItems: 'flex-start' },
   checkboxBadge: { position: 'absolute', top: 6, right: 6, borderRadius: 999 },
+  progressTrack: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 5, backgroundColor: 'rgba(0,0,0,0.35)', overflow: 'hidden' },
+  statusBadge: { position: 'absolute', top: 5, right: 5, alignItems: 'center', justifyContent: 'center' },
 });

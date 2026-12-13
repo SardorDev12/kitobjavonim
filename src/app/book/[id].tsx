@@ -6,6 +6,7 @@ import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import { BookCover } from '@/components/BookCover';
 import { CategoryPicker } from '@/components/CategoryPicker';
 import { ListingSheet } from '@/components/ListingSheet';
+import { ProgressSheet } from '@/components/ProgressSheet';
 import {
   AuthorsField,
   BackHeader,
@@ -31,7 +32,7 @@ import { useAuth } from '@/features/auth/AuthProvider';
 import { goToTab } from '@/features/tabs/activeTab';
 import { hasContactMethod } from '@/lib/contactMethod';
 import { describeError } from '@/lib/errors';
-import { formatAuthors, formatDate, formatPrice, parseAuthors } from '@/lib/format';
+import { formatAuthors, formatDate, formatPrice, parseAuthors, readingPercent } from '@/lib/format';
 import { useI18n } from '@/lib/i18n';
 import { pickAndUploadBookCover, uploadDroppedBookCover } from '@/lib/images';
 import { useImageDropZone } from '@/lib/useImageDropZone';
@@ -68,6 +69,7 @@ export default function BookDetailScreen() {
   const [editBookOpen, setEditBookOpen] = useState(false);
 
   const [reviewOpen, setReviewOpen] = useState(false);
+  const [progressOpen, setProgressOpen] = useState(false);
   const [listingOpen, setListingOpen] = useState(false);
 
   // Free-text "where is this book" note — same reasoning as districtName in
@@ -161,7 +163,6 @@ export default function BookDetailScreen() {
             ) : (
               <HeaderIconButton icon="pencil-outline" label={t('common.edit')} onPress={() => setEditBookOpen(true)} />
             )}
-            <HeaderIconButton icon="trash-outline" label={t('book.deleteBook')} tone="danger" onPress={confirmDelete} />
           </View>
         ) : null
       }
@@ -290,24 +291,35 @@ export default function BookDetailScreen() {
               </Text>
             ) : null}
 
-            {/* Total pages. Until now this lived only inside the Edit sheet, so
-                a book's length was invisible here; a book with no page count
-                shows a one-tap way to add it instead. */}
-            <Pressable
-              onPress={() => setEditBookOpen(true)}
-              hitSlop={8}
-              accessibilityRole="button"
-              style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4 }}
-            >
-              <Ionicons
-                name="document-text-outline"
-                size={15}
-                color={entry.page_count ? theme.colors.textMuted : theme.colors.primary}
-              />
-              <Text variant="label" color={entry.page_count ? 'textMuted' : 'primary'}>
-                {entry.page_count ? t('reading.statsPagesCount', { count: entry.page_count }) : t('book.addPageCount')}
-              </Text>
-            </Pressable>
+            {/* Facts as small pills: the total pages (a one-tap way to add them when
+                missing) and the time spent in timed sessions on this book (this device only). */}
+            <View style={styles.facts}>
+              <Pressable
+                onPress={() => setEditBookOpen(true)}
+                hitSlop={8}
+                accessibilityRole="button"
+                style={[styles.fact, { backgroundColor: entry.page_count ? theme.colors.surfaceSunken : theme.colors.primarySoft }]}
+              >
+                <Ionicons
+                  name="document-text-outline"
+                  size={14}
+                  color={entry.page_count ? theme.colors.textMuted : theme.colors.primaryOnSoft}
+                />
+                <Text variant="caption" style={{ color: entry.page_count ? theme.colors.textMuted : theme.colors.primaryOnSoft, fontWeight: '600' }}>
+                  {entry.page_count ? t('reading.statsPagesCount', { count: entry.page_count }) : t('book.addPageCount')}
+                </Text>
+              </Pressable>
+              {bookMinutes > 0 ? (
+                <View style={[styles.fact, { backgroundColor: theme.colors.surfaceSunken }]}>
+                  <Ionicons name="timer-outline" size={14} color={theme.colors.textMuted} />
+                  <Text variant="caption" style={{ color: theme.colors.textMuted, fontWeight: '600' }}>
+                    {t('reading.timer.bookTime', {
+                      time: bookTime.hours > 0 ? t('reading.timer.hoursMinutes', { hours: bookTime.hours, minutes: bookTime.minutes }) : t('reading.timer.minutesShort', { count: bookTime.minutes }),
+                    })}
+                  </Text>
+                </View>
+              ) : null}
+            </View>
 
             <Text variant="caption" color="textSubtle" style={{ marginTop: 4 }}>
               {t('book.addedOn', { date: formatDate(entry.date_added, locale) })}
@@ -320,36 +332,13 @@ export default function BookDetailScreen() {
           </View>
         </View>
 
-        {/* Time spent in timed sessions on this book (this device only) */}
-        {bookMinutes > 0 ? (
-          <View
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: theme.spacing.sm,
-              borderWidth: 1,
-              borderColor: theme.colors.border,
-              backgroundColor: theme.colors.surfaceRaised,
-              borderRadius: theme.radius.lg,
-              paddingVertical: 10,
-              paddingHorizontal: theme.spacing.md,
-            }}
-          >
-            <Ionicons name="timer-outline" size={18} color={theme.colors.primary} />
-            <Text variant="bodyStrong">
-              {t('reading.timer.bookTime', {
-                time: bookTime.hours > 0 ? t('reading.timer.hoursMinutes', { hours: bookTime.hours, minutes: bookTime.minutes }) : t('reading.timer.minutesShort', { count: bookTime.minutes }),
-              })}
-            </Text>
-          </View>
-        ) : null}
-
         {/* Reading status --------------------------------------------------- */}
         <View style={{ gap: theme.spacing.sm }}>
           <Text variant="label" color="textMuted">
             {t('book.readingStatusLabel')}
           </Text>
-          <View style={styles.statusRow}>
+          {/* One segmented control: the track is sunken, the chosen status is raised. */}
+          <View style={[styles.statusRow, { backgroundColor: theme.colors.surfaceSunken, borderRadius: theme.radius.lg }]}>
             {READING_STATUSES.map((option) => {
               const selected = entry.reading_status === option;
               return (
@@ -360,11 +349,12 @@ export default function BookDetailScreen() {
                   accessibilityState={{ selected }}
                   style={({ pressed }) => [
                     styles.statusButton,
-                    { backgroundColor: selected ? theme.colors.primary : theme.colors.surfaceSunken, borderRadius: theme.radius.pill },
+                    { borderRadius: theme.radius.md },
+                    selected && { backgroundColor: theme.scheme === 'dark' ? theme.colors.surfaceRaised2 : theme.colors.surfaceRaised, ...theme.shadow.card },
                     pressed && { opacity: 0.7 },
                   ]}
                 >
-                  <Text variant="label" numberOfLines={1} style={{ color: selected ? theme.colors.textInverted : theme.colors.textMuted, fontWeight: selected ? '700' : '600' }}>
+                  <Text variant="label" numberOfLines={1} style={{ color: selected ? theme.colors.text : theme.colors.textMuted, fontWeight: selected ? '700' : '600' }}>
                     {t(`status.${option}`)}
                   </Text>
                 </Pressable>
@@ -380,8 +370,49 @@ export default function BookDetailScreen() {
     </>
   );
 
+  const percent = readingPercent(entry);
+
   const details = (
     <>
+        {/* Reading: where I am, and the two things to do about it. */}
+        {entry.reading_status === 'reading' ? (
+          <Card>
+            {percent != null ? (
+              <View style={{ gap: theme.spacing.sm }}>
+                <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' }}>
+                  <Text style={{ fontSize: 32, lineHeight: 38, fontWeight: '800', letterSpacing: -0.5, color: theme.colors.primary }}>{percent}%</Text>
+                  {entry.page_count && entry.current_page ? (
+                    <Text variant="caption" color="textMuted">
+                      {t('reading.pageOfTotal', { page: entry.current_page, total: entry.page_count })}
+                    </Text>
+                  ) : null}
+                </View>
+                <View style={{ height: 8, borderRadius: 4, backgroundColor: theme.colors.surfaceSunken, overflow: 'hidden' }}>
+                  <View style={{ height: '100%', width: `${percent}%`, borderRadius: 4, backgroundColor: theme.colors.primary }} />
+                </View>
+              </View>
+            ) : (
+              <Text variant="body" color="textMuted">
+                {t('book.progressEmpty')}
+              </Text>
+            )}
+            <View style={{ flexDirection: 'row', gap: theme.spacing.sm, marginTop: theme.spacing.md }}>
+              <View style={{ flex: 1 }}>
+                <Button title={t('reading.actionUpdate')} variant="tint" size="sm" block onPress={() => setProgressOpen(true)} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Button
+                  title={t('reading.actionRead')}
+                  size="sm"
+                  icon="timer-outline"
+                  block
+                  onPress={() => router.push({ pathname: '/reading/timer', params: { entryId: entry.id } })}
+                />
+              </View>
+            </View>
+          </Card>
+        ) : null}
+
         {/* Review — only once there's something to review; see changeStatus()
             above for why leaving "finished" always clears rating/review too. */}
         {entry.reading_status === 'finished' ? (
@@ -396,6 +427,12 @@ export default function BookDetailScreen() {
                 </Pressable>
               }
             />
+            {entry.rating ? <Rating value={entry.rating} readOnly size={22} /> : null}
+            {entry.review ? (
+              <Text variant="body" style={{ marginTop: theme.spacing.sm }}>
+                {entry.review}
+              </Text>
+            ) : null}
           </Card>
         ) : null}
 
@@ -501,6 +538,17 @@ export default function BookDetailScreen() {
             }
           />
         </Card>
+
+        {/* Removing the copy: plain red text, away from the main actions. */}
+        <Pressable
+          onPress={confirmDelete}
+          accessibilityRole="button"
+          style={({ pressed }) => [styles.remove, pressed && { opacity: 0.6 }]}
+        >
+          <Text variant="bodyStrong" style={{ color: theme.colors.danger }}>
+            {t('book.deleteBook')}
+          </Text>
+        </Pressable>
     </>
   );
 
@@ -553,6 +601,8 @@ export default function BookDetailScreen() {
           })
         }
       />
+
+      <ProgressSheet visible={progressOpen} onClose={() => setProgressOpen(false)} entry={entry} />
 
       <ListingSheet
         key={`listing-${entry.updated_at}`}
@@ -813,7 +863,10 @@ const styles = StyleSheet.create({
   hero: { flexDirection: 'row', alignItems: 'flex-start', paddingTop: 8 },
   heroText: { flex: 1, gap: 4 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  statusRow: { flexDirection: 'row', gap: 8 },
+  statusRow: { flexDirection: 'row', gap: 2, padding: 3 },
+  facts: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 6 },
+  fact: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999 },
+  remove: { alignItems: 'center', paddingVertical: 14 },
   statusButton: { flex: 1, minWidth: 0, paddingVertical: 10, paddingHorizontal: 6, alignItems: 'center', justifyContent: 'center' },
   editCoverRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   editCoverAction: { flexDirection: 'row', alignItems: 'center', gap: 6 },

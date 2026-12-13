@@ -349,9 +349,9 @@ export default function ReadingStatsScreen() {
                 total={stats.totals.library}
                 totalLabel={t('reading.statsTotalBooks')}
                 segments={[
-                  { key: 'finished', label: t('status.finished'), count: stats.totals.finished, color: theme.colors.primary },
-                  { key: 'reading', label: t('status.reading'), count: stats.totals.reading, color: theme.colors.accent },
-                  { key: 'want', label: t('status.want_to_read'), count: stats.totals.wantToRead, color: theme.colors.borderStrong },
+                  { key: 'finished', label: t('status.finished'), count: stats.totals.finished, color: theme.colors.accent },
+                  { key: 'reading', label: t('status.reading'), count: stats.totals.reading, color: theme.colors.primary },
+                  { key: 'want', label: t('status.want_to_read'), count: stats.totals.wantToRead, color: theme.colors.info },
                 ]}
               />
             </Card>
@@ -644,13 +644,14 @@ function HeroCard({
   vsLabel: string;
 }) {
   const theme = useTheme();
-  const ink = theme.colors.textInverted;
+  // The deep-green hero card, the same focal surface as the Reading tab's current book.
+  const ink = theme.colors.onHero;
   const chipBackground = `${ink}2E`;
 
   return (
     <View
       style={{
-        backgroundColor: theme.colors.primary,
+        backgroundColor: theme.colors.hero,
         borderRadius: theme.radius.xl,
         padding: theme.spacing.xl,
         gap: theme.spacing.lg,

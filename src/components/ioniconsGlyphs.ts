@@ -7,6 +7,7 @@ export const ioniconsGlyphs = {
   'arrow-back': 61735,
   'body': 61855,
   'book-outline': 61862,
+  'bookmark': 61864,
   'call-outline': 61913,
   'camera': 61915,
   'camera-outline': 61916,

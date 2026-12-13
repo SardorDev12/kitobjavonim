@@ -164,3 +164,9 @@ export function isValidIsbn(raw: string): boolean {
 export function foldForSearch(text: string): string {
   return text.toLowerCase().replace(/['’‘ʻʼ`´]/g, "'");
 }
+
+/** Reading progress as a 0-100 whole number: page-based when the total is known, else the older percent field. */
+export function readingPercent(entry: { page_count: number | null; current_page: number | null; progress_percent: number | null }): number | null {
+  const raw = entry.page_count && entry.current_page ? Math.round((entry.current_page / entry.page_count) * 100) : entry.progress_percent;
+  return raw == null ? null : Math.max(0, Math.min(100, raw));
+}

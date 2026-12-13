@@ -9,6 +9,7 @@ import {
   normalizeIsbn,
   parseAuthors,
   parsePriceInput,
+  readingPercent,
 } from './format';
 
 // formatPrice joins every piece — thousands groups, and the number/currency
@@ -160,5 +161,20 @@ describe('formatWeekRange', () => {
 
   it('spells out the start month when the week crosses a month boundary', () => {
     expect(formatWeekRange(new Date('2026-03-30'), new Date('2026-04-05'), 'en')).toBe('30 Mar–5 Apr 2026');
+  });
+});
+
+describe('readingPercent', () => {
+  it('uses the page numbers when the total is known', () => {
+    expect(readingPercent({ page_count: 351, current_page: 100, progress_percent: null })).toBe(28);
+  });
+
+  it('falls back to the older percent field', () => {
+    expect(readingPercent({ page_count: null, current_page: null, progress_percent: 40 })).toBe(40);
+  });
+
+  it('is null when nothing is tracked, and clamped to 0-100', () => {
+    expect(readingPercent({ page_count: null, current_page: null, progress_percent: null })).toBeNull();
+    expect(readingPercent({ page_count: 100, current_page: 250, progress_percent: null })).toBe(100);
   });
 });

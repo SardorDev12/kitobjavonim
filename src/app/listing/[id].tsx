@@ -30,11 +30,12 @@ import { useI18n } from '@/lib/i18n';
 import { useUpdateUserBook } from '@/lib/queries/library';
 import { useListing, useListingPhotos, useReportListing, useRequestContact } from '@/lib/queries/listings';
 import { useLocationOptions } from '@/lib/queries/reference';
-import { useTheme } from '@/theme';
+import { useLayout, useTheme } from '@/theme';
 import type { ContactChannel, ContactDetails } from '@/types/database';
 
 export default function ListingDetailScreen() {
   const theme = useTheme();
+  const { isWide } = useLayout();
   const { t, locale } = useI18n();
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -142,8 +143,17 @@ export default function ListingDetailScreen() {
 
       <Screen size="detail" scroll>
       <View style={{ gap: theme.spacing.xl, paddingBottom: theme.spacing.lg }}>
-        <View style={[styles.hero, { gap: theme.spacing.lg }]}>
-          <BookCover uri={listing.cover_url} title={listing.title} width={120} radius={theme.radius.md} />
+        <View style={[styles.hero, { gap: theme.spacing.lg }, !isWide && { flexDirection: 'column', alignItems: 'stretch' }]}>
+          {/* On phones the cover sits centred on a quiet stage above the text, as on the Exchange cards. */}
+          <View
+            style={
+              isWide
+                ? undefined
+                : { alignItems: 'center', backgroundColor: theme.colors.surfaceSunken, borderRadius: theme.radius.xl, paddingVertical: theme.spacing.lg }
+            }
+          >
+            <BookCover uri={listing.cover_url} title={listing.title} width={isWide ? 120 : 132} radius={theme.radius.md} />
+          </View>
 
           <View style={styles.heroText}>
             <Text variant="title">{listing.title}</Text>
@@ -166,7 +176,7 @@ export default function ListingDetailScreen() {
             </View>
 
             {isSale && listing.sale_price !== null ? (
-              <Text variant="title" color="primary" style={{ marginTop: theme.spacing.sm }}>
+              <Text style={{ marginTop: theme.spacing.sm, fontSize: 24, lineHeight: 30, fontWeight: '800', letterSpacing: -0.3, color: theme.colors.primary }}>
                 {formatPrice(listing.sale_price, locale, listing.sale_currency)}
                 {listing.price_negotiable ? (
                   <Text variant="caption" color="textMuted">

@@ -67,3 +67,14 @@ before implementing. Verify visually in the browser harness when possible and sa
 - Grid tile (`ListingCard`): a bordered card on `theme.layer.card`; the cover sits on a `surfaceSunken` stage with the swap badge in its corner for exchange listings.
   Price is bold green on its own line with the condition chip under it; a negotiable price shows "Narx kelishiladi" instead of "~".
 - List row (`ListingRow`): same price treatment; the place line starts with the owner's name.
+
+## Library grid, book page, listing page, statistics
+
+- **Library grid tile** (`BookGridCard`): a thin gold progress bar along the bottom of a reading book's cover, a gold check on a finished one, a blue bookmark on a wishlist one,
+  and one short chip under the author (`28%`, `★ 5` or "Oʻqilgan"). The old green "read" dot is gone because green now means reading. Select mode hides the badges.
+- **Book page** (`app/book/[id].tsx`): facts as small pills (pages, time read), the reading status as one segmented control (sunken track, raised chosen status), a progress card with
+  "Yangilash" (opens the shared `ProgressSheet`) and "Mutolaa" while reading, rating and review shown on the card when finished, and "Kutubxonadan olib tashlash" as red text at the bottom
+  instead of a trash icon in the header.
+- **Listing page** (`app/listing/[id].tsx`): on phones the cover sits centred on a sunken stage above the text; the price is larger.
+- **Statistics**: the headline card uses the `hero` surface, and the library split uses the shared status colors (gold finished, green reading, blue wishlist).
+- `ProgressSheet` lives in `src/components/ProgressSheet.tsx` and is used by the Reading tab and the book page.
