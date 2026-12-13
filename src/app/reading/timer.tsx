@@ -167,17 +167,10 @@ export default function ReadingTimerScreen() {
 
   return (
     <View style={[styles.fill, { backgroundColor: C.background, paddingTop: insets.top + 12, paddingBottom: insets.bottom + 24 }]}>
-      <View style={styles.top}>
-        <View style={[styles.pill, { backgroundColor: C.surfaceRaised, borderColor: C.border }]}>
-          {entry ? <BookCover uri={entry.cover_url} title={entry.title} authors={entry.authors} width={20} radius={3} /> : null}
-          <Text variant="label" numberOfLines={1} style={{ color: C.text, maxWidth: width - 160 }}>
-            {entry?.title ?? ''}
-          </Text>
-        </View>
-      </View>
+      <TimerTop entry={entry} onClose={confirmQuit} />
 
       <View style={styles.middle}>
-        <ProgressRing size={ringSize} progress={elapsed / session.durationSec} color={C.primary} trackColor={C.borderStrong} thickness={14} segments={120}>
+        <ProgressRing size={ringSize} progress={elapsed / session.durationSec} color={paused ? C.accent : C.primary} trackColor={C.borderStrong} thickness={14} segments={120}>
           <Text style={{ fontSize: Math.round(ringSize * 0.23), lineHeight: Math.round(ringSize * 0.27), fontWeight: '800', letterSpacing: -1, color: C.text, fontVariant: ['tabular-nums'] }}>
             {clock(remaining)}
           </Text>
@@ -186,16 +179,30 @@ export default function ReadingTimerScreen() {
           </Text>
         </ProgressRing>
 
-        <Text variant="body" style={{ color: C.textMuted, textAlign: 'center', marginTop: 28, paddingHorizontal: 32 }}>
+        {paused ? (
+          <View style={[styles.pausedBadge, { backgroundColor: C.accentSoft }]}>
+            <Ionicons name="pause" size={14} color={C.accentOnSoft} />
+            <Text variant="label" style={{ color: C.accentOnSoft, fontWeight: '700' }}>
+              {t('reading.timer.pause')}
+            </Text>
+          </View>
+        ) : null}
+
+        <Text variant="body" style={{ color: C.textMuted, textAlign: 'center', marginTop: paused ? 16 : 28, paddingHorizontal: 32 }}>
           {t('reading.timer.hint')}
         </Text>
         {session.coSessionId ? <CoMembersRow sessionId={session.coSessionId} /> : null}
       </View>
 
       <View style={styles.actions}>
-        <RoundButton icon={paused ? 'play' : 'pause'} label={paused ? t('reading.timer.resume') : t('reading.timer.pause')} onPress={paused ? () => resumeSession() : () => pauseSession()} />
-        <RoundButton icon="checkmark" label={t('reading.timer.finish')} accent onPress={() => finishEarly()} />
-        <RoundButton icon="close" label={t('reading.timer.close')} onPress={confirmQuit} />
+        <TimerAction icon="checkmark" label={t('reading.timer.finish')} tone="tonal" onPress={() => finishEarly()} />
+        <TimerAction
+          icon={paused ? 'play' : 'pause'}
+          label={paused ? t('reading.timer.resume') : t('reading.timer.pause')}
+          tone="primary"
+          grow
+          onPress={paused ? () => resumeSession() : () => pauseSession()}
+        />
       </View>
     </View>
   );
@@ -211,14 +218,7 @@ function ReadyView({ entry, onStart, onClose }: { entry: import('@/types/databas
 
   return (
     <View style={[styles.fill, { backgroundColor: C.background, paddingTop: insets.top + 12, paddingBottom: insets.bottom + 24 }]}>
-      <View style={styles.top}>
-        <View style={[styles.pill, { backgroundColor: C.surfaceRaised, borderColor: C.border }]}>
-          {entry ? <BookCover uri={entry.cover_url} title={entry.title} authors={entry.authors} width={20} radius={3} /> : null}
-          <Text variant="label" numberOfLines={1} style={{ color: C.text, maxWidth: width - 160 }}>
-            {entry?.title ?? ''}
-          </Text>
-        </View>
-      </View>
+      <TimerTop entry={entry} onClose={onClose} />
       <View style={styles.middle}>
         <ProgressRing size={ringSize} progress={0} color={C.primary} trackColor={C.borderStrong} thickness={14} segments={120}>
           <Text style={{ fontSize: Math.round(ringSize * 0.23), lineHeight: Math.round(ringSize * 0.27), fontWeight: '800', letterSpacing: -1, color: C.text, fontVariant: ['tabular-nums'] }}>
@@ -230,29 +230,74 @@ function ReadyView({ entry, onStart, onClose }: { entry: import('@/types/databas
         </Text>
       </View>
       <View style={styles.actions}>
-        <RoundButton icon="play" label={t('reading.timer.begin')} accent onPress={onStart} />
-        <RoundButton icon="close" label={t('reading.timer.close')} onPress={onClose} />
+        <TimerAction icon="play" label={t('reading.timer.begin')} tone="primary" grow onPress={onStart} />
       </View>
     </View>
   );
 }
 
-function RoundButton({ icon, label, onPress, accent = false }: { icon: 'play' | 'pause' | 'checkmark' | 'close'; label: string; onPress: () => void; accent?: boolean }) {
+/** Top row: a close X on the left (where thumbs and habit expect it), the book in the middle. */
+function TimerTop({ entry, onClose }: { entry: import('@/types/database').LibraryEntry | null; onClose: () => void }) {
   const { colors: C } = useTheme();
+  const { t } = useI18n();
+  const { width } = useLayout();
   return (
-    <View style={{ alignItems: 'center', gap: 8 }}>
+    <View style={styles.top}>
       <Pressable
-        onPress={onPress}
+        onPress={onClose}
         accessibilityRole="button"
-        accessibilityLabel={label}
-        style={({ pressed }) => [styles.round, { backgroundColor: C.surfaceRaised, borderColor: C.border }, pressed && { opacity: 0.7 }]}
+        accessibilityLabel={t('reading.timer.close')}
+        hitSlop={6}
+        style={({ pressed }) => [styles.closeButton, { backgroundColor: C.surfaceRaised, borderColor: C.border, borderWidth: 1 }, pressed && { opacity: 0.7 }]}
       >
-        <Ionicons name={icon} size={28} color={accent ? C.primary : C.text} />
+        <Ionicons name="close" size={22} color={C.text} />
       </Pressable>
-      <Text variant="caption" style={{ color: C.textMuted }}>
+      <View style={styles.pillWrap}>
+        <View style={[styles.pill, { backgroundColor: C.surfaceRaised, borderColor: C.border }]}>
+          {entry ? <BookCover uri={entry.cover_url} title={entry.title} authors={entry.authors} width={20} radius={3} /> : null}
+          <Text variant="label" numberOfLines={1} style={{ color: C.text, maxWidth: Math.min(width, 460) - 200 }}>
+            {entry?.title ?? ''}
+          </Text>
+        </View>
+      </View>
+      <View style={styles.closeButton} />
+    </View>
+  );
+}
+
+/** The bottom buttons: one big solid main action, optionally with a tonal one beside it. */
+function TimerAction({
+  icon,
+  label,
+  tone,
+  grow = false,
+  onPress,
+}: {
+  icon: 'play' | 'pause' | 'checkmark';
+  label: string;
+  tone: 'primary' | 'tonal';
+  grow?: boolean;
+  onPress: () => void;
+}) {
+  const { colors: C } = useTheme();
+  const primary = tone === 'primary';
+  const ink = primary ? C.textInverted : C.primaryOnSoft;
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      style={({ pressed }) => [
+        styles.action,
+        { backgroundColor: primary ? C.primary : C.primarySoft, flexGrow: grow ? 1.15 : 1 },
+        pressed && { opacity: 0.8 },
+      ]}
+    >
+      <Ionicons name={icon} size={22} color={ink} />
+      <Text variant="bodyStrong" numberOfLines={1} style={{ color: ink }}>
         {label}
       </Text>
-    </View>
+    </Pressable>
   );
 }
 
@@ -434,11 +479,14 @@ function StepButton({ label, onPress }: { label: string; onPress: () => void }) 
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20 },
+  top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, width: '100%', maxWidth: 500, alignSelf: 'center' },
+  pillWrap: { flex: 1, alignItems: 'center', minWidth: 0 },
+  closeButton: { width: 40, height: 40, borderRadius: 20, borderWidth: 0, alignItems: 'center', justifyContent: 'center' },
+  pausedBadge: { flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 99, paddingVertical: 5, paddingHorizontal: 12, marginTop: 16 },
   pill: { flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderRadius: 99, paddingVertical: 6, paddingLeft: 8, paddingRight: 14 },
   middle: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  actions: { flexDirection: 'row', justifyContent: 'center', gap: 26 },
-  round: { width: 68, height: 68, borderRadius: 34, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  actions: { flexDirection: 'row', gap: 10, paddingHorizontal: 20, width: '100%', maxWidth: 500, alignSelf: 'center' },
+  action: { flexBasis: 0, minWidth: 0, height: 56, borderRadius: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   doneColumn: { width: '100%', maxWidth: 460, gap: 20 },
   bookChip: { flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderRadius: 99, paddingVertical: 5, paddingLeft: 6, paddingRight: 12, marginTop: 6 },
   statRow: { flexDirection: 'row', gap: 10 },
