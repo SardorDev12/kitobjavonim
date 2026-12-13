@@ -44,6 +44,17 @@ export const palette = {
 
     accent: '#A98427',
     accentSoft: '#F4EBD2',
+    // Gold as text on accentSoft (the plain accent is for icons and is too light for small text).
+    accentOnSoft: '#80621A',
+    // Blue for the wishlist ("want to read").
+    info: '#33607F',
+    infoSoft: '#DDE8F0',
+
+    // The one deep-green focal card (the book you are reading), with its own text and gold button colors.
+    hero: '#143F32',
+    onHero: '#F4F2E9',
+    heroAccent: '#EBCB7F',
+    onHeroAccent: '#2A2108',
 
     success: '#2A7048',
     successSoft: '#DDEEE3',
@@ -81,6 +92,14 @@ export const palette = {
 
     accent: '#E2C37C',
     accentSoft: '#342E1A',
+    accentOnSoft: '#E2C37C',
+    info: '#8DB6D9',
+    infoSoft: '#25313C',
+
+    hero: '#1F4A3C',
+    onHero: '#EEF2EF',
+    heroAccent: '#EBCB7F',
+    onHeroAccent: '#2A2108',
 
     success: '#7CC298',
     successSoft: '#243628',

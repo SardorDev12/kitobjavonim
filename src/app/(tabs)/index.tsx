@@ -140,7 +140,6 @@ const styles = StyleSheet.create({
   center: { alignItems: 'center' },
   column: { width: '100%', maxWidth: COLUMN_MAX_WIDTH, alignSelf: 'center' },
   header: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  glow: { position: 'absolute', borderRadius: 999 },
   goal: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, marginTop: 4 },
   streak: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 9, paddingVertical: 3 },
   iconButton: { width: 40, height: 40, borderRadius: 20, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
@@ -257,61 +256,70 @@ function GoalSheet({ visible, onClose, goal }: { visible: boolean; onClose: () =
   );
 }
 
-/** One of the three equal action tiles: a centred icon with its title underneath. */
-function ActionTile({
-  icon,
-  label,
-  accessibilityLabel,
-  onPress,
-  primary = false,
-  disabled,
-  busy,
-}: {
-  icon: 'timer-outline' | 'refresh' | 'checkmark';
-  label: string;
-  accessibilityLabel?: string;
-  onPress: () => void;
-  primary?: boolean;
-  disabled?: boolean;
-  busy?: boolean;
-}) {
+/** The single big action of the hero card: a gold button on the deep-green card. */
+function HeroButton({ label, accessibilityLabel, onPress }: { label: string; accessibilityLabel?: string; onPress: () => void }) {
   const theme = useTheme();
-  const ink = primary ? theme.colors.textInverted : theme.colors.text;
   return (
     <Pressable
       onPress={onPress}
-      disabled={disabled}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? label}
       style={({ pressed }) => [
         {
-          flexGrow: 1,
-          flexShrink: 1,
-          flexBasis: 0,
-          minWidth: 0,
-          height: 66,
+          height: 52,
           borderRadius: theme.radius.lg,
-          borderWidth: 1,
-          borderColor: primary ? theme.colors.primary : theme.colors.border,
-          backgroundColor: primary ? theme.colors.primary : theme.colors.surfaceRaised,
+          backgroundColor: theme.colors.heroAccent,
+          flexDirection: 'row',
           alignItems: 'center',
           justifyContent: 'center',
-          gap: 4,
+          gap: 8,
         },
-        pressed && { opacity: 0.7 },
+        pressed && { opacity: 0.85 },
       ]}
     >
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, height: 26 }}>
-        {busy ? <ActivityIndicator size="small" color={theme.colors.primary} /> : <Ionicons name={icon} size={22} color={ink} />}
-      </View>
-      <Text variant="caption" numberOfLines={1} style={{ color: primary ? ink : theme.colors.textMuted, fontWeight: '600' }}>
+      <Ionicons name="timer-outline" size={22} color={theme.colors.onHeroAccent} />
+      <Text variant="bodyStrong" numberOfLines={1} style={{ color: theme.colors.onHeroAccent }}>
         {label}
       </Text>
     </Pressable>
   );
 }
 
-/** "Mutolaa ⏱ 30" starts a 30-minute session (the timer page starts it); while one runs it shows the time left and returns to it. */
+/** A quiet secondary action under the hero card (update the page, finish the book). */
+function QuietAction({
+  icon,
+  label,
+  accessibilityLabel,
+  onPress,
+  disabled,
+  busy,
+}: {
+  icon: 'refresh' | 'checkmark';
+  label: string;
+  accessibilityLabel?: string;
+  onPress: () => void;
+  disabled?: boolean;
+  busy?: boolean;
+}) {
+  const theme = useTheme();
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={disabled}
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel ?? label}
+      hitSlop={8}
+      style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, paddingHorizontal: 8 }, pressed && { opacity: 0.6 }]}
+    >
+      {busy ? <ActivityIndicator size="small" color={theme.colors.primary} /> : <Ionicons name={icon} size={18} color={theme.colors.primary} />}
+      <Text variant="label" style={{ color: theme.colors.primary, fontWeight: '700' }}>
+        {label}
+      </Text>
+    </Pressable>
+  );
+}
+
+/** "Mutolaa · 30" starts a 30-minute session (the timer page starts it); while one runs it shows the time left and returns to it. */
 function TimerButton({ entry }: { entry: LibraryEntry }) {
   const { t } = useI18n();
   const router = useRouter();
@@ -320,9 +328,7 @@ function TimerButton({ entry }: { entry: LibraryEntry }) {
   const left = session ? remainingSeconds(session, now) : 0;
   const time = `${String(Math.floor(left / 60)).padStart(2, '0')}:${String(left % 60).padStart(2, '0')}`;
   return (
-    <ActionTile
-      primary
-      icon="timer-outline"
+    <HeroButton
       label={`${t('reading.actionRead')} · ${session ? (left > 0 ? time : '✓') : '30'}`}
       accessibilityLabel={session ? t('reading.timer.banner', { time }) : t('reading.timer.start')}
       onPress={() => router.push(session ? '/reading/timer' : { pathname: '/reading/timer', params: { entryId: entry.id } })}
@@ -529,76 +535,67 @@ function HeroReading({ entry, onUpdate }: { entry: LibraryEntry; onUpdate: () =>
   const percent = useMemo(() => effectivePercent(entry), [entry]);
   const total = effectiveTotal(entry);
   const paceEstimate = useMemo(() => describePace(entry, t), [entry, t]);
-  const coverWidth = isWide ? 150 : 128;
-  const coverHeight = Math.round(coverWidth * 1.5);
+  const coverWidth = isWide ? 104 : 92;
   const clamped = percent == null ? null : Math.max(0, Math.min(100, percent));
 
   return (
-    <View style={{ alignItems: 'center', paddingTop: theme.spacing.md }}>
-      <Pressable
-        onPress={() => router.push(`/book/${entry.id}`)}
-        accessibilityRole="button"
-        accessibilityLabel={entry.title}
-        style={({ pressed }) => [{ alignItems: 'center' }, pressed && { opacity: 0.7 }]}
-      >
-        <View style={{ width: coverWidth + 120, height: coverHeight + 36, alignItems: 'center', justifyContent: 'center' }}>
-          {/* A soft glow in the brand green: two stacked, translucent discs. */}
-          <View style={[styles.glow, { width: coverHeight + 36, height: coverHeight + 36, backgroundColor: theme.colors.primary, opacity: 0.09 }]} />
-          <View style={[styles.glow, { width: coverHeight - 24, height: coverHeight - 24, backgroundColor: theme.colors.primary, opacity: 0.13 }]} />
+    <View style={{ paddingTop: theme.spacing.md }}>
+      <View style={{ backgroundColor: theme.colors.hero, borderRadius: theme.radius.xl + 2, padding: theme.spacing.lg, gap: theme.spacing.lg, ...theme.shadow.card }}>
+        <Pressable
+          onPress={() => router.push(`/book/${entry.id}`)}
+          accessibilityRole="button"
+          accessibilityLabel={entry.title}
+          style={({ pressed }) => [{ flexDirection: 'row', gap: theme.spacing.lg }, pressed && { opacity: 0.85 }]}
+        >
           <View style={{ borderRadius: theme.radius.md, ...theme.shadow.raised }}>
             <BookCover uri={entry.cover_url} title={entry.title} authors={entry.authors} width={coverWidth} radius={theme.radius.md} />
           </View>
-        </View>
-
-        <Text variant="title" numberOfLines={2} style={{ textAlign: 'center', marginTop: theme.spacing.sm }}>
-          {entry.title}
-        </Text>
-        {entry.authors.length > 0 ? (
-          <Text variant="body" color="textMuted" numberOfLines={1} style={{ textAlign: 'center' }}>
-            {formatAuthors(entry.authors)}
-          </Text>
-        ) : null}
-      </Pressable>
-
-      <View style={{ width: '100%', marginTop: theme.spacing.lg }}>
-        {clamped != null ? (
-          <>
-            <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' }}>
-              <Text style={{ fontSize: 36, lineHeight: 42, fontWeight: '800', letterSpacing: -0.5, color: theme.colors.primary }}>
-                {clamped}%
-              </Text>
-              {total && entry.current_page ? (
-                <Text variant="caption" color="textMuted">
-                  {t('reading.pageOfTotal', { page: entry.current_page, total })}
-                </Text>
-              ) : null}
-            </View>
-            <View style={{ height: 12, borderRadius: 6, backgroundColor: theme.colors.surfaceSunken, overflow: 'hidden', marginTop: 6 }}>
-              <View style={{ height: '100%', width: `${clamped}%`, borderRadius: 6, backgroundColor: theme.colors.primary }} />
-            </View>
-            {paceEstimate ? (
-              <Text variant="caption" color="textSubtle" style={{ marginTop: 8 }}>
-                {paceEstimate}
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Text variant="heading" numberOfLines={3} style={{ color: theme.colors.onHero }}>
+              {entry.title}
+            </Text>
+            {entry.authors.length > 0 ? (
+              <Text variant="caption" numberOfLines={1} style={{ color: theme.colors.onHero, opacity: 0.75, marginTop: 2 }}>
+                {formatAuthors(entry.authors)}
               </Text>
             ) : null}
-          </>
-        ) : (
-          <Text variant="body" color="textMuted" style={{ textAlign: 'center' }}>
-            {t('book.progressEmpty')}
+            {clamped != null ? (
+              <View style={{ marginTop: 'auto', paddingTop: theme.spacing.md }}>
+                <Text style={{ fontSize: 36, lineHeight: 40, fontWeight: '800', letterSpacing: -0.5, color: theme.colors.onHero }}>{clamped}%</Text>
+                {total && entry.current_page ? (
+                  <Text variant="caption" style={{ color: theme.colors.onHero, opacity: 0.75, marginTop: 2 }}>
+                    {t('reading.pageOfTotal', { page: entry.current_page, total })}
+                  </Text>
+                ) : null}
+                <View style={{ height: 6, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.2)', overflow: 'hidden', marginTop: 8 }}>
+                  <View style={{ height: '100%', width: `${clamped}%`, borderRadius: 3, backgroundColor: theme.colors.heroAccent }} />
+                </View>
+              </View>
+            ) : (
+              <Text variant="caption" style={{ color: theme.colors.onHero, opacity: 0.75, marginTop: 'auto' }}>
+                {t('book.progressEmpty')}
+              </Text>
+            )}
+          </View>
+        </Pressable>
+
+        {paceEstimate ? (
+          <Text variant="caption" style={{ color: theme.colors.onHero, opacity: 0.7, marginTop: -theme.spacing.sm }}>
+            {paceEstimate}
           </Text>
-        )}
+        ) : null}
+
+        <TimerButton entry={entry} />
       </View>
 
-      <View style={{ flexDirection: 'row', gap: theme.spacing.sm, marginTop: theme.spacing.lg, width: '100%' }}>
-        <TimerButton entry={entry} />
-        <ActionTile icon="refresh" label={t('reading.actionUpdate')} accessibilityLabel={t('reading.updateProgress')} onPress={onUpdate} />
-        <ActionTile icon="checkmark" label={t('reading.actionFinish')} accessibilityLabel={t('reading.finishBook')} onPress={finish} disabled={finishing} busy={finishing} />
+      <View style={{ flexDirection: 'row', justifyContent: 'center', gap: theme.spacing.xl, marginTop: theme.spacing.sm }}>
+        <QuietAction icon="refresh" label={t('reading.actionUpdate')} accessibilityLabel={t('reading.updateProgress')} onPress={onUpdate} />
+        <QuietAction icon="checkmark" label={t('reading.actionFinish')} accessibilityLabel={t('reading.finishBook')} onPress={finish} disabled={finishing} busy={finishing} />
       </View>
     </View>
   );
 }
 
-/** Another book in progress: small cover, title, thin bar; tap opens the book, the % opens the page editor. */
 function ReadingMiniRow({ entry, onUpdate }: { entry: LibraryEntry; onUpdate: () => void }) {
   const theme = useTheme();
   const router = useRouter();

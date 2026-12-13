@@ -10,7 +10,8 @@ import { useLayout, useTheme } from '@/theme';
 import type { LibraryEntry } from '@/types/database';
 
 import { BookCover } from './BookCover';
-import { Text } from './ui';
+import { Chip, Text } from './ui';
+import { STATUS_TONE } from './ui/Chip';
 
 /**
  * Column sizes shared by the header and every row so they line up. The title
@@ -141,6 +142,7 @@ export const BookTableRow = memo(function BookTableRow({
       </View>
 
       <View style={[COLUMNS.status, { flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }]}>
+        <Chip readOnly tone={STATUS_TONE[entry.reading_status]} label={t(`status.${entry.reading_status}`)} />
         {isListed ? (
           <Ionicons
             name={entry.availability_type === 'exchange' ? 'swap-horizontal' : 'pricetag'}

@@ -13,10 +13,14 @@ export type ChipProps = {
   icon?: keyof typeof Ionicons.glyphMap;
   /** Static badge rather than a control — renders without press feedback. */
   readOnly?: boolean;
-  tone?: 'neutral' | 'primary' | 'success' | 'warning' | 'danger';
+  tone?: 'neutral' | 'primary' | 'success' | 'warning' | 'danger' | 'gold' | 'info';
+  /** A small colored dot before the label (status filters). */
+  dotColor?: string;
+  /** A count shown after the label. */
+  count?: number;
 };
 
-export function Chip({ label, selected = false, onPress, icon, readOnly = false, tone = 'neutral' }: ChipProps) {
+export function Chip({ label, selected = false, onPress, icon, readOnly = false, tone = 'neutral', dotColor, count }: ChipProps) {
   const theme = useTheme();
 
   const toneColors = {
@@ -25,6 +29,8 @@ export function Chip({ label, selected = false, onPress, icon, readOnly = false,
     success: { bg: theme.colors.successSoft, fg: theme.colors.success },
     warning: { bg: theme.colors.warningSoft, fg: theme.colors.warning },
     danger: { bg: theme.colors.dangerSoft, fg: theme.colors.danger },
+    gold: { bg: theme.colors.accentSoft, fg: theme.colors.accentOnSoft },
+    info: { bg: theme.colors.infoSoft, fg: theme.colors.info },
   }[tone];
 
   // Dark mode: a selected chip is a tonal fill (not a second solid mint block next to the main
@@ -48,10 +54,16 @@ export function Chip({ label, selected = false, onPress, icon, readOnly = false,
         },
       ]}
     >
+      {dotColor ? <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: dotColor }} /> : null}
       {icon ? <Ionicons name={icon} size={readOnly ? 12 : 14} color={foreground} /> : null}
       <Text variant={readOnly ? 'micro' : 'label'} style={{ color: foreground }} numberOfLines={1}>
         {label}
       </Text>
+      {count != null ? (
+        <Text variant={readOnly ? 'micro' : 'label'} style={{ color: foreground, opacity: 0.7 }} numberOfLines={1}>
+          {count}
+        </Text>
+      ) : null}
     </View>
   );
 
@@ -90,3 +102,10 @@ const styles = StyleSheet.create({
   hover: { opacity: 0.85 },
   row: { flexGrow: 0 },
 });
+
+/** The chip tone and dot color that stand for each reading status, so a status looks the same everywhere. */
+export const STATUS_TONE = { want_to_read: 'info', reading: 'primary', finished: 'gold' } as const;
+export function useStatusDot() {
+  const theme = useTheme();
+  return { want_to_read: theme.colors.info, reading: theme.colors.primary, finished: theme.colors.accent } as const;
+}

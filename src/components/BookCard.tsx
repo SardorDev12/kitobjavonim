@@ -10,6 +10,7 @@ import type { LibraryEntry } from '@/types/database';
 
 import { BookCover } from './BookCover';
 import { Chip, Text } from './ui';
+import { STATUS_TONE } from './ui/Chip';
 import type { PressableState } from '@/lib/hover';
 
 /**
@@ -93,6 +94,7 @@ export const BookCard = memo(function BookCard({
         ) : null}
 
         <View style={styles.meta}>
+          <Chip readOnly tone={STATUS_TONE[entry.reading_status]} label={t(`status.${entry.reading_status}`)} />
           {isListed ? (
             <Chip
               readOnly

@@ -53,3 +53,10 @@ not a real phone, and some predate later tweaks — when a screenshot and the co
 
 When asked to "give design", produce a mockup (HTML → screenshot for desktop, phone, phone dark) and wait for approval
 before implementing. Verify visually in the browser harness when possible and say plainly what was not checked on a real device.
+
+## Reading tab hero and status colors (light and dark)
+
+- The book you are reading is the one deep-green card (`hero`, `onHero`, `heroAccent`, `onHeroAccent`): cover, title, percentage, bar and a single gold start button.
+  "Yangilash" and "Yakunlash" are quiet text actions under the card.
+- A reading status has one color everywhere: reading = green (`primarySoft`), finished = gold (`accentSoft` with `accentOnSoft` text),
+  wishlist = blue (`infoSoft` with `info` text). Library filter chips carry the status dot and a count; list rows and table rows show a status chip.

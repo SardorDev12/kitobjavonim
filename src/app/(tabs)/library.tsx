@@ -11,6 +11,7 @@ import { BookCompactRow, COMPACT_FIELDS, type CompactField } from '@/components/
 import { BookGridCard } from '@/components/BookGridCard';
 import { GALLERY_TILE_WIDTH, GALLERY_TILE_WIDTH_WIDE } from '@/components/BookCover';
 import { BookTableHeader, BookTableRow } from '@/components/BookTableRow';
+import { useStatusDot } from '@/components/ui/Chip';
 import { Chip, Divider, EmptyState, ListRow, ScreenSkeleton, Sheet, Text, TextField } from '@/components/ui';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { confirmDialog } from '@/features/dialog/dialog';
@@ -99,6 +100,7 @@ export default function LibraryScreen() {
   const [viewMode, setViewModeState] = useState<ViewMode>('list');
   const [compactField, setCompactFieldState] = useState<CompactField>('pages');
   const [viewMenuOpen, setViewMenuOpen] = useState(false);
+  const statusDot = useStatusDot();
   const [filterOrder, setFilterOrder] = useState<LibraryFilter[]>(REORDERABLE_FILTERS);
 
   // Multiselect — entered via the header button or a long-press on any card.
@@ -245,6 +247,13 @@ export default function LibraryScreen() {
     () => selectLibrary(data ?? [], { filter, sort, search }),
     [data, filter, sort, search]
   );
+
+  // How many books each filter chip would show (ignoring the search box).
+  const filterCounts = useMemo(() => {
+    const counts: Partial<Record<LibraryFilter, number>> = { all: (data ?? []).length };
+    for (const key of filterOrder) counts[key] = selectLibrary(data ?? [], { filter: key, sort, search: '' }).length;
+    return counts;
+  }, [data, filterOrder, sort]);
 
   const isFiltered = filter !== 'all' || search.trim().length > 0;
   const total = data?.length ?? 0;
@@ -458,7 +467,7 @@ export default function LibraryScreen() {
           gap: theme.spacing.sm,
         }}
       >
-        <Chip label={t('library.filter.all')} selected={filter === 'all'} onPress={() => {
+        <Chip label={t('library.filter.all')} count={filterCounts.all} selected={filter === 'all'} onPress={() => {
             // Back to the top of the list: animated when "Hammasi" is already selected, instant when switching.
             listRef.current?.scrollToOffset({ offset: 0, animated: filter === 'all' });
             setFilter('all');
@@ -483,7 +492,7 @@ export default function LibraryScreen() {
                 setFilter(item);
               }}
             >
-              <Chip label={t(`library.filter.${item}`)} selected={filter === item} />
+              <Chip label={t(`library.filter.${item}`)} count={filterCounts[item]} dotColor={(statusDot as Record<string, string | undefined>)[item]} selected={filter === item} />
             </Pressable>
           )}
         />

@@ -26,9 +26,14 @@ const PAIRS: [ColorName, ColorName, number, string][] = [
   ['primary', 'background', 4.5, 'links, the primary color as text'],
   ['primaryOnSoft', 'primarySoft', 4.5, 'labels on the soft tint (chips, active tab)'],
   ['success', 'successSoft', 4.5, 'success text on its tint'],
+  ['accentOnSoft', 'accentSoft', 4.5, 'finished status label'],
+  ['info', 'infoSoft', 4.5, 'wishlist status label'],
   ['danger', 'dangerSoft', 4.5, 'danger text on its tint'],
   ['warning', 'warningSoft', 4.5, 'warning text on its tint'],
   ['accent', 'background', 3, 'gilt icons on the page'],
+  ['onHero', 'hero', 4.5, 'text on the focal hero card'],
+  ['heroAccent', 'hero', 3, 'progress bar and gold on the hero card'],
+  ['onHeroAccent', 'heroAccent', 4.5, 'label on the gold hero button'],
 ];
 
 describe.each(['light', 'dark'] as const)('%s palette', (mode) => {
