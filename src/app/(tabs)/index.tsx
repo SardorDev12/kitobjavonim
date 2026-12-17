@@ -1,7 +1,7 @@
 import Ionicons from '@/components/Ionicons';
 import { useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, FlatList, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BookCover } from '@/components/BookCover';
@@ -79,6 +79,7 @@ export default function ReadingTrackerScreen() {
           <Text variant="display" style={{ flex: 1 }}>
             {t('reading.title')}
           </Text>
+          <StreakPill />
           <PeopleButton />
           <Pressable
             onPress={() => router.push('/reading/stats')}
@@ -115,8 +116,8 @@ export default function ReadingTrackerScreen() {
                   </View>
                 ) : null}
                 <CoInviteCards />
-                <GoalCard />
                 <HeroReading entry={heroEntry} onUpdate={() => setActiveEntry(heroEntry)} />
+                <UpNext />
                 <FriendsNow />
                 {restInProgress.length > 0 ? (
                   <Text variant="micro" color="textSubtle" style={{ letterSpacing: 0.8, marginTop: theme.spacing.xl, marginBottom: theme.spacing.sm }}>
@@ -148,14 +149,29 @@ const styles = StyleSheet.create({
 
 const GOAL_PRESETS = [15, 30, 45];
 
-/** Today's reading minutes against the daily goal, and the streak. Tap to change the goal. */
-function GoalCard() {
+/** The reading streak in days, in the header. Hidden until there is one. */
+function StreakPill() {
+  const theme = useTheme();
+  const { t } = useI18n();
+  const streak = minutesStreak(useMinutesLog());
+  if (streak <= 0) return null;
+  return (
+    <View style={[styles.streak, { backgroundColor: theme.colors.accentSoft, borderRadius: theme.radius.pill, marginRight: 8, paddingVertical: 7, paddingHorizontal: 11 }]}>
+      <Ionicons name="flame" size={15} color={theme.colors.accent} />
+      <Text variant="caption" style={{ color: theme.colors.accentOnSoft, fontWeight: '700' }}>
+        {t('reading.streakDays', { count: streak })}
+      </Text>
+    </View>
+  );
+}
+
+/** Today's minutes against the daily goal as a ring beside the read button. Tap to change the goal. */
+function GoalRing() {
   const theme = useTheme();
   const { t } = useI18n();
   const log = useMinutesLog();
   const goal = useDailyGoal();
   const done = minutesToday(log);
-  const streak = minutesStreak(log);
   const [editing, setEditing] = useState(false);
 
   return (
@@ -163,29 +179,16 @@ function GoalCard() {
       <Pressable
         onPress={() => setEditing(true)}
         accessibilityRole="button"
-        accessibilityLabel={t('reading.goal.edit')}
+        accessibilityLabel={`${t('reading.timer.minutesOf', { done: Math.min(done, 9999), goal })}. ${t('reading.goal.edit')}`}
         style={({ pressed }) => [
-          styles.goal,
-          { backgroundColor: theme.colors.surfaceRaised, borderColor: theme.colors.border, borderRadius: theme.radius.lg, padding: theme.spacing.md, gap: theme.spacing.md },
-          pressed && { opacity: 0.8 },
+          { width: 56, height: 56, borderRadius: theme.radius.lg, backgroundColor: 'rgba(255,255,255,0.1)', alignItems: 'center', justifyContent: 'center' },
+          pressed && { opacity: 0.7 },
         ]}
       >
-        <ProgressRing size={42} progress={done / goal} color={theme.colors.primary} trackColor={theme.colors.surfaceSunken} thickness={6} segments={36} />
-        <View style={{ flex: 1, gap: 2 }}>
-          <Text variant="caption" color="textMuted">
-            {t('reading.timer.today')}
-          </Text>
-          <Text variant="bodyStrong">{t('reading.timer.minutesOf', { done: Math.min(done, 9999), goal })}</Text>
-        </View>
-        {streak > 0 ? (
-          <View style={[styles.streak, { backgroundColor: theme.colors.accentSoft, borderRadius: theme.radius.pill }]}>
-            <Ionicons name="flame" size={13} color={theme.colors.accent} />
-            <Text variant="caption" style={{ color: theme.colors.accent, fontWeight: '700' }}>
-              {streak}
-            </Text>
-          </View>
-        ) : null}
-        <Ionicons name="create-outline" size={17} color={theme.colors.textSubtle} />
+        <ProgressRing size={46} progress={done / goal} color={theme.colors.heroAccent} trackColor="rgba(255,255,255,0.18)" thickness={5} segments={30}>
+          <Text style={{ fontSize: 11, lineHeight: 13, fontWeight: '800', color: theme.colors.onHero }}>{Math.min(done, 999)}</Text>
+          <Text style={{ fontSize: 8, lineHeight: 10, fontWeight: '600', color: theme.colors.onHero, opacity: 0.7 }}>/{goal}</Text>
+        </ProgressRing>
       </Pressable>
       <GoalSheet visible={editing} onClose={() => setEditing(false)} goal={goal} />
     </>
@@ -267,9 +270,11 @@ function HeroButton({ label, accessibilityLabel, onPress }: { label: string; acc
       accessibilityLabel={accessibilityLabel ?? label}
       style={({ pressed }) => [
         {
-          height: 52,
+          flex: 1,
+          height: 56,
           borderRadius: theme.radius.lg,
           backgroundColor: theme.colors.heroAccent,
+          ...theme.shadow.raised,
           flexDirection: 'row',
           alignItems: 'center',
           justifyContent: 'center',
@@ -525,10 +530,11 @@ function useFinishBook(entry: LibraryEntry) {
   return { finish, finishing: updateProgress.isPending };
 }
 
-/** The book being read right now: big cover with a soft glow, one percentage, one bar, one button. */
+const SEGMENTS = 20;
+
+/** The book being read right now: the cover breaks out of a deep-green card, with a big percentage, a segmented bar and one gold button. */
 function HeroReading({ entry, onUpdate }: { entry: LibraryEntry; onUpdate: () => void }) {
   const theme = useTheme();
-  const { isWide } = useLayout();
   const { t } = useI18n();
   const router = useRouter();
   const { finish, finishing } = useFinishBook(entry);
@@ -536,63 +542,177 @@ function HeroReading({ entry, onUpdate }: { entry: LibraryEntry; onUpdate: () =>
   const percent = useMemo(() => effectivePercent(entry), [entry]);
   const total = effectiveTotal(entry);
   const paceEstimate = useMemo(() => describePace(entry, t), [entry, t]);
-  const coverWidth = isWide ? 104 : 92;
   const clamped = percent == null ? null : Math.max(0, Math.min(100, percent));
+  const milestone = clamped == null ? null : clamped >= 75 && clamped < 100 ? '75' : clamped >= 50 && clamped < 75 ? '50' : clamped >= 25 && clamped < 50 ? '25' : null;
+  const filled = clamped == null ? 0 : Math.round((clamped / 100) * SEGMENTS);
+  const coverWidth = 104;
+  const onHero = theme.colors.onHero;
 
   return (
-    <View style={{ paddingTop: theme.spacing.md }}>
-      <View style={{ backgroundColor: theme.colors.hero, borderRadius: theme.radius.xl + 2, padding: theme.spacing.lg, gap: theme.spacing.lg, ...theme.shadow.card }}>
+    <View style={{ paddingTop: coverWidth * 0.3 + theme.spacing.md }}>
+      <View style={{ backgroundColor: theme.colors.hero, borderRadius: theme.radius.xl + 6, padding: theme.spacing.lg, ...theme.shadow.card }}>
+        {/* A soft gold glow in the corner. */}
+        <View pointerEvents="none" style={{ ...StyleSheet.absoluteFill as object, borderRadius: theme.radius.xl + 6, overflow: 'hidden' }}>
+          <View style={{ position: 'absolute', right: -70, top: -80, width: 220, height: 220, borderRadius: 110, backgroundColor: theme.colors.heroAccent, opacity: 0.12 }} />
+          <View style={{ position: 'absolute', right: -30, top: -40, width: 140, height: 140, borderRadius: 70, backgroundColor: theme.colors.heroAccent, opacity: 0.1 }} />
+        </View>
+
         <Pressable
           onPress={() => router.push(`/book/${entry.id}`)}
           accessibilityRole="button"
           accessibilityLabel={entry.title}
-          style={({ pressed }) => [{ flexDirection: 'row', gap: theme.spacing.lg }, pressed && { opacity: 0.85 }]}
+          style={({ pressed }) => [{ flexDirection: 'row', gap: theme.spacing.lg, minHeight: coverWidth * 1.5 * 0.7 }, pressed && { opacity: 0.85 }]}
         >
-          <View style={{ borderRadius: theme.radius.md, ...theme.shadow.raised }}>
-            <BookCover uri={entry.cover_url} title={entry.title} authors={entry.authors} width={coverWidth} radius={theme.radius.md} />
+          <View style={{ width: coverWidth }}>
+            <View style={{ position: 'absolute', left: 0, top: -(coverWidth * 0.3 + theme.spacing.lg), borderRadius: theme.radius.md, transform: [{ rotate: '-3deg' }], ...theme.shadow.raised, shadowOpacity: 0.45, shadowRadius: 18 }}>
+              <BookCover uri={entry.cover_url} title={entry.title} authors={entry.authors} width={coverWidth} radius={theme.radius.md} />
+            </View>
           </View>
           <View style={{ flex: 1, minWidth: 0 }}>
-            <Text variant="heading" numberOfLines={3} style={{ color: theme.colors.onHero }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}>
+              <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: theme.colors.heroAccent }} />
+              <Text variant="micro" style={{ color: theme.colors.heroAccent, letterSpacing: 1.1, fontWeight: '700' }}>
+                {t('reading.nowReading').toUpperCase()}
+              </Text>
+            </View>
+            <Text variant="heading" numberOfLines={3} style={{ color: onHero, marginTop: 4 }}>
               {entry.title}
             </Text>
             {entry.authors.length > 0 ? (
-              <Text variant="caption" numberOfLines={1} style={{ color: theme.colors.onHero, opacity: 0.75, marginTop: 2 }}>
+              <Text variant="caption" numberOfLines={1} style={{ color: onHero, opacity: 0.75, marginTop: 2 }}>
                 {formatAuthors(entry.authors)}
               </Text>
             ) : null}
-            {clamped != null ? (
-              <View style={{ marginTop: 'auto', paddingTop: theme.spacing.md }}>
-                <Text style={{ fontSize: 36, lineHeight: 40, fontWeight: '800', letterSpacing: -0.5, color: theme.colors.onHero }}>{clamped}%</Text>
-                {total && entry.current_page ? (
-                  <Text variant="caption" style={{ color: theme.colors.onHero, opacity: 0.75, marginTop: 2 }}>
-                    {t('reading.pageOfTotal', { page: entry.current_page, total })}
+            {milestone ? (
+              <View style={{ alignSelf: 'flex-start', marginTop: 'auto', paddingTop: theme.spacing.sm }}>
+                <View style={{ borderWidth: 1, borderColor: theme.colors.heroAccent, borderRadius: theme.radius.pill, paddingHorizontal: 10, paddingVertical: 3, backgroundColor: 'rgba(235,203,127,0.16)' }}>
+                  <Text variant="caption" style={{ color: theme.colors.heroAccent, fontWeight: '700' }}>
+                    {t(`reading.milestone.${milestone}` as 'reading.milestone.50')}
                   </Text>
-                ) : null}
-                <View style={{ height: 6, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.2)', overflow: 'hidden', marginTop: 8 }}>
-                  <View style={{ height: '100%', width: `${clamped}%`, borderRadius: 3, backgroundColor: theme.colors.heroAccent }} />
                 </View>
               </View>
-            ) : (
-              <Text variant="caption" style={{ color: theme.colors.onHero, opacity: 0.75, marginTop: 'auto' }}>
-                {t('book.progressEmpty')}
-              </Text>
-            )}
+            ) : null}
           </View>
         </Pressable>
 
-        {paceEstimate ? (
-          <Text variant="caption" style={{ color: theme.colors.onHero, opacity: 0.7, marginTop: -theme.spacing.sm }}>
-            {paceEstimate}
+        {clamped != null ? (
+          <View style={{ marginTop: theme.spacing.lg }}>
+            <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' }}>
+              <Text style={{ fontSize: 64, lineHeight: 64, fontWeight: '800', letterSpacing: -2, color: onHero }}>
+                {clamped}
+                <Text style={{ fontSize: 26, fontWeight: '700', letterSpacing: 0, opacity: 0.65, color: onHero }}>%</Text>
+              </Text>
+              {total && entry.current_page ? (
+                <View style={{ alignItems: 'flex-end', paddingBottom: 6 }}>
+                  <Text style={{ fontSize: 18, lineHeight: 22, fontWeight: '800', color: onHero }}>{`${entry.current_page} / ${total}`}</Text>
+                  <Text variant="caption" style={{ color: onHero, opacity: 0.75 }}>
+                    {t('reading.pagesRead')}
+                  </Text>
+                </View>
+              ) : null}
+            </View>
+            <View style={{ flexDirection: 'row', gap: 3, marginTop: theme.spacing.md }} accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: clamped }}>
+              {Array.from({ length: SEGMENTS }, (_, index) => (
+                <View key={index} style={{ flex: 1, height: 10, borderRadius: 3, backgroundColor: index < filled ? theme.colors.heroAccent : 'rgba(255,255,255,0.16)' }} />
+              ))}
+            </View>
+          </View>
+        ) : (
+          <Text variant="caption" style={{ color: onHero, opacity: 0.75, marginTop: theme.spacing.lg }}>
+            {t('book.progressEmpty')}
           </Text>
+        )}
+
+        {paceEstimate ? (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: theme.spacing.md, padding: theme.spacing.md - 2, borderRadius: theme.radius.md + 2, backgroundColor: 'rgba(255,255,255,0.09)' }}>
+            <Ionicons name="trending-up" size={20} color={theme.colors.heroAccent} />
+            <Text variant="caption" style={{ color: onHero, flex: 1 }}>
+              {paceEstimate}
+            </Text>
+          </View>
         ) : null}
 
-        <TimerButton entry={entry} />
-      </View>
+        <View style={{ flexDirection: 'row', gap: 10, marginTop: theme.spacing.lg }}>
+          <TimerButton entry={entry} />
+          <GoalRing />
+        </View>
 
-      <View style={{ flexDirection: 'row', justifyContent: 'center', gap: theme.spacing.xl, marginTop: theme.spacing.sm }}>
-        <QuietAction icon="refresh" label={t('reading.actionUpdate')} accessibilityLabel={t('reading.updateProgress')} onPress={onUpdate} />
-        <QuietAction icon="checkmark" label={t('reading.actionFinish')} accessibilityLabel={t('reading.finishBook')} onPress={finish} disabled={finishing} busy={finishing} />
+        <View style={{ flexDirection: 'row', gap: 8, marginTop: 10 }}>
+          <HeroSecondary icon="refresh" label={t('reading.actionUpdate')} accessibilityLabel={t('reading.updateProgress')} onPress={onUpdate} />
+          <HeroSecondary icon="checkmark" label={t('reading.actionFinish')} accessibilityLabel={t('reading.finishBook')} onPress={finish} disabled={finishing} busy={finishing} />
+        </View>
       </View>
+    </View>
+  );
+}
+
+/** A quiet translucent button inside the hero card (update the page, finish the book). */
+function HeroSecondary({
+  icon,
+  label,
+  accessibilityLabel,
+  onPress,
+  disabled,
+  busy,
+}: {
+  icon: 'refresh' | 'checkmark';
+  label: string;
+  accessibilityLabel?: string;
+  onPress: () => void;
+  disabled?: boolean;
+  busy?: boolean;
+}) {
+  const theme = useTheme();
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={disabled}
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel ?? label}
+      style={({ pressed }) => [
+        { flex: 1, minHeight: 44, borderRadius: theme.radius.md + 2, backgroundColor: 'rgba(255,255,255,0.1)', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
+        pressed && { opacity: 0.6 },
+      ]}
+    >
+      {busy ? <ActivityIndicator size="small" color={theme.colors.onHero} /> : <Ionicons name={icon} size={18} color={theme.colors.onHero} />}
+      <Text variant="label" style={{ color: theme.colors.onHero, fontWeight: '700' }}>
+        {label}
+      </Text>
+    </Pressable>
+  );
+}
+
+/** Books on the "want to read" shelf, as a row of covers right under the hero. */
+function UpNext() {
+  const theme = useTheme();
+  const { t } = useI18n();
+  const router = useRouter();
+  const { data: library } = useLibrary();
+  const books = useMemo(() => (library ?? []).filter((entry) => entry.reading_status === 'want_to_read').slice(0, 8), [library]);
+  if (books.length === 0) return null;
+
+  return (
+    <View style={{ marginTop: theme.spacing.xl }}>
+      <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: theme.spacing.sm }}>
+        <Text variant="heading">{t('reading.upNext')}</Text>
+        <Pressable onPress={() => goToTab('library')} hitSlop={8} accessibilityRole="button">
+          <Text variant="label" color="primary">
+            {t('readers.seeAll')}
+          </Text>
+        </Pressable>
+      </View>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: theme.spacing.md, paddingBottom: 6 }}>
+        {books.map((entry) => (
+          <Pressable key={entry.id} onPress={() => router.push(`/book/${entry.id}`)} accessibilityRole="button" accessibilityLabel={entry.title} style={({ pressed }) => [{ width: 92 }, pressed && { opacity: 0.7 }]}>
+            <View style={{ borderRadius: theme.radius.sm, ...theme.shadow.raised }}>
+              <BookCover uri={entry.cover_url} title={entry.title} authors={entry.authors} width={92} radius={theme.radius.sm} />
+            </View>
+            <Text variant="caption" numberOfLines={2} style={{ fontWeight: '600', marginTop: 6 }}>
+              {entry.title}
+            </Text>
+          </Pressable>
+        ))}
+      </ScrollView>
     </View>
   );
 }
@@ -659,10 +779,19 @@ function effectivePercent(entry: LibraryEntry): number | null {
   return entry.progress_percent;
 }
 
+/** "At your pace: about N days left" from pages per day since the book was started; falls back to pages left. */
 function describePace(entry: LibraryEntry, t: ReturnType<typeof useI18n>['t']): string | null {
   const total = effectiveTotal(entry);
   if (!total || !entry.current_page) return null;
 
   const pagesLeft = Math.max(0, total - entry.current_page);
-  return pagesLeft > 0 ? t('book.pagesLeft', { count: pagesLeft }) : null;
+  if (pagesLeft === 0) return null;
+
+  const started = entry.date_started ? new Date(entry.date_started).getTime() : NaN;
+  const days = Number.isFinite(started) ? Math.floor((Date.now() - started) / 86_400_000) + 1 : 0;
+  if (days >= 2) {
+    const perDay = entry.current_page / days;
+    return t('reading.paceDays', { days: Math.max(1, Math.ceil(pagesLeft / perDay)) });
+  }
+  return t('book.pagesLeft', { count: pagesLeft });
 }
