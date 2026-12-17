@@ -4,6 +4,7 @@ import { Animated, Easing, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useTheme } from '@/theme';
+import { USE_NATIVE_DRIVER } from '@/lib/nativeDriver';
 
 // A request that finishes within this long never shows the bar at all, so a
 // quick refresh doesn't make it flash.
@@ -36,7 +37,7 @@ export function TopProgressBar() {
     if (!visible) return;
     sweep.setValue(0);
     const loop = Animated.loop(
-      Animated.timing(sweep, { toValue: 1, duration: 1100, easing: Easing.inOut(Easing.cubic), useNativeDriver: true })
+      Animated.timing(sweep, { toValue: 1, duration: 1100, easing: Easing.inOut(Easing.cubic), useNativeDriver: USE_NATIVE_DRIVER })
     );
     loop.start();
     return () => loop.stop();

@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { isScrolledToTop } from '@/features/refresh/appRefresh';
 import { useTheme } from '@/theme';
+import { USE_NATIVE_DRIVER } from '@/lib/nativeDriver';
 
 // A deliberate pull: the finger has to travel about 160 dp from a tab that was
 // already resting at its top before the refresh fires, and a sideways or slow
@@ -36,13 +37,13 @@ export function AppRefresh({ scrollKey, children }: { scrollKey: string; childre
   async function refresh() {
     refreshingRef.current = true;
     setRefreshing(true);
-    Animated.timing(pull, { toValue: TRIGGER * 0.7, duration: 150, useNativeDriver: true }).start();
+    Animated.timing(pull, { toValue: TRIGGER * 0.7, duration: 150, useNativeDriver: USE_NATIVE_DRIVER }).start();
     try {
       await Promise.all([queryClient.invalidateQueries(), new Promise((resolve) => setTimeout(resolve, MIN_SPINNER_MS))]);
     } catch {
       // A failed refetch shows up on the screen that asked for it.
     }
-    Animated.timing(pull, { toValue: 0, duration: 200, useNativeDriver: true }).start(() => {
+    Animated.timing(pull, { toValue: 0, duration: 200, useNativeDriver: USE_NATIVE_DRIVER }).start(() => {
       refreshingRef.current = false;
       setRefreshing(false);
     });
@@ -62,10 +63,10 @@ export function AppRefresh({ scrollKey, children }: { scrollKey: string; childre
         if (gesture.dy * RESISTANCE >= TRIGGER) {
           void refresh();
         } else {
-          Animated.spring(pull, { toValue: 0, useNativeDriver: true, bounciness: 0 }).start();
+          Animated.spring(pull, { toValue: 0, useNativeDriver: USE_NATIVE_DRIVER, bounciness: 0 }).start();
         }
       },
-      onPanResponderTerminate: () => Animated.spring(pull, { toValue: 0, useNativeDriver: true, bounciness: 0 }).start(),
+      onPanResponderTerminate: () => Animated.spring(pull, { toValue: 0, useNativeDriver: USE_NATIVE_DRIVER, bounciness: 0 }).start(),
     })
   ).current;
 

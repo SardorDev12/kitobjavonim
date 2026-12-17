@@ -11,6 +11,7 @@ import { useI18n } from '@/lib/i18n';
 import { useLayout, useTheme } from '@/theme';
 
 import { Text } from './ui';
+import { USE_NATIVE_DRIVER } from '@/lib/nativeDriver';
 
 const DIALOG_WIDTH = 680;
 
@@ -54,12 +55,12 @@ export function AddBookDialog() {
       toValue: heightRef.current,
       duration: 200,
       easing: Easing.in(Easing.cubic),
-      useNativeDriver: true,
+      useNativeDriver: USE_NATIVE_DRIVER,
     }).start(() => closeAddBook());
   }
 
   function makeDragResponder(allowed: () => boolean) {
-    const settle = () => Animated.spring(translateY, { toValue: 0, useNativeDriver: true, bounciness: 0 }).start();
+    const settle = () => Animated.spring(translateY, { toValue: 0, useNativeDriver: USE_NATIVE_DRIVER, bounciness: 0 }).start();
     return PanResponder.create({
       onMoveShouldSetPanResponder: (_event, gesture) =>
         gesture.dy > 8 && gesture.dy > Math.abs(gesture.dx) * 1.5 && allowed(),
@@ -92,7 +93,7 @@ export function AddBookDialog() {
       return;
     }
     translateY.setValue(heightRef.current);
-    Animated.timing(translateY, { toValue: 0, duration: 240, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
+    Animated.timing(translateY, { toValue: 0, duration: 240, easing: Easing.out(Easing.cubic), useNativeDriver: USE_NATIVE_DRIVER }).start();
   }, [visible, translateY]);
 
   // A title carried in from "not found — add it" on Library/Reading. Declared

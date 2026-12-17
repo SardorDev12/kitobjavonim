@@ -9,6 +9,7 @@ import { useUpdateReadingProgress } from '@/lib/queries/library';
 import { useTheme } from '@/theme';
 
 import { Button, Text } from './ui';
+import { USE_NATIVE_DRIVER } from '@/lib/nativeDriver';
 
 const CONFETTI_COUNT = 14;
 const CONFETTI_COLORS = ['#E0C179', '#C9A24B', '#5CAF8E', '#1F5C4A', '#F5EBD3'];
@@ -49,8 +50,8 @@ export function FinishCelebration() {
     burst.setValue(0);
     if (Platform.OS !== 'web') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
     Animated.parallel([
-      Animated.spring(pop, { toValue: 1, friction: 5, tension: 90, useNativeDriver: true }),
-      Animated.timing(burst, { toValue: 1, duration: 700, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
+      Animated.spring(pop, { toValue: 1, friction: 5, tension: 90, useNativeDriver: USE_NATIVE_DRIVER }),
+      Animated.timing(burst, { toValue: 1, duration: 700, easing: Easing.out(Easing.cubic), useNativeDriver: USE_NATIVE_DRIVER }),
     ]).start();
   }, [book, pop, burst]);
 

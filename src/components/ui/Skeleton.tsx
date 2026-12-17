@@ -3,6 +3,7 @@ import { Animated, Easing, View, type DimensionValue, type StyleProp, type ViewS
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useTheme } from '@/theme';
+import { USE_NATIVE_DRIVER } from '@/lib/nativeDriver';
 
 /**
  * Grey placeholder shapes that stand in for content while it loads — the
@@ -20,8 +21,8 @@ export function SkeletonGroup({ children }: { children: ReactNode }) {
   useEffect(() => {
     const loop = Animated.loop(
       Animated.sequence([
-        Animated.timing(pulse, { toValue: 1, duration: 800, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
-        Animated.timing(pulse, { toValue: 0, duration: 800, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
+        Animated.timing(pulse, { toValue: 1, duration: 800, easing: Easing.inOut(Easing.quad), useNativeDriver: USE_NATIVE_DRIVER }),
+        Animated.timing(pulse, { toValue: 0, duration: 800, easing: Easing.inOut(Easing.quad), useNativeDriver: USE_NATIVE_DRIVER }),
       ])
     );
     loop.start();
