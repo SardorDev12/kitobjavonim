@@ -261,3 +261,24 @@ describe('percentChange', () => {
     expect(percentChange(0, 0)).toBeNull();
   });
 });
+
+describe('computePeriodStats "all"', () => {
+  it('spans from the first finished book to today, one bar per year, and keeps every finished book', () => {
+    const library = [
+      makeEntry({ date_finished: '2024-05-01', page_count: 100 }),
+      makeEntry({ date_finished: '2025-03-01', page_count: 200 }),
+      makeEntry({ date_finished: '2026-01-10', page_count: 300 }),
+    ];
+    const stats = computePeriodStats(library, 'all', new Date('2026-06-01T12:00:00'));
+    expect(stats.start.getFullYear()).toBe(2024);
+    expect(stats.chart.map((bucket) => bucket.bucketStart.getFullYear())).toEqual([2024, 2025, 2026]);
+    expect(stats.chart.map((bucket) => bucket.pages)).toEqual([100, 200, 300]);
+    expect(stats.booksFinished).toBe(3);
+    expect(stats.pagesRead).toBe(600);
+  });
+
+  it('does not move when shifted', () => {
+    const date = new Date('2026-06-01T12:00:00');
+    expect(shiftPeriod('all', date, -1)).toBe(date);
+  });
+});

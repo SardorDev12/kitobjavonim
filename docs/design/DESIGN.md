@@ -30,7 +30,7 @@ not a real phone, and some predate later tweaks — when a screenshot and the co
 | Focus timer (ready / running / paused) | `src/app/reading/timer.tsx` | ring made of ticks (`ProgressRing`); close X top-left, one big Pauza/Davom/Boshlash button with a tonal Tugatish beside it; paused = gold ticks + badge |
 | Finished session | `src/app/reading/timer.tsx` (`DoneView`) | goal ring, 3 stat tiles, page stepper + chips, centred column — mockup in `mockups/timer-done.html` |
 | Wishlist (Istaklar roʻyxati) | `src/app/(tabs)/wishlist.tsx` | a page of the Library section: a hidden pager page / hidden web tab, so the tab bar or sidebar stays; Library highlighted; Library-style header, grouped rows (wide: who-added column); Android back returns to the Library |
-| Reading stats | `src/app/reading/stats.tsx` | "Vaqt" figure in the hero card |
+| Reading stats | `src/app/reading/stats.tsx` | Year share card on top; period tabs (Hafta / Oy / Yil / Hammasi) pinned while scrolling; green hero with pages, change vs the previous period and a bar chart with the value above each bar; Izchillik card (streak numbers + this month as a calendar shaded by goal); paged list of books read in the period (10 a page); library donut, categories, records |
 | Year in Shelfiee (story) | `src/app/reading/year.tsx`, `src/components/yearReview/` | vibrant story slides, music, summary card picture to share |
 | Kitobxonlar (readers) | `src/app/readers/` | friends, presence, co-reading invites |
 | Book page | `src/app/book/[id].tsx` | round header buttons, one-row statuses, time read line |

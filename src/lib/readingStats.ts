@@ -6,6 +6,7 @@ import { addYears } from 'date-fns/addYears';
 import { eachDayOfInterval } from 'date-fns/eachDayOfInterval';
 import { eachMonthOfInterval } from 'date-fns/eachMonthOfInterval';
 import { eachWeekOfInterval } from 'date-fns/eachWeekOfInterval';
+import { eachYearOfInterval } from 'date-fns/eachYearOfInterval';
 import { endOfDay } from 'date-fns/endOfDay';
 import { endOfMonth } from 'date-fns/endOfMonth';
 import { endOfWeek } from 'date-fns/endOfWeek';
@@ -129,7 +130,8 @@ export function computeReadingStats(library: LibraryEntry[]): ReadingStats {
   };
 }
 
-export type PeriodType = 'day' | 'week' | 'month' | 'year';
+/** 'all' is everything so far: one bar per year. */
+export type PeriodType = 'day' | 'week' | 'month' | 'year' | 'all';
 
 export type BookCard = BookRef & { pages: number; coverUrl: string | null; authors: string[] };
 
@@ -160,10 +162,12 @@ export function shiftPeriod(period: PeriodType, referenceDate: Date, direction: 
       return addMonths(referenceDate, direction);
     case 'year':
       return addYears(referenceDate, direction);
+    case 'all':
+      return referenceDate;
   }
 }
 
-function periodBounds(period: PeriodType, referenceDate: Date): { start: Date; end: Date } {
+function periodBounds(period: PeriodType, referenceDate: Date, earliest: Date): { start: Date; end: Date } {
   switch (period) {
     case 'day':
       return { start: startOfDay(referenceDate), end: endOfDay(referenceDate) };
@@ -173,6 +177,8 @@ function periodBounds(period: PeriodType, referenceDate: Date): { start: Date; e
       return { start: startOfMonth(referenceDate), end: endOfMonth(referenceDate) };
     case 'year':
       return { start: startOfYear(referenceDate), end: endOfYear(referenceDate) };
+    case 'all':
+      return { start: startOfYear(earliest), end: endOfDay(new Date()) };
   }
 }
 
@@ -193,7 +199,13 @@ export function computePeriodStats(
   referenceDate: Date,
   pagesLog: { date: string; pages: number }[] = []
 ): PeriodStats {
-  const { start, end } = periodBounds(period, referenceDate);
+  // Where "all" begins: the first finished book or logged page, else this year.
+  const firstDates = [
+    ...library.filter((entry) => entry.date_finished).map((entry) => entry.date_finished as string),
+    ...pagesLog.map((entry) => entry.date),
+  ].sort();
+  const earliest = firstDates.length > 0 ? new Date(`${firstDates[0].slice(0, 10)}T12:00:00`) : referenceDate;
+  const { start, end } = periodBounds(period, referenceDate, earliest);
 
   const finishedBooks = library
     .filter((entry) => entry.reading_status === 'finished' && entry.date_finished)
@@ -268,9 +280,11 @@ export function computePeriodStats(
           ? eachWeekOfInterval({ start, end }, { weekStartsOn: 1 }).map((weekStart) =>
               bucket(weekStart, maxDate([weekStart, start]), minDate([endOfWeek(weekStart, { weekStartsOn: 1 }), end]))
             )
-          : eachMonthOfInterval({ start, end }).map((monthStart) =>
-              bucket(monthStart, startOfMonth(monthStart), endOfMonth(monthStart))
-            );
+          : period === 'year'
+            ? eachMonthOfInterval({ start, end }).map((monthStart) =>
+                bucket(monthStart, startOfMonth(monthStart), endOfMonth(monthStart))
+              )
+            : eachYearOfInterval({ start, end }).map((yearStart) => bucket(yearStart, startOfYear(yearStart), endOfYear(yearStart)));
 
   return { start, end, booksFinished: finishedBooks.length, pagesRead, avgRating, longestBook, shortestBook, chart, finishedBooks };
 }
