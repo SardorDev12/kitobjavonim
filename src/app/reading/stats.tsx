@@ -1,7 +1,7 @@
 import Ionicons from '@/components/Ionicons';
 import { useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { Pressable, ScrollView, Share, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BookCover } from '@/components/BookCover';
@@ -98,7 +98,6 @@ export default function ReadingStatsScreen() {
     [library, period, refDate, pagesLog]
   );
   const pagesChange = percentChange(periodStats.pagesRead, previousPages);
-  const yearStats = useMemo(() => computePeriodStats(library ?? [], 'year', new Date(), pagesLog ?? []), [library, pagesLog]);
 
   // The bar the reader tapped on the chart and the page of the books list; both reset when the period moves.
   const [selectedBucket, setSelectedBucket] = useState<number | null>(null);
@@ -132,24 +131,6 @@ export default function ReadingStatsScreen() {
   const [yearPickerOpen, setYearPickerOpen] = useState(false);
   const [monthPickerOpen, setMonthPickerOpen] = useState(false);
   const [bestReadsOpen, setBestReadsOpen] = useState(false);
-
-  // Always the current calendar year, whichever period is being browsed.
-  function shareYear() {
-    const year = new Date().getFullYear();
-    const lines = [
-      t('reading.shareHeader', { year }),
-      t('reading.shareBooks', { count: stats.finished.year }),
-      stats.pagesRead > 0 ? t('reading.sharePages', { count: stats.pagesRead }) : null,
-      stats.avgRating != null ? t('reading.shareRating', { rating: stats.avgRating.toFixed(1) }) : null,
-      stats.longestBook ? t('reading.shareLongest', { title: stats.longestBook.title, pages: stats.longestBook.pages }) : null,
-      stats.shortestBook ? t('reading.shareShortest', { title: stats.shortestBook.title, pages: stats.shortestBook.pages }) : null,
-      stats.fastestFinish
-        ? t('reading.shareFastest', { title: stats.fastestFinish.title, count: stats.fastestFinish.days })
-        : null,
-      streak.current > 0 ? t('reading.shareStreak', { count: streak.current }) : null,
-    ].filter((line): line is string => Boolean(line));
-    void Share.share({ message: lines.join('\n') });
-  }
 
   if (isPending) {
     return (
@@ -386,12 +367,6 @@ export default function ReadingStatsScreen() {
               {t('reading.statsSubtitle')}
             </Text>
           </View>
-          <YearShareCard
-            title={t('reading.statsYearReady', { year: now.getFullYear() })}
-            sub={t('reading.statsYearReadySub', { books: stats.finished.year, pages: formatCount(yearStats.pagesRead) })}
-            button={t('reading.statsShareButton')}
-            onPress={shareYear}
-          />
           {offerYear != null ? <YearBanner year={offerYear} /> : null}
         </View>
 
@@ -499,43 +474,6 @@ function CardTitle({ title, note }: { title: string; note?: string }) {
           {note}
         </Text>
       ) : null}
-    </View>
-  );
-}
-
-/** "Your 2026 is ready": the share button, first thing on the page. */
-function YearShareCard({ title, sub, button, onPress }: { title: string; sub: string; button: string; onPress: () => void }) {
-  const theme = useTheme();
-  return (
-    <View
-      style={{
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: theme.spacing.md,
-        backgroundColor: theme.colors.primarySoft,
-        borderRadius: theme.radius.xl,
-        paddingVertical: theme.spacing.md,
-        paddingHorizontal: theme.spacing.lg,
-      }}
-    >
-      <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-        <Text variant="bodyStrong" style={{ color: theme.colors.primaryOnSoft }}>
-          {title}
-        </Text>
-        <Text variant="caption" style={{ color: theme.colors.primaryOnSoft, opacity: 0.8 }}>
-          {sub}
-        </Text>
-      </View>
-      <Pressable
-        onPress={onPress}
-        accessibilityRole="button"
-        accessibilityLabel={button}
-        style={({ pressed }) => [{ backgroundColor: theme.colors.primary, borderRadius: theme.radius.md, paddingHorizontal: 16, minHeight: 44, alignItems: 'center', justifyContent: 'center' }, pressed && { opacity: 0.8 }]}
-      >
-        <Text variant="label" style={{ color: theme.colors.textInverted, fontWeight: '700' }}>
-          {button}
-        </Text>
-      </Pressable>
     </View>
   );
 }
