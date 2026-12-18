@@ -26,7 +26,7 @@ not a real phone, and some predate later tweaks — when a screenshot and the co
 
 | Screen | File | Notes |
 |---|---|---|
-| Reading tab | `src/app/(tabs)/index.tsx` | "Oʻqilmoqda N" tab row with the streak pill; swipeable big covers with title, progress and two pill buttons ("Mutolaa" asks 30 min or another length, "Yangilash"); soft Kunlik maqsad card (ring, strip changes the goal); soft yearly goal card (strip opens `/reading/yearly-goal`); finished shelf with ticks; friends. Finishing a book is on the book page. |
+| Reading tab | `src/app/(tabs)/index.tsx` | "Oʻqilmoqda N" tab row with the streak pill; swipeable big covers with title, progress and two pill buttons ("Mutolaa" opens the 30-minute timer, "Yangilash" opens the progress sheet, which also has "Yakunlash"); soft Kunlik maqsad card (ring, strip changes the goal); soft yearly goal card (strip opens `/reading/yearly-goal`); finished shelf with ticks; friends. |
 | Yearly goal | `src/app/reading/yearly-goal.tsx` | one slot per book of this year's goal: finished covers with a tick, next slot outlined, the rest dashed. The number is kept on the device (`features/reading/yearlyGoal.ts`) |
 | Focus timer (ready / running / paused) | `src/app/reading/timer.tsx` | ring made of ticks (`ProgressRing`); close X top-left, one big Pauza/Davom/Boshlash button with a tonal Tugatish beside it; paused = gold ticks + badge |
 | Finished session | `src/app/reading/timer.tsx` (`DoneView`) | goal ring, 3 stat tiles, page stepper + chips, centred column — mockup in `mockups/timer-done.html` |

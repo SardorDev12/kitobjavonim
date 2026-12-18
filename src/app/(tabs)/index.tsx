@@ -561,77 +561,22 @@ function PillAction({ icon, label, accessibilityLabel, onPress }: { icon: keyof 
   );
 }
 
-/** "Mutolaa" asks how long to read, then opens the timer. While a session runs it shows the time left and returns to it. */
+/** "Mutolaa" opens the timer for 30 minutes. While a session runs it shows the time left and returns to it. */
 function ReadButton({ entry }: { entry: LibraryEntry }) {
   const { t } = useI18n();
   const router = useRouter();
   const session = useReadingSession();
   const now = useNow(1000);
-  const [open, setOpen] = useState(false);
   const left = session ? remainingSeconds(session, now) : 0;
   const time = `${String(Math.floor(left / 60)).padStart(2, '0')}:${String(left % 60).padStart(2, '0')}`;
 
   return (
-    <>
-      <PillAction
-        icon="timer-outline"
-        label={session ? `${t('reading.actionRead')} · ${left > 0 ? time : '✓'}` : t('reading.actionRead')}
-        accessibilityLabel={session ? t('reading.timer.banner', { time }) : t('reading.timer.start')}
-        onPress={() => (session ? router.push('/reading/timer') : setOpen(true))}
-      />
-      <ReadTimeSheet visible={open} onClose={() => setOpen(false)} entryId={entry.id} />
-    </>
-  );
-}
-
-/** Pick 30 minutes or any other length, then the timer opens ready to start. */
-function ReadTimeSheet({ visible, onClose, entryId }: { visible: boolean; onClose: () => void; entryId: string }) {
-  const theme = useTheme();
-  const { t } = useI18n();
-  const router = useRouter();
-  const [custom, setCustom] = useState(false);
-  const [text, setText] = useState('45');
-
-  useEffect(() => {
-    if (!visible) {
-      setCustom(false);
-      setText('45');
-    }
-  }, [visible]);
-
-  const value = Number(text);
-  const valid = Number.isFinite(value) && value >= 1;
-
-  function start(minutes?: number) {
-    onClose();
-    router.push({ pathname: '/reading/timer', params: minutes ? { entryId, minutes: String(Math.min(600, Math.round(minutes))) } : { entryId } });
-  }
-
-  return (
-    <Sheet visible={visible} onClose={onClose} title={t('reading.timer.sheetTitle')}>
-      <View style={{ gap: theme.spacing.sm }}>
-        <Button title={t('reading.timer.thirtyMin')} block onPress={() => start()} />
-        {custom ? (
-          <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: theme.spacing.sm }}>
-            <TextField
-              containerStyle={{ flex: 1 }}
-              label={t('reading.timer.minutesField')}
-              value={text}
-              onChangeText={(next) => setText(next.replace(/[^0-9]/g, ''))}
-              keyboardType="number-pad"
-              inputMode="numeric"
-              maxLength={3}
-              returnKeyType="done"
-              onSubmitEditing={() => valid && start(value)}
-              autoFocus
-            />
-            <Button title={t('reading.timer.begin')} disabled={!valid} onPress={() => start(value)} />
-          </View>
-        ) : (
-          <Button title={t('reading.timer.otherTime')} variant="secondary" block onPress={() => setCustom(true)} />
-        )}
-      </View>
-    </Sheet>
+    <PillAction
+      icon="timer-outline"
+      label={session ? `${t('reading.actionRead')} · ${left > 0 ? time : '✓'}` : t('reading.actionRead')}
+      accessibilityLabel={session ? t('reading.timer.banner', { time }) : t('reading.timer.start')}
+      onPress={() => router.push(session ? '/reading/timer' : { pathname: '/reading/timer', params: { entryId: entry.id } })}
+    />
   );
 }
 
