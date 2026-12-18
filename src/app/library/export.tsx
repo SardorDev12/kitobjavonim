@@ -16,7 +16,7 @@ import {
   type ExportFormat,
   type ExportGroupKey,
 } from '@/lib/exportLibrary';
-import { saveExport } from '@/lib/exportFile';
+import { saveExport, SharingUnavailableError } from '@/lib/exportFile';
 import { useI18n } from '@/lib/i18n';
 import { fetchCategoryIdsByBook } from '@/lib/queries/categories';
 import { useLibrary } from '@/lib/queries/library';
@@ -84,7 +84,7 @@ export default function ExportScreen() {
       await saveExport(file.name, file.mime, file.data);
       setReady(file);
     } catch (cause) {
-      setError(describeError(cause, t));
+      setError(cause instanceof SharingUnavailableError ? t('export.needsUpdate') : describeError(cause, t));
     } finally {
       exporting.current = false;
       setBusy(false);
@@ -96,7 +96,7 @@ export default function ExportScreen() {
     try {
       await saveExport(ready.name, ready.mime, ready.data);
     } catch (cause) {
-      setError(describeError(cause, t));
+      setError(cause instanceof SharingUnavailableError ? t('export.needsUpdate') : describeError(cause, t));
     }
   }
 

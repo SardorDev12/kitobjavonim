@@ -38,7 +38,7 @@ module.exports = {
     name: IS_PREVIEW ? 'Shelfiee (Staging)' : 'Shelfiee',
     slug: 'kitobjavonim',
     owner: 'walterobrien1226',
-    version: '0.7.0',
+    version: '0.6.0',
     orientation: 'default',
     icon: IS_PREVIEW ? './assets/images/icon-preview.png' : './assets/images/icon.png',
     scheme,
@@ -70,7 +70,7 @@ module.exports = {
       // Bump it by hand, in the same commit as any `version` bump above,
       // same convention as the "Bump app version to X.Y.Z" commits already
       // in history.
-      versionCode: 30,
+      versionCode: 29,
       // Only the production package is registered as a Firebase Android app
       // (google-services.json is keyed to it by package name — the Google
       // Services Gradle plugin hard-fails the build if there's no matching

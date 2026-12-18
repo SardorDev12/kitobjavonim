@@ -740,6 +740,7 @@ export const ru: LocaleCatalogue = {
   'export.readyBody': 'Книг: {{books}} · столбцов: {{columns}}',
   'export.share': 'Поделиться или сохранить',
   'export.error': 'Не удалось выполнить экспорт. Попробуйте ещё раз.',
+  'export.needsUpdate': "Отправка файла с телефона заработает в следующем обновлении приложения. Пока экспортируйте с сайта shelfiee.uz.",
   'export.empty': 'Нет книг для экспорта',
   'import.explainer': 'Импортируйте книги из таблицы (.xlsx, .xls или .csv), экспортированной из другого приложения для чтения.',
   'import.guideTitle': 'Формат файла',

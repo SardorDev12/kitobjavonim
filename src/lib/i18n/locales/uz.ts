@@ -725,6 +725,7 @@ export const uz: LocaleCatalogue = {
   'export.readyBody': "{{books}} kitob · {{columns}} ustun",
   'export.share': "Ulashish yoki saqlash",
   'export.error': "Eksport qilib boʻlmadi. Qayta urinib koʻring.",
+  'export.needsUpdate': "Telefonda faylni yuborish ilovaning keyingi yangilanishida ishlaydi. Hozircha shelfiee.uz saytidan eksport qiling.",
   'export.empty': "Eksport qilish uchun kitob yoʻq",
   'import.explainer': "Boshqa ilovadan eksport qilingan jadval (.xlsx, .xls yoki .csv) orqali kitoblarni import qiling.",
   'import.guideTitle': 'Fayl formati',

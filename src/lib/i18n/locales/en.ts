@@ -720,6 +720,7 @@ export const en = {
   'export.readyBody': '{{books}} books · {{columns}} columns',
   'export.share': 'Share or save',
   'export.error': 'The export failed. Please try again.',
+  'export.needsUpdate': "Sending the file from a phone will work with the next app update. For now, export from shelfiee.uz.",
   'export.empty': 'There are no books to export',
   'import.explainer': 'Import books from a spreadsheet (.xlsx, .xls, or .csv) exported by another reading app.',
   'import.guideTitle': 'File format',

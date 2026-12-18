@@ -1,6 +1,24 @@
 import { File, Paths } from 'expo-file-system';
-import * as Sharing from 'expo-sharing';
-import { Platform } from 'react-native';
+import { Platform, Share } from 'react-native';
+
+/** Thrown on a phone whose installed app does not have the sharing module yet (it arrives with the next app build). */
+export class SharingUnavailableError extends Error {
+  constructor() {
+    super('Sharing is not available in this app build');
+    this.name = 'SharingUnavailableError';
+  }
+}
+
+// expo-sharing is a native module: an app build made before it was added cannot load it. It is
+// imported on demand and any failure means "not available", so the rest of the app is unaffected.
+async function loadSharing(): Promise<typeof import('expo-sharing') | null> {
+  try {
+    const sharing = await import('expo-sharing');
+    return (await sharing.isAvailableAsync()) ? sharing : null;
+  } catch {
+    return null;
+  }
+}
 
 /**
  * Hands a finished export to the person. On the web it is downloaded as a file;
@@ -26,7 +44,18 @@ export async function saveExport(name: string, mimeType: string, data: string | 
   if (file.exists) file.delete();
   file.create();
   file.write(data);
-  await Sharing.shareAsync(file.uri, { mimeType, dialogTitle: name, UTI: UTI[mimeType] });
+
+  const sharing = await loadSharing();
+  if (sharing) {
+    await sharing.shareAsync(file.uri, { mimeType, dialogTitle: name, UTI: UTI[mimeType] });
+    return;
+  }
+  // Without the module iOS can still share a file by its address; Android cannot share a file this way.
+  if (Platform.OS === 'ios') {
+    await Share.share({ url: file.uri });
+    return;
+  }
+  throw new SharingUnavailableError();
 }
 
 const UTI: Record<string, string> = {
