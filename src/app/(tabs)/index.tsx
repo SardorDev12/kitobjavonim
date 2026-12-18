@@ -664,8 +664,7 @@ function YearGoalCard({ done }: { done: number }) {
   const spines = [
     { height: 30, color: theme.colors.primary },
     { height: 40, color: theme.colors.info },
-    { height: 34, color: theme.colors.danger },
-    { height: 46, color: theme.colors.accent },
+    { height: 48, color: theme.colors.accent },
   ];
 
   return (
