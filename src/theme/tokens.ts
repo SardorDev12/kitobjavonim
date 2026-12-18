@@ -22,15 +22,16 @@
  */
 export const palette = {
   light: {
-    background: '#FCFAF5',
-    surface: '#FCFAF5',
-    surfaceSunken: '#F1EDE2',
+    // Pure white page; fields, bars and tiles use neutral greys so nothing tints it warm.
+    background: '#FFFFFF',
+    surface: '#FFFFFF',
+    surfaceSunken: '#F2F2F2',
     surfaceRaised: '#FFFFFF',
     // One step above surfaceRaised: icon tiles, selected segments, hover on cards.
-    surfaceRaised2: '#F6F3EA',
+    surfaceRaised2: '#F6F6F6',
 
-    border: '#E5DFD0',
-    borderStrong: '#CFC6B2',
+    border: '#E7E7E7',
+    borderStrong: '#D4D4D4',
 
     text: '#18221D',
     textMuted: '#55625B',
@@ -43,7 +44,7 @@ export const palette = {
     primaryOnSoft: '#14412F',
 
     accent: '#A98427',
-    accentSoft: '#F4EBD2',
+    accentSoft: '#FBF3DC',
     // Gold as text on accentSoft (the plain accent is for icons and is too light for small text).
     accentOnSoft: '#80621A',
     // Blue for the wishlist ("want to read").
@@ -64,25 +65,25 @@ export const palette = {
     warningSoft: '#F8ECD0',
 
     overlay: 'rgba(16, 28, 22, 0.45)',
-    skeleton: '#E9E4D6',
+    skeleton: '#EBEBEB',
   },
   dark: {
-    // Neutral greys in the same order Claude Code's dark mode uses: the main window
-    // is the darkest layer (#181818), the sidebar and cards sit one step above it
-    // (#1F1F1F), and fields, tiles and selected segments one more step (#2E2E2E).
-    // The only saturated color is the mint `primary`, so it means "act here".
-    background: '#181818',
-    surface: '#181818',
-    surfaceSunken: '#111111',
-    surfaceRaised: '#1F1F1F',
-    surfaceRaised2: '#2E2E2E',
+    // Neutral greys (Chrome's dark mode steps): the page is #202124, cards sit one
+    // step above it (#292A2D), tiles and selected segments one more (#35363A), and
+    // fields and bars use #303134. The only saturated color is the mint `primary`,
+    // so it means "act here".
+    background: '#202124',
+    surface: '#202124',
+    surfaceSunken: '#303134',
+    surfaceRaised: '#292A2D',
+    surfaceRaised2: '#35363A',
 
-    border: '#2C2C2C',
-    borderStrong: '#3E3E3E',
+    border: '#3C4043',
+    borderStrong: '#4D5156',
 
-    text: '#E2E2E2',
-    textMuted: '#A6A6A6',
-    textSubtle: '#8A8A8A',
+    text: '#E8EAED',
+    textMuted: '#9AA0A6',
+    textSubtle: '#8A8F94',
     textInverted: '#0B1F17',
 
     primary: '#78C8A4',
@@ -109,7 +110,7 @@ export const palette = {
     warningSoft: '#33270F',
 
     overlay: 'rgba(0, 0, 0, 0.6)',
-    skeleton: '#262626',
+    skeleton: '#303134',
   },
 } as const;
 

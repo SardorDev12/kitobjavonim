@@ -64,7 +64,12 @@ export default function ReadingTimerScreen() {
   const { data: library } = useLibrary();
 
   // Opened from a book (entryId) the screen first waits for the reader to press start.
-  const { entryId } = useLocalSearchParams<{ entryId?: string }>();
+  const { entryId, minutes } = useLocalSearchParams<{ entryId?: string; minutes?: string }>();
+  // A length picked on the Reading tab (1 to 600 minutes); otherwise the usual 30.
+  const startSeconds = useMemo(() => {
+    const picked = Math.round(Number(minutes));
+    return Number.isFinite(picked) && picked >= 1 ? Math.min(600, picked) * 60 : SESSION_SECONDS;
+  }, [minutes]);
   const shownEntryId = session?.entryId ?? entryId;
   const entry = useMemo(() => library?.find((book) => book.id === shownEntryId) ?? null, [library, shownEntryId]);
 
@@ -152,7 +157,8 @@ export default function ReadingTimerScreen() {
     return (
       <ReadyView
         entry={entry}
-        onStart={() => startSession(entryId)}
+        seconds={startSeconds}
+        onStart={() => startSession(entryId, startSeconds)}
         onClose={() => (router.canGoBack() ? router.back() : router.replace('/'))}
       />
     );
@@ -209,7 +215,7 @@ export default function ReadingTimerScreen() {
 }
 
 /** Opened from a book: the full 30:00 and a start button — nothing runs until the reader presses it. */
-function ReadyView({ entry, onStart, onClose }: { entry: import('@/types/database').LibraryEntry | null; onStart: () => void; onClose: () => void }) {
+function ReadyView({ entry, seconds, onStart, onClose }: { entry: import('@/types/database').LibraryEntry | null; seconds: number; onStart: () => void; onClose: () => void }) {
   const { colors: C } = useTheme();
   const { t } = useI18n();
   const insets = useSafeAreaInsets();
@@ -222,7 +228,7 @@ function ReadyView({ entry, onStart, onClose }: { entry: import('@/types/databas
       <View style={styles.middle}>
         <ProgressRing size={ringSize} progress={0} color={C.primary} trackColor={C.borderStrong} thickness={14} segments={120}>
           <Text style={{ fontSize: Math.round(ringSize * 0.23), lineHeight: Math.round(ringSize * 0.27), fontWeight: '800', letterSpacing: -1, color: C.text, fontVariant: ['tabular-nums'] }}>
-            {clock(SESSION_SECONDS)}
+            {clock(seconds)}
           </Text>
         </ProgressRing>
         <Text variant="body" style={{ color: C.textMuted, textAlign: 'center', marginTop: 28, paddingHorizontal: 32 }}>

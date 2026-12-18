@@ -1,7 +1,7 @@
 import Ionicons from '@/components/Ionicons';
 import { useRouter } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { FlatList, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BookCover } from '@/components/BookCover';
@@ -15,8 +15,6 @@ import { readerIsReading, useCoInvites, useFriendRequests, useFriends, useReader
 import { ProgressRing } from '@/components/ProgressRing';
 import { Button, ScreenSkeleton, Sheet, Text, TextField } from '@/components/ui';
 import { goToTab } from '@/features/tabs/activeTab';
-import { confirmDialog } from '@/features/dialog/dialog';
-import { celebrateFinish } from '@/features/reading/celebration';
 import { scrollTopReporter } from '@/features/refresh/appRefresh';
 import { useMinutesLog } from '@/features/reading/readingMinutes';
 import { useDailyGoal, setDailyGoal } from '@/features/reading/readingGoal';
@@ -24,7 +22,10 @@ import { minutesStreak, minutesToday } from '@/features/reading/readingMinutesCa
 import { remainingSeconds, useNow, useReadingSession } from '@/features/reading/readingTimer';
 import { formatAuthors } from '@/lib/format';
 import { useI18n } from '@/lib/i18n';
-import { useLibrary, useUpdateReadingProgress } from '@/lib/queries/library';
+import { useLibrary } from '@/lib/queries/library';
+import { computeReadingStats } from '@/lib/readingStats';
+import { useYearlyGoal } from '@/features/reading/yearlyGoal';
+import { YearGoalSheet } from '@/components/YearGoalSheet';
 import { ProgressSheet } from '@/components/ProgressSheet';
 import { useLayout, useTheme } from '@/theme';
 import type { LibraryEntry } from '@/types/database';
@@ -60,7 +61,14 @@ export default function ReadingTrackerScreen() {
         .sort((a, b) => (b.date_started ?? '').localeCompare(a.date_started ?? '')),
     [library]
   );
-  const [heroEntry, ...restInProgress] = inProgress;
+  const finished = useMemo(
+    () =>
+      (library ?? [])
+        .filter((entry) => entry.reading_status === 'finished')
+        .sort((a, b) => (b.date_finished ?? '').localeCompare(a.date_finished ?? '')),
+    [library]
+  );
+  const finishedThisYear = useMemo(() => computeReadingStats(library ?? []).finished.year, [library]);
   const reportScrollTop = useMemo(() => scrollTopReporter('index'), []);
   // The year-in-review card sits on top of this tab until it has been watched; after that it lives only on the stats page.
   const offerYear = useMemo(() => reviewYearToOffer(library ?? []), [library]);
@@ -79,7 +87,6 @@ export default function ReadingTrackerScreen() {
           <Text variant="display" style={{ flex: 1 }}>
             {t('reading.title')}
           </Text>
-          <StreakPill />
           <PeopleButton />
           <Pressable
             onPress={() => router.push('/reading/stats')}
@@ -96,34 +103,23 @@ export default function ReadingTrackerScreen() {
           </Pressable>
         </View>
 
-        {heroEntry ? (
+        {inProgress.length > 0 ? (
           <FlatList
-            data={restInProgress}
-            keyExtractor={(entry) => entry.id}
-            renderItem={({ item }) => (
-              <View style={styles.column}>
-                <ReadingMiniRow entry={item} onUpdate={() => setActiveEntry(item)} />
-              </View>
-            )}
+            data={[]}
+            renderItem={() => null}
             onScroll={reportScrollTop}
             scrollEventThrottle={16}
             contentContainerStyle={{ paddingHorizontal: pagePadding, paddingTop: theme.spacing.sm, paddingBottom: theme.spacing['2xl'] }}
             ListHeaderComponent={
-              <View style={styles.column}>
-                {showYear ? (
-                  <View style={{ marginBottom: theme.spacing.sm }}>
-                    <YearBanner year={offerYear} />
-                  </View>
-                ) : null}
+              <View style={[styles.column, { gap: theme.spacing.lg }]}>
+                {showYear ? <YearBanner year={offerYear} /> : null}
                 <CoInviteCards />
-                <HeroReading entry={heroEntry} onUpdate={() => setActiveEntry(heroEntry)} />
-                <UpNext />
+                <ReadingTabRow count={inProgress.length} />
+                <ReadingCarousel entries={inProgress} onUpdate={setActiveEntry} />
+                <DailyGoalCard />
+                <YearGoalCard done={finishedThisYear} />
+                <FinishedShelf entries={finished} />
                 <FriendsNow />
-                {restInProgress.length > 0 ? (
-                  <Text variant="micro" color="textSubtle" style={{ letterSpacing: 0.8, marginTop: theme.spacing.xl, marginBottom: theme.spacing.sm }}>
-                    {t('reading.alsoReading').toUpperCase()}
-                  </Text>
-                ) : null}
               </View>
             }
           />
@@ -148,52 +144,6 @@ const styles = StyleSheet.create({
 });
 
 const GOAL_PRESETS = [15, 30, 45];
-
-/** The reading streak in days, in the header. Hidden until there is one. */
-function StreakPill() {
-  const theme = useTheme();
-  const { t } = useI18n();
-  const streak = minutesStreak(useMinutesLog());
-  if (streak <= 0) return null;
-  return (
-    <View style={[styles.streak, { backgroundColor: theme.colors.accentSoft, borderRadius: theme.radius.pill, marginRight: 8, paddingVertical: 7, paddingHorizontal: 11 }]}>
-      <Ionicons name="flame" size={15} color={theme.colors.accent} />
-      <Text variant="caption" style={{ color: theme.colors.accentOnSoft, fontWeight: '700' }}>
-        {t('reading.streakDays', { count: streak })}
-      </Text>
-    </View>
-  );
-}
-
-/** Today's minutes against the daily goal as a ring beside the read button. Tap to change the goal. */
-function GoalRing() {
-  const theme = useTheme();
-  const { t } = useI18n();
-  const log = useMinutesLog();
-  const goal = useDailyGoal();
-  const done = minutesToday(log);
-  const [editing, setEditing] = useState(false);
-
-  return (
-    <>
-      <Pressable
-        onPress={() => setEditing(true)}
-        accessibilityRole="button"
-        accessibilityLabel={`${t('reading.timer.minutesOf', { done: Math.min(done, 9999), goal })}. ${t('reading.goal.edit')}`}
-        style={({ pressed }) => [
-          { width: 56, height: 56, borderRadius: theme.radius.lg, backgroundColor: 'rgba(255,255,255,0.1)', alignItems: 'center', justifyContent: 'center' },
-          pressed && { opacity: 0.7 },
-        ]}
-      >
-        <ProgressRing size={46} progress={done / goal} color={theme.colors.heroAccent} trackColor="rgba(255,255,255,0.18)" thickness={5} segments={30}>
-          <Text style={{ fontSize: 11, lineHeight: 13, fontWeight: '800', color: theme.colors.onHero }}>{Math.min(done, 999)}</Text>
-          <Text style={{ fontSize: 8, lineHeight: 10, fontWeight: '600', color: theme.colors.onHero, opacity: 0.7 }}>/{goal}</Text>
-        </ProgressRing>
-      </Pressable>
-      <GoalSheet visible={editing} onClose={() => setEditing(false)} goal={goal} />
-    </>
-  );
-}
 
 /** Pick a daily goal from a few presets or type any number of minutes. */
 function GoalSheet({ visible, onClose, goal }: { visible: boolean; onClose: () => void; goal: number }) {
@@ -257,88 +207,6 @@ function GoalSheet({ visible, onClose, goal }: { visible: boolean; onClose: () =
       />
       <Button title={t('common.save')} block disabled={!valid} onPress={save} style={{ marginTop: theme.spacing.md }} />
     </Sheet>
-  );
-}
-
-/** The single big action of the hero card: a gold button on the deep-green card. */
-function HeroButton({ label, accessibilityLabel, onPress }: { label: string; accessibilityLabel?: string; onPress: () => void }) {
-  const theme = useTheme();
-  return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel ?? label}
-      style={({ pressed }) => [
-        {
-          flex: 1,
-          height: 56,
-          borderRadius: theme.radius.lg,
-          backgroundColor: theme.colors.heroAccent,
-          ...theme.shadow.raised,
-          flexDirection: 'row',
-          alignItems: 'center',
-          justifyContent: 'center',
-          gap: 8,
-        },
-        pressed && { opacity: 0.85 },
-      ]}
-    >
-      <Ionicons name="timer-outline" size={22} color={theme.colors.onHeroAccent} />
-      <Text variant="bodyStrong" numberOfLines={1} style={{ color: theme.colors.onHeroAccent }}>
-        {label}
-      </Text>
-    </Pressable>
-  );
-}
-
-/** A quiet secondary action under the hero card (update the page, finish the book). */
-function QuietAction({
-  icon,
-  label,
-  accessibilityLabel,
-  onPress,
-  disabled,
-  busy,
-}: {
-  icon: 'refresh' | 'checkmark';
-  label: string;
-  accessibilityLabel?: string;
-  onPress: () => void;
-  disabled?: boolean;
-  busy?: boolean;
-}) {
-  const theme = useTheme();
-  return (
-    <Pressable
-      onPress={onPress}
-      disabled={disabled}
-      accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel ?? label}
-      hitSlop={8}
-      style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, paddingHorizontal: 8 }, pressed && { opacity: 0.6 }]}
-    >
-      {busy ? <ActivityIndicator size="small" color={theme.colors.primary} /> : <Ionicons name={icon} size={18} color={theme.colors.primary} />}
-      <Text variant="label" style={{ color: theme.colors.primary, fontWeight: '700' }}>
-        {label}
-      </Text>
-    </Pressable>
-  );
-}
-
-/** "Mutolaa · 30" starts a 30-minute session (the timer page starts it); while one runs it shows the time left and returns to it. */
-function TimerButton({ entry }: { entry: LibraryEntry }) {
-  const { t } = useI18n();
-  const router = useRouter();
-  const session = useReadingSession();
-  const now = useNow(1000);
-  const left = session ? remainingSeconds(session, now) : 0;
-  const time = `${String(Math.floor(left / 60)).padStart(2, '0')}:${String(left % 60).padStart(2, '0')}`;
-  return (
-    <HeroButton
-      label={`${t('reading.actionRead')} · ${session ? (left > 0 ? time : '✓') : '30'}`}
-      accessibilityLabel={session ? t('reading.timer.banner', { time }) : t('reading.timer.start')}
-      onPress={() => router.push(session ? '/reading/timer' : { pathname: '/reading/timer', params: { entryId: entry.id } })}
-    />
   );
 }
 
@@ -500,273 +368,6 @@ function EmptyReading({ onPick }: { onPick: () => void }) {
   );
 }
 
-/** Marks a book finished (today, unless already dated) and celebrates. */
-function useFinishBook(entry: LibraryEntry) {
-  const updateProgress = useUpdateReadingProgress();
-  const { t } = useI18n();
-
-  function finishNow() {
-    updateProgress.mutate(
-      {
-        userBookId: entry.id,
-        patch: { reading_status: 'finished', date_finished: entry.date_finished ?? new Date().toISOString().slice(0, 10) },
-      },
-      { onSuccess: () => celebrateFinish({ id: entry.id, title: entry.title, authors: entry.authors }) }
-    );
-  }
-
-  // Finishing is hard to take back (it dates the book and clears nothing else), so it asks first.
-  function finish() {
-    void confirmDialog({
-      icon: 'checkmark-circle-outline',
-      title: t('reading.finishBook'),
-      message: t('reading.finishConfirm', { title: entry.title }),
-      confirmLabel: t('reading.finishConfirmYes'),
-      cancelLabel: t('common.cancel'),
-    }).then((ok) => {
-      if (ok) finishNow();
-    });
-  }
-  return { finish, finishing: updateProgress.isPending };
-}
-
-const SEGMENTS = 20;
-
-/** The book being read right now: the cover breaks out of a deep-green card, with a big percentage, a segmented bar and one gold button. */
-function HeroReading({ entry, onUpdate }: { entry: LibraryEntry; onUpdate: () => void }) {
-  const theme = useTheme();
-  const { t } = useI18n();
-  const router = useRouter();
-  const { finish, finishing } = useFinishBook(entry);
-
-  const percent = useMemo(() => effectivePercent(entry), [entry]);
-  const total = effectiveTotal(entry);
-  const paceEstimate = useMemo(() => describePace(entry, t), [entry, t]);
-  const clamped = percent == null ? null : Math.max(0, Math.min(100, percent));
-  const milestone = clamped == null ? null : clamped >= 75 && clamped < 100 ? '75' : clamped >= 50 && clamped < 75 ? '50' : clamped >= 25 && clamped < 50 ? '25' : null;
-  const filled = clamped == null ? 0 : Math.round((clamped / 100) * SEGMENTS);
-  const coverWidth = 104;
-  const onHero = theme.colors.onHero;
-
-  return (
-    <View style={{ paddingTop: coverWidth * 0.3 + theme.spacing.md }}>
-      <View style={{ backgroundColor: theme.colors.hero, borderRadius: theme.radius.xl + 6, padding: theme.spacing.lg, ...theme.shadow.card }}>
-        {/* A soft gold glow in the corner. */}
-        <View pointerEvents="none" style={{ ...StyleSheet.absoluteFill as object, borderRadius: theme.radius.xl + 6, overflow: 'hidden' }}>
-          <View style={{ position: 'absolute', right: -70, top: -80, width: 220, height: 220, borderRadius: 110, backgroundColor: theme.colors.heroAccent, opacity: 0.12 }} />
-          <View style={{ position: 'absolute', right: -30, top: -40, width: 140, height: 140, borderRadius: 70, backgroundColor: theme.colors.heroAccent, opacity: 0.1 }} />
-        </View>
-
-        <Pressable
-          onPress={() => router.push(`/book/${entry.id}`)}
-          accessibilityRole="button"
-          accessibilityLabel={entry.title}
-          style={({ pressed }) => [{ flexDirection: 'row', gap: theme.spacing.lg, minHeight: coverWidth * 1.5 * 0.7 }, pressed && { opacity: 0.85 }]}
-        >
-          <View style={{ width: coverWidth }}>
-            <View style={{ position: 'absolute', left: 0, top: -(coverWidth * 0.3 + theme.spacing.lg), borderRadius: theme.radius.md, transform: [{ rotate: '-3deg' }], ...theme.shadow.raised, shadowOpacity: 0.45, shadowRadius: 18 }}>
-              <BookCover uri={entry.cover_url} title={entry.title} authors={entry.authors} width={coverWidth} radius={theme.radius.md} />
-            </View>
-          </View>
-          <View style={{ flex: 1, minWidth: 0 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}>
-              <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: theme.colors.heroAccent }} />
-              <Text variant="micro" style={{ color: theme.colors.heroAccent, letterSpacing: 1.1, fontWeight: '700' }}>
-                {t('reading.nowReading').toUpperCase()}
-              </Text>
-            </View>
-            <Text variant="heading" numberOfLines={3} style={{ color: onHero, marginTop: 4 }}>
-              {entry.title}
-            </Text>
-            {entry.authors.length > 0 ? (
-              <Text variant="caption" numberOfLines={1} style={{ color: onHero, opacity: 0.75, marginTop: 2 }}>
-                {formatAuthors(entry.authors)}
-              </Text>
-            ) : null}
-            {milestone ? (
-              <View style={{ alignSelf: 'flex-start', marginTop: 'auto', paddingTop: theme.spacing.sm }}>
-                <View style={{ borderWidth: 1, borderColor: theme.colors.heroAccent, borderRadius: theme.radius.pill, paddingHorizontal: 10, paddingVertical: 3, backgroundColor: 'rgba(235,203,127,0.16)' }}>
-                  <Text variant="caption" style={{ color: theme.colors.heroAccent, fontWeight: '700' }}>
-                    {t(`reading.milestone.${milestone}` as 'reading.milestone.50')}
-                  </Text>
-                </View>
-              </View>
-            ) : null}
-          </View>
-        </Pressable>
-
-        {clamped != null ? (
-          <View style={{ marginTop: theme.spacing.lg }}>
-            <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' }}>
-              <Text style={{ fontSize: 64, lineHeight: 64, fontWeight: '800', letterSpacing: -2, color: onHero }}>
-                {clamped}
-                <Text style={{ fontSize: 26, fontWeight: '700', letterSpacing: 0, opacity: 0.65, color: onHero }}>%</Text>
-              </Text>
-              {total && entry.current_page ? (
-                <View style={{ alignItems: 'flex-end', paddingBottom: 6 }}>
-                  <Text style={{ fontSize: 18, lineHeight: 22, fontWeight: '800', color: onHero }}>{`${entry.current_page} / ${total}`}</Text>
-                  <Text variant="caption" style={{ color: onHero, opacity: 0.75 }}>
-                    {t('reading.pagesRead')}
-                  </Text>
-                </View>
-              ) : null}
-            </View>
-            <View style={{ flexDirection: 'row', gap: 3, marginTop: theme.spacing.md }} accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: clamped }}>
-              {Array.from({ length: SEGMENTS }, (_, index) => (
-                <View key={index} style={{ flex: 1, height: 10, borderRadius: 3, backgroundColor: index < filled ? theme.colors.heroAccent : 'rgba(255,255,255,0.16)' }} />
-              ))}
-            </View>
-          </View>
-        ) : (
-          <Text variant="caption" style={{ color: onHero, opacity: 0.75, marginTop: theme.spacing.lg }}>
-            {t('book.progressEmpty')}
-          </Text>
-        )}
-
-        {paceEstimate ? (
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: theme.spacing.md, padding: theme.spacing.md - 2, borderRadius: theme.radius.md + 2, backgroundColor: 'rgba(255,255,255,0.09)' }}>
-            <Ionicons name="trending-up" size={20} color={theme.colors.heroAccent} />
-            <Text variant="caption" style={{ color: onHero, flex: 1 }}>
-              {paceEstimate}
-            </Text>
-          </View>
-        ) : null}
-
-        <View style={{ flexDirection: 'row', gap: 10, marginTop: theme.spacing.lg }}>
-          <TimerButton entry={entry} />
-          <GoalRing />
-        </View>
-
-        <View style={{ flexDirection: 'row', gap: 8, marginTop: 10 }}>
-          <HeroSecondary icon="refresh" label={t('reading.actionUpdate')} accessibilityLabel={t('reading.updateProgress')} onPress={onUpdate} />
-          <HeroSecondary icon="checkmark" label={t('reading.actionFinish')} accessibilityLabel={t('reading.finishBook')} onPress={finish} disabled={finishing} busy={finishing} />
-        </View>
-      </View>
-    </View>
-  );
-}
-
-/** A quiet translucent button inside the hero card (update the page, finish the book). */
-function HeroSecondary({
-  icon,
-  label,
-  accessibilityLabel,
-  onPress,
-  disabled,
-  busy,
-}: {
-  icon: 'refresh' | 'checkmark';
-  label: string;
-  accessibilityLabel?: string;
-  onPress: () => void;
-  disabled?: boolean;
-  busy?: boolean;
-}) {
-  const theme = useTheme();
-  return (
-    <Pressable
-      onPress={onPress}
-      disabled={disabled}
-      accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel ?? label}
-      style={({ pressed }) => [
-        { flex: 1, minHeight: 44, borderRadius: theme.radius.md + 2, backgroundColor: 'rgba(255,255,255,0.1)', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
-        pressed && { opacity: 0.6 },
-      ]}
-    >
-      {busy ? <ActivityIndicator size="small" color={theme.colors.onHero} /> : <Ionicons name={icon} size={18} color={theme.colors.onHero} />}
-      <Text variant="label" style={{ color: theme.colors.onHero, fontWeight: '700' }}>
-        {label}
-      </Text>
-    </Pressable>
-  );
-}
-
-/** Books on the "want to read" shelf, as a row of covers right under the hero. */
-function UpNext() {
-  const theme = useTheme();
-  const { t } = useI18n();
-  const router = useRouter();
-  const { data: library } = useLibrary();
-  const books = useMemo(() => (library ?? []).filter((entry) => entry.reading_status === 'want_to_read').slice(0, 8), [library]);
-  if (books.length === 0) return null;
-
-  return (
-    <View style={{ marginTop: theme.spacing.xl }}>
-      <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: theme.spacing.sm }}>
-        <Text variant="heading">{t('reading.upNext')}</Text>
-        <Pressable onPress={() => goToTab('library')} hitSlop={8} accessibilityRole="button">
-          <Text variant="label" color="primary">
-            {t('readers.seeAll')}
-          </Text>
-        </Pressable>
-      </View>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: theme.spacing.md, paddingBottom: 6 }}>
-        {books.map((entry) => (
-          <Pressable key={entry.id} onPress={() => router.push(`/book/${entry.id}`)} accessibilityRole="button" accessibilityLabel={entry.title} style={({ pressed }) => [{ width: 92 }, pressed && { opacity: 0.7 }]}>
-            <View style={{ borderRadius: theme.radius.sm, ...theme.shadow.raised }}>
-              <BookCover uri={entry.cover_url} title={entry.title} authors={entry.authors} width={92} radius={theme.radius.sm} />
-            </View>
-            <Text variant="caption" numberOfLines={2} style={{ fontWeight: '600', marginTop: 6 }}>
-              {entry.title}
-            </Text>
-          </Pressable>
-        ))}
-      </ScrollView>
-    </View>
-  );
-}
-
-function ReadingMiniRow({ entry, onUpdate }: { entry: LibraryEntry; onUpdate: () => void }) {
-  const theme = useTheme();
-  const router = useRouter();
-  const { t } = useI18n();
-  const percent = useMemo(() => effectivePercent(entry), [entry]);
-  const clamped = percent == null ? 0 : Math.max(0, Math.min(100, percent));
-
-  return (
-    <Pressable
-      onPress={() => router.push(`/book/${entry.id}`)}
-      accessibilityRole="button"
-      style={({ pressed }) => [
-        {
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: theme.spacing.md,
-          padding: theme.spacing.sm,
-          marginBottom: theme.spacing.sm,
-          borderRadius: theme.radius.lg,
-          borderWidth: 1,
-          borderColor: theme.colors.border,
-          backgroundColor: theme.colors.surfaceRaised,
-        },
-        pressed && { opacity: 0.7 },
-      ]}
-    >
-      <BookCover uri={entry.cover_url} title={entry.title} width={40} radius={theme.radius.sm} />
-      <View style={{ flex: 1 }}>
-        <Text variant="bodyStrong" numberOfLines={1}>
-          {entry.title}
-        </Text>
-        <View style={{ height: 6, borderRadius: 3, backgroundColor: theme.colors.surfaceSunken, overflow: 'hidden', marginTop: 8 }}>
-          <View style={{ height: '100%', width: `${clamped}%`, borderRadius: 3, backgroundColor: theme.colors.primary }} />
-        </View>
-      </View>
-      <Pressable
-        onPress={onUpdate}
-        hitSlop={10}
-        accessibilityRole="button"
-        accessibilityLabel={t('reading.updateProgress')}
-        style={{ paddingHorizontal: 6, paddingVertical: 8 }}
-      >
-        <Text variant="bodyStrong" style={{ color: theme.colors.primary }}>
-          {percent == null ? '—' : `${clamped}%`}
-        </Text>
-      </Pressable>
-    </Pressable>
-  );
-}
-
 /** The copy's own page count, if known. */
 function effectiveTotal(entry: LibraryEntry): number | null {
   return entry.page_count;
@@ -779,19 +380,426 @@ function effectivePercent(entry: LibraryEntry): number | null {
   return entry.progress_percent;
 }
 
-/** "At your pace: about N days left" from pages per day since the book was started; falls back to pages left. */
-function describePace(entry: LibraryEntry, t: ReturnType<typeof useI18n>['t']): string | null {
+/** The reading streak in days. Hidden until there is one. */
+function StreakPill() {
+  const theme = useTheme();
+  const { t } = useI18n();
+  const streak = minutesStreak(useMinutesLog());
+  if (streak <= 0) return null;
+  return (
+    <View style={[styles.streak, { backgroundColor: theme.colors.accentSoft, borderRadius: theme.radius.pill, paddingVertical: 6, paddingHorizontal: 11 }]}>
+      <Ionicons name="flame" size={16} color={theme.colors.accent} />
+      <Text variant="label" style={{ color: theme.colors.accentOnSoft, fontWeight: '700' }}>
+        {t('reading.streakDays', { count: streak })}
+      </Text>
+    </View>
+  );
+}
+
+/** "Oʻqilmoqda 2" with an underline, and the streak on the right. */
+function ReadingTabRow({ count }: { count: number }) {
+  const theme = useTheme();
+  const { t } = useI18n();
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', borderBottomWidth: 1, borderBottomColor: theme.colors.border }}>
+      <View style={{ paddingVertical: theme.spacing.sm }}>
+        <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6 }}>
+          <Text variant="bodyStrong">{t('status.reading')}</Text>
+          <Text variant="caption" color="textMuted">
+            {count}
+          </Text>
+        </View>
+        <View style={{ position: 'absolute', left: 0, right: 0, bottom: -1, height: 3, borderRadius: 2, backgroundColor: theme.colors.text }} />
+      </View>
+      <View style={{ marginLeft: 'auto', paddingBottom: 2 }}>
+        <StreakPill />
+      </View>
+    </View>
+  );
+}
+
+const COVER_GAP = 12;
+
+/**
+ * The books being read as big covers you swipe through: the one in the middle
+ * is the active book, its title, progress and buttons are shown underneath, the
+ * neighbours are smaller and dimmed.
+ */
+function ReadingCarousel({ entries, onUpdate }: { entries: LibraryEntry[]; onUpdate: (entry: LibraryEntry) => void }) {
+  const theme = useTheme();
+  const { t } = useI18n();
+  const router = useRouter();
+  const { pagePadding } = useLayout();
+  const scrollRef = useRef<ScrollView>(null);
+  const [width, setWidth] = useState(0);
+  const [active, setActive] = useState(0);
+
+  const coverWidth = Math.round(Math.min(190, Math.max(120, width * 0.5)));
+  const step = coverWidth + COVER_GAP;
+  const side = Math.max(0, (width - coverWidth) / 2);
+  const index = Math.min(active, entries.length - 1);
+  const entry = entries[index];
+  const percent = effectivePercent(entry);
+  const clamped = percent == null ? null : Math.max(0, Math.min(100, percent));
   const total = effectiveTotal(entry);
-  if (!total || !entry.current_page) return null;
 
-  const pagesLeft = Math.max(0, total - entry.current_page);
-  if (pagesLeft === 0) return null;
+  // A book finished or removed while the row is on a later one.
+  useEffect(() => {
+    if (active > entries.length - 1) setActive(Math.max(0, entries.length - 1));
+  }, [active, entries.length]);
 
-  const started = entry.date_started ? new Date(entry.date_started).getTime() : NaN;
-  const days = Number.isFinite(started) ? Math.floor((Date.now() - started) / 86_400_000) + 1 : 0;
-  if (days >= 2) {
-    const perDay = entry.current_page / days;
-    return t('reading.paceDays', { days: Math.max(1, Math.ceil(pagesLeft / perDay)) });
+  return (
+    <View>
+      {/* The covers run to the screen edges, so the row measures itself without the page padding. */}
+      <View style={{ marginHorizontal: -pagePadding }} onLayout={(event) => setWidth(event.nativeEvent.layout.width)}>
+        {width > 0 ? (
+          <ScrollView
+            ref={scrollRef}
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            snapToInterval={step}
+            decelerationRate="fast"
+            scrollEventThrottle={16}
+            onScroll={(event) => {
+              const next = Math.max(0, Math.min(entries.length - 1, Math.round(event.nativeEvent.contentOffset.x / step)));
+              if (next !== active) setActive(next);
+            }}
+            contentContainerStyle={{ paddingHorizontal: side, paddingVertical: theme.spacing.md, gap: COVER_GAP, alignItems: 'center' }}
+          >
+            {entries.map((book, i) => {
+              const isActive = i === index;
+              return (
+                <Pressable
+                  key={book.id}
+                  onPress={() => (isActive ? router.push(`/book/${book.id}`) : scrollRef.current?.scrollTo({ x: i * step, animated: true }))}
+                  accessibilityRole="button"
+                  accessibilityLabel={book.title}
+                  style={[
+                    { width: coverWidth, borderRadius: theme.radius.lg, ...theme.shadow.raised, shadowOpacity: isActive ? 0.35 : 0.15, shadowRadius: 16 },
+                    { transform: [{ scale: isActive ? 1 : 0.84 }], opacity: isActive ? 1 : 0.7 },
+                  ]}
+                >
+                  <BookCover uri={book.cover_url} title={book.title} authors={book.authors} width={coverWidth} radius={theme.radius.lg} />
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+        ) : (
+          <View style={{ height: 120 }} />
+        )}
+      </View>
+
+      <View style={{ alignItems: 'center', marginTop: theme.spacing.xs }}>
+        <Text variant="heading" numberOfLines={2} style={{ textAlign: 'center' }}>
+          {entry.title}
+        </Text>
+        {entry.authors.length > 0 ? (
+          <Text variant="body" color="textMuted" numberOfLines={1} style={{ textAlign: 'center', marginTop: 2 }}>
+            {formatAuthors(entry.authors)}
+          </Text>
+        ) : null}
+      </View>
+
+      {clamped != null ? (
+        <View style={{ marginTop: theme.spacing.md }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm }} accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: clamped }}>
+            <View style={{ flex: 1, height: 8, borderRadius: 4, backgroundColor: theme.colors.surfaceSunken, overflow: 'hidden' }}>
+              <View style={{ height: '100%', width: `${clamped}%`, borderRadius: 4, backgroundColor: theme.colors.primary }} />
+            </View>
+            <Text variant="label" style={{ fontWeight: '700' }}>{`${clamped}%`}</Text>
+          </View>
+          {total && entry.current_page ? (
+            <Text variant="caption" color="textMuted" style={{ textAlign: 'right', marginTop: 4 }}>
+              {`${entry.current_page} / ${total}`}
+            </Text>
+          ) : null}
+        </View>
+      ) : (
+        <Text variant="caption" color="textMuted" style={{ textAlign: 'center', marginTop: theme.spacing.md }}>
+          {t('book.progressEmpty')}
+        </Text>
+      )}
+
+      <View style={{ flexDirection: 'row', gap: theme.spacing.sm + 2, marginTop: theme.spacing.lg }}>
+        <ReadButton entry={entry} />
+        <PillAction icon="create-outline" label={t('reading.actionUpdate')} accessibilityLabel={t('reading.updateProgress')} onPress={() => onUpdate(entry)} />
+      </View>
+    </View>
+  );
+}
+
+/** One of the two wide pill buttons under the active book. */
+function PillAction({ icon, label, accessibilityLabel, onPress }: { icon: keyof typeof Ionicons.glyphMap; label: string; accessibilityLabel?: string; onPress: () => void }) {
+  const theme = useTheme();
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel ?? label}
+      style={({ pressed }) => [
+        {
+          flex: 1,
+          minWidth: 0,
+          height: 54,
+          borderRadius: theme.radius.pill,
+          backgroundColor: theme.colors.primary,
+          borderBottomWidth: 4,
+          borderBottomColor: theme.colors.primaryHover,
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: 8,
+        },
+        pressed && { opacity: 0.85 },
+      ]}
+    >
+      <Ionicons name={icon} size={20} color={theme.colors.textInverted} />
+      <Text variant="bodyStrong" numberOfLines={1} style={{ color: theme.colors.textInverted }}>
+        {label}
+      </Text>
+    </Pressable>
+  );
+}
+
+/** "Mutolaa" asks how long to read, then opens the timer. While a session runs it shows the time left and returns to it. */
+function ReadButton({ entry }: { entry: LibraryEntry }) {
+  const { t } = useI18n();
+  const router = useRouter();
+  const session = useReadingSession();
+  const now = useNow(1000);
+  const [open, setOpen] = useState(false);
+  const left = session ? remainingSeconds(session, now) : 0;
+  const time = `${String(Math.floor(left / 60)).padStart(2, '0')}:${String(left % 60).padStart(2, '0')}`;
+
+  return (
+    <>
+      <PillAction
+        icon="timer-outline"
+        label={session ? `${t('reading.actionRead')} · ${left > 0 ? time : '✓'}` : t('reading.actionRead')}
+        accessibilityLabel={session ? t('reading.timer.banner', { time }) : t('reading.timer.start')}
+        onPress={() => (session ? router.push('/reading/timer') : setOpen(true))}
+      />
+      <ReadTimeSheet visible={open} onClose={() => setOpen(false)} entryId={entry.id} />
+    </>
+  );
+}
+
+/** Pick 30 minutes or any other length, then the timer opens ready to start. */
+function ReadTimeSheet({ visible, onClose, entryId }: { visible: boolean; onClose: () => void; entryId: string }) {
+  const theme = useTheme();
+  const { t } = useI18n();
+  const router = useRouter();
+  const [custom, setCustom] = useState(false);
+  const [text, setText] = useState('45');
+
+  useEffect(() => {
+    if (!visible) {
+      setCustom(false);
+      setText('45');
+    }
+  }, [visible]);
+
+  const value = Number(text);
+  const valid = Number.isFinite(value) && value >= 1;
+
+  function start(minutes?: number) {
+    onClose();
+    router.push({ pathname: '/reading/timer', params: minutes ? { entryId, minutes: String(Math.min(600, Math.round(minutes))) } : { entryId } });
   }
-  return t('book.pagesLeft', { count: pagesLeft });
+
+  return (
+    <Sheet visible={visible} onClose={onClose} title={t('reading.timer.sheetTitle')}>
+      <View style={{ gap: theme.spacing.sm }}>
+        <Button title={t('reading.timer.thirtyMin')} block onPress={() => start()} />
+        {custom ? (
+          <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: theme.spacing.sm }}>
+            <TextField
+              containerStyle={{ flex: 1 }}
+              label={t('reading.timer.minutesField')}
+              value={text}
+              onChangeText={(next) => setText(next.replace(/[^0-9]/g, ''))}
+              keyboardType="number-pad"
+              inputMode="numeric"
+              maxLength={3}
+              returnKeyType="done"
+              onSubmitEditing={() => valid && start(value)}
+              autoFocus
+            />
+            <Button title={t('reading.timer.begin')} disabled={!valid} onPress={() => start(value)} />
+          </View>
+        ) : (
+          <Button title={t('reading.timer.otherTime')} variant="secondary" block onPress={() => setCustom(true)} />
+        )}
+      </View>
+    </Sheet>
+  );
+}
+
+/** A soft tinted card with a link strip along the bottom (daily goal, yearly goal). */
+function SoftCard({
+  tone,
+  strip,
+  onStrip,
+  children,
+}: {
+  tone: 'primary' | 'gold';
+  strip: string;
+  onStrip: () => void;
+  children: React.ReactNode;
+}) {
+  const theme = useTheme();
+  const dark = theme.scheme === 'dark';
+  const background = tone === 'primary' ? theme.colors.primarySoft : theme.colors.accentSoft;
+  const ink = tone === 'primary' ? theme.colors.primaryOnSoft : theme.colors.accentOnSoft;
+  return (
+    <View style={{ backgroundColor: background, borderRadius: theme.radius.xl, overflow: 'hidden' }}>
+      <View style={{ padding: theme.spacing.lg, flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md }}>{children}</View>
+      <Pressable
+        onPress={onStrip}
+        accessibilityRole="button"
+        accessibilityLabel={strip}
+        style={({ pressed }) => [
+          { backgroundColor: dark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.05)', paddingVertical: theme.spacing.md - 2, paddingHorizontal: theme.spacing.lg, flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center', gap: 4 },
+          pressed && { opacity: 0.7 },
+        ]}
+      >
+        <Text variant="label" style={{ color: ink, fontWeight: '700' }}>
+          {strip}
+        </Text>
+        <Ionicons name="chevron-forward" size={16} color={ink} />
+      </Pressable>
+    </View>
+  );
+}
+
+/** Today's minutes against the daily goal as a ring. The link strip changes the goal. */
+function DailyGoalCard() {
+  const theme = useTheme();
+  const { t } = useI18n();
+  const log = useMinutesLog();
+  const goal = useDailyGoal();
+  const done = minutesToday(log);
+  const [editing, setEditing] = useState(false);
+  const ink = theme.colors.primaryOnSoft;
+
+  return (
+    <>
+      <SoftCard tone="primary" strip={t('reading.dailyGoal.settings')} onStrip={() => setEditing(true)}>
+        <View style={{ flex: 1, gap: 4 }}>
+          <Text variant="heading" style={{ color: ink }}>
+            {t('reading.dailyGoal.title')}
+          </Text>
+          <Text variant="body" style={{ color: ink, opacity: 0.85 }}>
+            {done >= goal ? t('reading.dailyGoal.done') : t('reading.dailyGoal.left', { count: goal - done })}
+          </Text>
+        </View>
+        <ProgressRing size={64} progress={done / goal} color={theme.colors.primary} trackColor={`${theme.colors.primary}33`} thickness={8} segments={32}>
+          <Text style={{ fontSize: 20, lineHeight: 22, fontWeight: '800', color: ink }}>{Math.min(done, 999)}</Text>
+          <Text style={{ fontSize: 9, lineHeight: 11, fontWeight: '600', color: ink, opacity: 0.7 }}>{`/${goal}`}</Text>
+        </ProgressRing>
+      </SoftCard>
+      <GoalSheet visible={editing} onClose={() => setEditing(false)} goal={goal} />
+    </>
+  );
+}
+
+/** Books finished this year against the yearly goal. The strip opens the page with every slot. */
+function YearGoalCard({ done }: { done: number }) {
+  const theme = useTheme();
+  const { t } = useI18n();
+  const router = useRouter();
+  const year = new Date().getFullYear();
+  const goal = useYearlyGoal(year);
+  const [editing, setEditing] = useState(false);
+  const ink = theme.colors.accentOnSoft;
+  const dark = theme.scheme === 'dark';
+  const spines = [
+    { height: 30, color: theme.colors.primary },
+    { height: 40, color: theme.colors.info },
+    { height: 34, color: theme.colors.danger },
+    { height: 46, color: theme.colors.accent },
+  ];
+
+  return (
+    <>
+      <SoftCard
+        tone="gold"
+        strip={goal == null ? t('reading.yearGoal.setAction') : t('reading.yearGoal.view')}
+        onStrip={() => (goal == null ? setEditing(true) : router.push('/reading/yearly-goal'))}
+      >
+        <View style={{ flex: 1, gap: 4 }}>
+          <Text variant="heading" style={{ color: ink }}>
+            {t('reading.yearGoal.title', { year })}
+          </Text>
+          {goal == null ? (
+            <Text variant="body" style={{ color: ink, opacity: 0.85 }}>
+              {t('reading.yearGoal.setPrompt')}
+            </Text>
+          ) : (
+            <>
+              <Text variant="body" style={{ color: ink, opacity: 0.9 }}>
+                {t('reading.yearGoal.progress', { done, goal })}
+              </Text>
+              <View style={{ height: 12, borderRadius: 6, backgroundColor: dark ? 'rgba(255,255,255,0.1)' : 'rgba(255,255,255,0.7)', overflow: 'hidden', marginTop: 4 }}>
+                <View style={{ height: '100%', width: `${Math.min(100, (done / goal) * 100)}%`, borderRadius: 6, backgroundColor: theme.colors.accent }} />
+              </View>
+            </>
+          )}
+        </View>
+        <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 6 }}>
+          {spines.map((spine, index) => (
+            <View key={index} style={{ width: 12, height: spine.height, borderRadius: 2, backgroundColor: spine.color }} />
+          ))}
+        </View>
+      </SoftCard>
+      <YearGoalSheet visible={editing} onClose={() => setEditing(false)} year={year} goal={goal} />
+    </>
+  );
+}
+
+/** The latest finished books as a row of covers, each with a round tick. */
+function FinishedShelf({ entries }: { entries: LibraryEntry[] }) {
+  const theme = useTheme();
+  const { t } = useI18n();
+  const router = useRouter();
+  const { pagePadding } = useLayout();
+  if (entries.length === 0) return null;
+
+  return (
+    <View>
+      <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: theme.spacing.sm }}>
+        <Text variant="heading">{`${t('status.finished')} (${entries.length})`}</Text>
+        <Pressable onPress={() => router.push('/reading/finished')} hitSlop={8} accessibilityRole="button">
+          <Text variant="label" color="primary">
+            {t('readers.seeAll')}
+          </Text>
+        </Pressable>
+      </View>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        style={{ marginHorizontal: -pagePadding }}
+        contentContainerStyle={{ paddingHorizontal: pagePadding, paddingVertical: 6, gap: theme.spacing.md }}
+      >
+        {entries.slice(0, 12).map((entry) => (
+          <Pressable key={entry.id} onPress={() => router.push(`/book/${entry.id}`)} accessibilityRole="button" accessibilityLabel={entry.title} style={({ pressed }) => [{ width: 88 }, pressed && { opacity: 0.7 }]}>
+            <View style={{ borderRadius: theme.radius.sm, ...theme.shadow.raised }}>
+              <BookCover uri={entry.cover_url} title={entry.title} authors={entry.authors} width={88} radius={theme.radius.sm} />
+              <View style={{ position: 'absolute', top: 6, right: 6, width: 22, height: 22, borderRadius: 11, backgroundColor: theme.colors.primary, alignItems: 'center', justifyContent: 'center' }}>
+                <Ionicons name="checkmark" size={14} color={theme.colors.textInverted} />
+              </View>
+            </View>
+            <Text variant="caption" numberOfLines={2} style={{ fontWeight: '600', marginTop: 6 }}>
+              {entry.title}
+            </Text>
+            {entry.authors.length > 0 ? (
+              <Text variant="micro" color="textSubtle" numberOfLines={1}>
+                {formatAuthors(entry.authors)}
+              </Text>
+            ) : null}
+          </Pressable>
+        ))}
+      </ScrollView>
+    </View>
+  );
 }

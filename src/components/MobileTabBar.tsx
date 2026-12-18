@@ -65,8 +65,8 @@ export function MobileTabBar({ items, bottomInset = 0 }: { items: TabBarItem[]; 
           );
         }
 
-        // The active tab is shown by its color alone, with no background behind the icon.
-        const color = item.active ? theme.colors.primary : theme.colors.textMuted;
+        // The active tab is dark text with a short line on the bar's top edge, and no background behind the icon.
+        const color = item.active ? theme.colors.text : theme.colors.textMuted;
         return (
           <Pressable
             key={item.key}
@@ -76,6 +76,7 @@ export function MobileTabBar({ items, bottomInset = 0 }: { items: TabBarItem[]; 
             accessibilityState={{ selected: item.active }}
             style={styles.slot}
           >
+            {item.active ? <View style={[styles.indicator, { backgroundColor: theme.colors.text }]} /> : null}
             <View style={styles.iconWrap}>
               <Ionicons name={item.icon} size={24} color={color} />
             </View>
@@ -93,6 +94,7 @@ const styles = StyleSheet.create({
   bar: { flexDirection: 'row', alignItems: 'center', borderTopWidth: StyleSheet.hairlineWidth },
   slot: { flex: 1, height: ROW_HEIGHT, alignItems: 'center', justifyContent: 'center', gap: 3 },
   label: { fontSize: 11 },
+  indicator: { position: 'absolute', top: -StyleSheet.hairlineWidth, left: '22%', right: '22%', height: 3, borderBottomLeftRadius: 3, borderBottomRightRadius: 3 },
   iconWrap: { width: 54, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
   addButton: {
     width: ROW_HEIGHT,

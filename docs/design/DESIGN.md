@@ -8,7 +8,7 @@ not a real phone, and some predate later tweaks — when a screenshot and the co
 ## Look and feel
 
 - **Brand:** "Forest & Gilt". Deep forest green primary (`#1F5C4A` light, `#5FB892` dark), gilt/gold accent used sparingly
-  (stars, highlights, streak), warm paper neutrals in light mode (`#FCFAF5`), and in dark mode neutral greys ordered like Claude Code's dark mode: the main window is the darkest layer (`#181818`), the sidebar, tab bar and cards one step above it (`#1F1F1F`), fields, tiles and floating sheets one more (`#2E2E2E`), and sunken tracks below the page (`#111111`). Use `theme.layer` (`card`, `floating`, `control`, `field`, `bar`) to pick the surface for a kind of element instead of `colors.surface`: in dark, bars (sidebar, tab bar), cards and round controls sit on `surfaceRaised`, and fields, floating sheets/dialogs, tiles and selected segments on `surfaceRaised2`. Mint `primary` is the only saturated green.
+  (stars, highlights, streak), a pure white page in light mode (`#FFFFFF`; fields, bars and tiles are neutral greys `#F2F2F2` / `#F6F6F6`, borders `#E7E7E7`), and in dark mode neutral greys in Chrome's dark steps: the page is `#202124`, the sidebar, tab bar and cards one step above it (`#292A2D`), tiles, selected segments and floating sheets one more (`#35363A`), and fields and tracks `#303134`. Use `theme.layer` (`card`, `floating`, `control`, `field`, `bar`) to pick the surface for a kind of element instead of `colors.surface`: in dark, bars (sidebar, tab bar), cards and round controls sit on `surfaceRaised`, and fields, floating sheets/dialogs, tiles and selected segments on `surfaceRaised2`. Mint `primary` is the only saturated green.
 - **Tokens only:** never hard-code a color in a screen. Use `useTheme().colors` (`primary`, `primarySoft`, `primaryOnSoft`,
   `accent`, `accentSoft`, `surfaceRaised`, `border`, `borderStrong`, `text`, `textMuted`, `danger`...). `palette.test.ts`
   enforces WCAG contrast; keep it passing.
@@ -26,7 +26,8 @@ not a real phone, and some predate later tweaks — when a screenshot and the co
 
 | Screen | File | Notes |
 |---|---|---|
-| Reading tab (goal card, 3 action tiles, year banner, friends) | `src/app/(tabs)/index.tsx` | goal ring + tap-to-edit sheet; tiles "Mutolaa · 30" / "Yangilash" / "Yakunlash" |
+| Reading tab | `src/app/(tabs)/index.tsx` | "Oʻqilmoqda N" tab row with the streak pill; swipeable big covers with title, progress and two pill buttons ("Mutolaa" asks 30 min or another length, "Yangilash"); soft Kunlik maqsad card (ring, strip changes the goal); soft yearly goal card (strip opens `/reading/yearly-goal`); finished shelf with ticks; friends. Finishing a book is on the book page. |
+| Yearly goal | `src/app/reading/yearly-goal.tsx` | one slot per book of this year's goal: finished covers with a tick, next slot outlined, the rest dashed. The number is kept on the device (`features/reading/yearlyGoal.ts`) |
 | Focus timer (ready / running / paused) | `src/app/reading/timer.tsx` | ring made of ticks (`ProgressRing`); close X top-left, one big Pauza/Davom/Boshlash button with a tonal Tugatish beside it; paused = gold ticks + badge |
 | Finished session | `src/app/reading/timer.tsx` (`DoneView`) | goal ring, 3 stat tiles, page stepper + chips, centred column — mockup in `mockups/timer-done.html` |
 | Wishlist (Istaklar roʻyxati) | `src/app/(tabs)/wishlist.tsx` | a page of the Library section: a hidden pager page / hidden web tab, so the tab bar or sidebar stays; Library highlighted; Library-style header, grouped rows (wide: who-added column); Android back returns to the Library |
