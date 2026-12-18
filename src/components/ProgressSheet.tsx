@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { Button, Sheet, Text, TextField } from '@/components/ui';
+import { confirmDialog } from '@/features/dialog/dialog';
+import { celebrateFinish } from '@/features/reading/celebration';
 import { useI18n } from '@/lib/i18n';
 import { useUpdateReadingProgress, useUpdateUserBook } from '@/lib/queries/library';
 import { useTheme } from '@/theme';
@@ -13,6 +15,28 @@ export function ProgressSheet({ visible, onClose, entry }: { visible: boolean; o
   const { t } = useI18n();
   const updateProgress = useUpdateReadingProgress();
   const updateUserBook = useUpdateUserBook();
+
+  // Closes the sheet first so the confirmation is not hidden behind it, then asks:
+  // finishing dates the book, so it is not done on a stray tap.
+  function finish(book: LibraryEntry) {
+    onClose();
+    void confirmDialog({
+      icon: 'checkmark-circle-outline',
+      title: t('reading.finishBook'),
+      message: t('reading.finishConfirm', { title: book.title }),
+      confirmLabel: t('reading.finishConfirmYes'),
+      cancelLabel: t('common.cancel'),
+    }).then((ok) => {
+      if (!ok) return;
+      updateProgress.mutate(
+        {
+          userBookId: book.id,
+          patch: { reading_status: 'finished', date_finished: book.date_finished ?? new Date().toISOString().slice(0, 10) },
+        },
+        { onSuccess: () => celebrateFinish({ id: book.id, title: book.title, authors: book.authors }) }
+      );
+    });
+  }
 
   return (
     <Sheet visible={visible} onClose={onClose} title={t('reading.updateProgress')}>
@@ -37,6 +61,7 @@ export function ProgressSheet({ visible, onClose, entry }: { visible: boolean; o
             ]);
             onClose();
           }}
+          onFinish={entry.reading_status === 'finished' ? undefined : () => finish(entry)}
           saving={updateProgress.isPending || updateUserBook.isPending}
           theme={theme}
           t={t}
@@ -55,12 +80,15 @@ export function ProgressSheet({ visible, onClose, entry }: { visible: boolean; o
 function ProgressSheetForm({
   entry,
   onSave,
+  onFinish,
   saving,
   theme,
   t,
 }: {
   entry: LibraryEntry;
   onSave: (input: { totalPages: number | null; currentPage: number | null }) => void;
+  /** Marks the book finished; absent when it already is. */
+  onFinish?: () => void;
   saving: boolean;
   theme: ReturnType<typeof useTheme>;
   t: ReturnType<typeof useI18n>['t'];
@@ -117,7 +145,10 @@ function ProgressSheetForm({
         maxLength={enteredTotal > 0 ? String(enteredTotal).length : undefined}
       />
 
-      <Button title={t('common.save')} fullWidth loading={saving} disabled={!canSave} onPress={save} />
+      <View style={{ gap: theme.spacing.sm }}>
+        <Button title={t('common.save')} fullWidth loading={saving} disabled={!canSave} onPress={save} />
+        {onFinish ? <Button title={t('reading.actionFinish')} variant="tint" icon="checkmark" fullWidth onPress={onFinish} /> : null}
+      </View>
     </View>
   );
 }
