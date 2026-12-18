@@ -153,6 +153,13 @@ export const ru: LocaleCatalogue = {
   'library.deleteSelectedConfirm_other': 'Удалить {{count}} книг?',
   'library.deleting': 'Удаление…',
   'library.sharing': 'Отправка…',
+  'library.markAsRead': "Отметить прочитанными",
+  'library.markAsReadConfirm': 'Отметить прочитанными: {{count}} книг?',
+  'library.markAsReadConfirm_one': 'Отметить эту книгу прочитанной?',
+  'library.markAsReadConfirm_few': 'Отметить прочитанными: {{count}} книги?',
+  'library.markAsReadConfirm_many': 'Отметить прочитанными: {{count}} книг?',
+  'library.markAsReadConfirm_other': 'Отметить прочитанными: {{count}} книг?',
+  'library.markingRead': "Отмечаем…",
 
   'status.want_to_read': 'Хочу прочитать',
   'status.reading': 'Читаю',

@@ -149,6 +149,11 @@ export const en = {
   'library.deleteSelectedConfirm_other': 'Delete {{count}} books?',
   'library.deleting': 'Deleting…',
   'library.sharing': 'Sharing…',
+  'library.markAsRead': 'Mark as read',
+  'library.markAsReadConfirm': 'Mark {{count}} books as read?',
+  'library.markAsReadConfirm_one': 'Mark this book as read?',
+  'library.markAsReadConfirm_other': 'Mark {{count}} books as read?',
+  'library.markingRead': 'Marking…',
 
   'status.want_to_read': 'Want to read',
   'status.reading': 'Reading',

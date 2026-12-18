@@ -477,6 +477,36 @@ export function useBulkDeleteUserBooks() {
 }
 
 /**
+ * Marks several copies as finished from Library's multiselect, one chunk at a
+ * time. A copy that already has a finish date keeps it; the others get today,
+ * the same rule as finishing a single book from the Reading tab. Only ever
+ * called with the caller's own copies (RLS rejects anyone else's).
+ */
+export function useBulkMarkFinished() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (items: { id: string; date_finished: string | null }[]) => {
+      const today = new Date().toISOString().slice(0, 10);
+      const undated = items.filter((item) => !item.date_finished).map((item) => item.id);
+      const dated = items.filter((item) => item.date_finished).map((item) => item.id);
+      for (const batch of chunk(undated, BULK_ACTION_CHUNK_SIZE)) {
+        const { error } = await supabase.from('user_books').update({ reading_status: 'finished', date_finished: today }).in('id', batch);
+        if (error) throw error;
+      }
+      for (const batch of chunk(dated, BULK_ACTION_CHUNK_SIZE)) {
+        const { error } = await supabase.from('user_books').update({ reading_status: 'finished' }).in('id', batch);
+        if (error) throw error;
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.library.all });
+      queryClient.invalidateQueries({ queryKey: queryKeys.listings.all });
+    },
+  });
+}
+
+/**
  * Shares several copies with the signed-in user's household at once, from
  * Library's multiselect, one chunk of ids at a time (see
  * BULK_ACTION_CHUNK_SIZE). Only ever called with ids the caller already

@@ -23,6 +23,7 @@ import { useHousehold } from '@/lib/queries/household';
 import {
   selectLibrary,
   useBulkDeleteUserBooks,
+  useBulkMarkFinished,
   useBulkShareWithHousehold,
   useLibrary,
   type LibraryFilter,
@@ -83,6 +84,7 @@ export default function LibraryScreen() {
   const reportScrollTop = useMemo(() => scrollTopReporter('library'), []);
   const bulkDelete = useBulkDeleteUserBooks();
   const bulkShare = useBulkShareWithHousehold();
+  const bulkFinish = useBulkMarkFinished();
   // The "not found, add it" empty state's button is the whole point of
   // searching here with nothing in your library yet — without this, the
   // keyboard that's necessarily still open (it's what you just searched
@@ -275,6 +277,29 @@ export default function LibraryScreen() {
     () => entries.filter((entry) => selectedIds.has(entry.id) && entry.user_id === user?.id).map((entry) => entry.id),
     [entries, selectedIds, user?.id]
   );
+
+  // Marking as read is also only for the reader's own copies; ones already read are skipped.
+  const selectedToFinish = useMemo(
+    () =>
+      entries
+        .filter((entry) => selectedIds.has(entry.id) && entry.user_id === user?.id && entry.reading_status !== 'finished')
+        .map((entry) => ({ id: entry.id, date_finished: entry.date_finished })),
+    [entries, selectedIds, user?.id]
+  );
+
+  function confirmBulkFinish() {
+    if (selectedToFinish.length === 0) return;
+    setSelectionActionsOpen(false);
+    void confirmDialog({
+      icon: 'checkmark-circle-outline',
+      title: t('library.markAsRead'),
+      message: t('library.markAsReadConfirm', { count: selectedToFinish.length }),
+      confirmLabel: t('library.markAsRead'),
+      cancelLabel: t('common.cancel'),
+    }).then((ok) => {
+      if (ok) bulkFinish.mutate(selectedToFinish, { onSuccess: exitSelectMode });
+    });
+  }
 
   function handleBulkShare() {
     if (!household || selectedOwnedIds.length === 0) return;
@@ -621,7 +646,7 @@ export default function LibraryScreen() {
           without this, the screen looks frozen/unresponsive for however
           long that takes, since the actions sheet already closed the
           moment the action was confirmed. */}
-      {bulkDelete.isPending || bulkShare.isPending ? (
+      {bulkDelete.isPending || bulkShare.isPending || bulkFinish.isPending ? (
         <View
           pointerEvents="auto"
           style={[
@@ -641,12 +666,19 @@ export default function LibraryScreen() {
             }}
           >
             <ActivityIndicator color={theme.colors.primary} />
-            <Text variant="body">{t(bulkDelete.isPending ? 'library.deleting' : 'library.sharing')}</Text>
+            <Text variant="body">{t(bulkDelete.isPending ? 'library.deleting' : bulkFinish.isPending ? 'library.markingRead' : 'library.sharing')}</Text>
           </View>
         </View>
       ) : null}
 
       <Sheet visible={selectionActionsOpen} onClose={() => setSelectionActionsOpen(false)}>
+        <ListRow
+          icon="checkmark-done-outline"
+          label={t('library.markAsRead')}
+          disabled={selectedToFinish.length === 0 || bulkFinish.isPending}
+          onPress={confirmBulkFinish}
+        />
+        <Divider inset={theme.spacing.lg} />
         {household ? (
           <>
             <ListRow

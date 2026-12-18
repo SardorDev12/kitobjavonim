@@ -151,6 +151,11 @@ export const uz: LocaleCatalogue = {
   'library.deleteSelectedConfirm_other': "{{count}} ta kitob oʻchirilsinmi?",
   'library.deleting': "Oʻchirilmoqda…",
   'library.sharing': "Boʻlishilmoqda…",
+  'library.markAsRead': "Oʻqilgan deb belgilash",
+  'library.markAsReadConfirm': "{{count}} ta kitob oʻqilgan deb belgilansinmi?",
+  'library.markAsReadConfirm_one': "Bu kitob oʻqilgan deb belgilansinmi?",
+  'library.markAsReadConfirm_other': "{{count}} ta kitob oʻqilgan deb belgilansinmi?",
+  'library.markingRead': "Belgilanmoqda…",
 
   'status.want_to_read': 'Oʻqish niyatida',
   'status.reading': 'Oʻqilmoqda',
