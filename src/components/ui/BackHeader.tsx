@@ -80,7 +80,8 @@ export function BackHeader({
     <View
       style={[
         styles.outer,
-        { paddingTop: insets.top + (isWide ? theme.spacing.lg : theme.spacing.sm), paddingHorizontal: pagePadding, paddingBottom: theme.spacing.sm },
+        // On phones 10 extra points keep the button clear of the iOS status-bar blur.
+        { paddingTop: insets.top + (isWide ? theme.spacing.lg : theme.spacing.sm + 10), paddingHorizontal: pagePadding, paddingBottom: theme.spacing.sm },
       ]}
     >
       <View style={[styles.inner, { width: '100%', maxWidth: contentWidths[size] }]}>
