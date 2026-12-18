@@ -115,3 +115,20 @@ export function useSetBookCategories() {
     },
   });
 }
+
+/**
+ * Category ids attached to each of the given copies, for the library export.
+ * One request per chunk of ids (see CATEGORY_LOOKUP_CHUNK_SIZE for why).
+ */
+export async function fetchCategoryIdsByBook(userBookIds: string[]): Promise<Record<string, string[]>> {
+  const byBook: Record<string, string[]> = {};
+  for (let i = 0; i < userBookIds.length; i += CATEGORY_LOOKUP_CHUNK_SIZE) {
+    const batch = userBookIds.slice(i, i + CATEGORY_LOOKUP_CHUNK_SIZE);
+    const { data, error } = await supabase.from('book_categories').select('user_book_id, category_id').in('user_book_id', batch);
+    if (error) throw error;
+    for (const row of data as { user_book_id: string; category_id: string }[]) {
+      (byBook[row.user_book_id] ??= []).push(row.category_id);
+    }
+  }
+  return byBook;
+}

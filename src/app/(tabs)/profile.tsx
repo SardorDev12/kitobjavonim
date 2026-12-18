@@ -97,6 +97,7 @@ export default function ProfileScreen() {
   const libraryGroup = (
     <Group title={t('tabs.library')}>
       <Row icon="cloud-upload-outline" tone="gold" label={t('import.title')} onPress={() => router.push('/library/import')} />
+      <Row icon="cloud-download-outline" tone="gold" label={t('export.rowLabel')} onPress={() => router.push('/library/export')} />
       <Row icon="people-outline" tone="gold" label={t('household.title')} onPress={() => router.push('/settings/household')} />
     </Group>
   );

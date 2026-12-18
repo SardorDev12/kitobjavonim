@@ -445,6 +445,7 @@ function RootNavigator() {
         <Stack.Screen name="add/manual" options={{ headerShown: false, title: '' }} />
         <Stack.Screen name="add/configure" options={{ headerShown: false, title: '' }} />
         <Stack.Screen name="library/import" options={{ headerShown: false, title: '' }} />
+        <Stack.Screen name="library/export" options={{ headerShown: false, title: '' }} />
         <Stack.Screen name="readers/index" options={{ headerShown: false, title: '' }} />
         <Stack.Screen name="readers/settings" options={{ headerShown: false, title: '' }} />
         <Stack.Screen name="reading/stats" options={{ headerShown: false, title: '' }} />
