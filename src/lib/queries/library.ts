@@ -478,30 +478,55 @@ export function useBulkDeleteUserBooks() {
 
 /**
  * Marks several copies as finished from Library's multiselect, one chunk at a
- * time. A copy that already has a finish date keeps it; the others get today,
- * the same rule as finishing a single book from the Reading tab. Only ever
- * called with the caller's own copies (RLS rejects anyone else's).
+ * time. Reading state is the reader's own reading_progress row (one per person
+ * per copy), so this works on a copy someone shared with the household too.
+ * A copy that already has a finish date keeps it; the others get today, the
+ * same rule as finishing a single book from the Reading tab.
+ *
+ * The library list is updated before the requests go out, so the books change
+ * the moment the reader confirms; a failure puts the old list back.
  */
 export function useBulkMarkFinished() {
   const queryClient = useQueryClient();
+  const { user } = useAuth();
+  const listKey = queryKeys.library.list(user?.id ?? 'anonymous');
 
   return useMutation({
     mutationFn: async (items: { id: string; date_finished: string | null }[]) => {
-      const today = new Date().toISOString().slice(0, 10);
+      if (!user) throw new Error('Not signed in');
+      const today = localDateKey();
+      const rows = (ids: string[], extra: { date_finished?: string }) =>
+        ids.map((id) => ({ user_book_id: id, user_id: user.id, reading_status: 'finished' as const, ...extra }));
+
       const undated = items.filter((item) => !item.date_finished).map((item) => item.id);
       const dated = items.filter((item) => item.date_finished).map((item) => item.id);
       for (const batch of chunk(undated, BULK_ACTION_CHUNK_SIZE)) {
-        const { error } = await supabase.from('user_books').update({ reading_status: 'finished', date_finished: today }).in('id', batch);
+        const { error } = await supabase.from('reading_progress').upsert(rows(batch, { date_finished: today }), { onConflict: 'user_book_id,user_id' });
         if (error) throw error;
       }
       for (const batch of chunk(dated, BULK_ACTION_CHUNK_SIZE)) {
-        const { error } = await supabase.from('user_books').update({ reading_status: 'finished' }).in('id', batch);
+        const { error } = await supabase.from('reading_progress').upsert(rows(batch, {}), { onConflict: 'user_book_id,user_id' });
         if (error) throw error;
       }
     },
-    onSuccess: () => {
+    onMutate: async (items) => {
+      await queryClient.cancelQueries({ queryKey: listKey });
+      const previous = queryClient.getQueryData<LibraryEntry[]>(listKey);
+      const ids = new Set(items.map((item) => item.id));
+      const today = localDateKey();
+      if (previous) {
+        queryClient.setQueryData<LibraryEntry[]>(
+          listKey,
+          previous.map((entry) => (ids.has(entry.id) ? { ...entry, reading_status: 'finished', date_finished: entry.date_finished ?? today } : entry))
+        );
+      }
+      return { previous };
+    },
+    onError: (_error, _items, context) => {
+      if (context?.previous) queryClient.setQueryData(listKey, context.previous);
+    },
+    onSettled: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.library.all });
-      queryClient.invalidateQueries({ queryKey: queryKeys.listings.all });
     },
   });
 }

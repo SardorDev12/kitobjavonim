@@ -278,26 +278,30 @@ export default function LibraryScreen() {
     [entries, selectedIds, user?.id]
   );
 
-  // Marking as read is also only for the reader's own copies; ones already read are skipped.
+  // Reading state is the reader's own, so any selected book that is not read yet counts, shared ones included.
   const selectedToFinish = useMemo(
     () =>
       entries
-        .filter((entry) => selectedIds.has(entry.id) && entry.user_id === user?.id && entry.reading_status !== 'finished')
+        .filter((entry) => selectedIds.has(entry.id) && entry.reading_status !== 'finished')
         .map((entry) => ({ id: entry.id, date_finished: entry.date_finished })),
-    [entries, selectedIds, user?.id]
+    [entries, selectedIds]
   );
 
+  // Updates the list the moment it is confirmed (see useBulkMarkFinished) and leaves selection right away.
   function confirmBulkFinish() {
     if (selectedToFinish.length === 0) return;
     setSelectionActionsOpen(false);
+    const items = selectedToFinish;
     void confirmDialog({
       icon: 'checkmark-circle-outline',
       title: t('library.markAsRead'),
-      message: t('library.markAsReadConfirm', { count: selectedToFinish.length }),
-      confirmLabel: t('library.markAsRead'),
+      message: t('library.markAsReadConfirm', { count: items.length }),
+      confirmLabel: t('library.markAsReadYes'),
       cancelLabel: t('common.cancel'),
     }).then((ok) => {
-      if (ok) bulkFinish.mutate(selectedToFinish, { onSuccess: exitSelectMode });
+      if (!ok) return;
+      bulkFinish.mutate(items);
+      exitSelectMode();
     });
   }
 
@@ -646,7 +650,7 @@ export default function LibraryScreen() {
           without this, the screen looks frozen/unresponsive for however
           long that takes, since the actions sheet already closed the
           moment the action was confirmed. */}
-      {bulkDelete.isPending || bulkShare.isPending || bulkFinish.isPending ? (
+      {bulkDelete.isPending || bulkShare.isPending ? (
         <View
           pointerEvents="auto"
           style={[
@@ -666,7 +670,7 @@ export default function LibraryScreen() {
             }}
           >
             <ActivityIndicator color={theme.colors.primary} />
-            <Text variant="body">{t(bulkDelete.isPending ? 'library.deleting' : bulkFinish.isPending ? 'library.markingRead' : 'library.sharing')}</Text>
+            <Text variant="body">{t(bulkDelete.isPending ? 'library.deleting' : 'library.sharing')}</Text>
           </View>
         </View>
       ) : null}
@@ -675,7 +679,7 @@ export default function LibraryScreen() {
         <ListRow
           icon="checkmark-done-outline"
           label={t('library.markAsRead')}
-          disabled={selectedToFinish.length === 0 || bulkFinish.isPending}
+          disabled={selectedToFinish.length === 0}
           onPress={confirmBulkFinish}
         />
         <Divider inset={theme.spacing.lg} />

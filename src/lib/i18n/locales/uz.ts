@@ -155,7 +155,7 @@ export const uz: LocaleCatalogue = {
   'library.markAsReadConfirm': "{{count}} ta kitob oʻqilgan deb belgilansinmi?",
   'library.markAsReadConfirm_one': "Bu kitob oʻqilgan deb belgilansinmi?",
   'library.markAsReadConfirm_other': "{{count}} ta kitob oʻqilgan deb belgilansinmi?",
-  'library.markingRead': "Belgilanmoqda…",
+  'library.markAsReadYes': "Belgilash",
 
   'status.want_to_read': 'Oʻqish niyatida',
   'status.reading': 'Oʻqilmoqda',

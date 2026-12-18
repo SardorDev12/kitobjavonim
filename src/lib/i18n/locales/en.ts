@@ -153,7 +153,7 @@ export const en = {
   'library.markAsReadConfirm': 'Mark {{count}} books as read?',
   'library.markAsReadConfirm_one': 'Mark this book as read?',
   'library.markAsReadConfirm_other': 'Mark {{count}} books as read?',
-  'library.markingRead': 'Marking…',
+  'library.markAsReadYes': "Mark",
 
   'status.want_to_read': 'Want to read',
   'status.reading': 'Reading',

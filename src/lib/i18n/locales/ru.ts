@@ -159,7 +159,7 @@ export const ru: LocaleCatalogue = {
   'library.markAsReadConfirm_few': 'Отметить прочитанными: {{count}} книги?',
   'library.markAsReadConfirm_many': 'Отметить прочитанными: {{count}} книг?',
   'library.markAsReadConfirm_other': 'Отметить прочитанными: {{count}} книг?',
-  'library.markingRead': "Отмечаем…",
+  'library.markAsReadYes': "Отметить",
 
   'status.want_to_read': 'Хочу прочитать',
   'status.reading': 'Читаю',
