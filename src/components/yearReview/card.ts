@@ -31,7 +31,6 @@ export function buildShareCard(input: {
   categoryLabel: (id: string) => string;
 }): ShareCardData {
   const { review, tr, locale } = input;
-  const hours = review.minutes >= 60 ? String(Math.round(review.minutes / 60)) : null;
   const chips: string[] = [];
   if (review.bestMonth) chips.push(`📅 ${formatMonthName(new Date(2000, review.bestMonth.month, 1), locale)}`);
   if (review.categories[0]) chips.push(`📖 ${input.categoryLabel(review.categories[0].id)}`);
@@ -42,7 +41,7 @@ export function buildShareCard(input: {
     tiles: [
       { value: String(review.booksFinished), label: tr('yir.summary.books') },
       { value: spaced(review.pagesRead), label: tr('yir.summary.pages') },
-      { value: hours ?? String(review.activeDays), label: hours ? tr('yir.summary.hours') : tr('yir.summary.days') },
+      { value: String(review.activeDays), label: tr('yir.summary.days') },
       { value: PERSONA_EMOJI[review.persona], label: tr(`yir.persona.${review.persona}`) },
     ],
     chips,

@@ -146,7 +146,6 @@ export default function YearReviewScreen() {
       t('yir.share.header', { year: review.year }),
       t('reading.shareBooks', { count: review.booksFinished }),
       review.pagesRead > 0 ? t('reading.sharePages', { count: review.pagesRead }) : null,
-      review.minutes >= 60 ? `${Math.round(review.minutes / 60)} ${t('yir.summary.hours')}` : null,
       review.longestStreak > 1 ? t('yir.days.streak', { count: review.longestStreak }) : null,
       t('yir.share.persona', { name: t(`yir.persona.${review.persona}`), emoji: PERSONA_EMOJI[review.persona] }),
       'https://shelfiee.uz',

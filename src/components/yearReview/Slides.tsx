@@ -228,39 +228,6 @@ const pages: SlideDef = {
   },
 };
 
-const time: SlideDef = {
-  key: 'time',
-  duration: 6,
-  render: (ctx) => {
-    const { review, t, s } = ctx;
-    const hours = review.minutes >= 60;
-    const value = hours ? review.minutes / 60 : review.minutes;
-    const decimals = hours && value < 10;
-    const target = decimals ? Math.round(value * 10) / 10 : Math.round(value);
-    const current = target * easeOut((t - 0.3) / 1.6);
-    const n = decimals ? current.toFixed(1).replace('.', ',') : String(Math.round(current));
-    return (
-      <Stage ctx={ctx} bg="#00A6A6" accent="#FFE66D" accent2="#2E86DE">
-        <Kicker ctx={ctx}>{ctx.tr('yir.time.kicker')}</Kicker>
-        <Txt s={s} size={bigSize(n)} weight="900" lineHeight={bigSize(n)}>
-          {n}
-        </Txt>
-        <Txt s={s} size={26} weight="700" opacity={grow(t, 1.7)} lineHeight={30}>
-          {hours ? ctx.tr('yir.time.hours') : ctx.tr('yir.time.minutes')}
-        </Txt>
-        {review.films > 0 ? (
-          <Pill ctx={ctx} delay={2.4} bg="#FFE66D" color={INK}>
-            🎬 {ctx.tr('yir.time.films', { count: review.films })}
-          </Pill>
-        ) : null}
-        <Txt s={s} size={14} weight="600" opacity={0.8 * grow(t, 3.0)}>
-          {ctx.tr('yir.time.note')}
-        </Txt>
-      </Stage>
-    );
-  },
-};
-
 const months: SlideDef = {
   key: 'months',
   duration: 7,
@@ -607,7 +574,6 @@ const summary: SlideDef = {
   duration: null,
   render: (ctx) => {
     const { review, t, s } = ctx;
-    const hours = review.minutes >= 60 ? String(Math.round(review.minutes / 60)) : null;
     return (
       <Stage ctx={ctx} bg="#1F5C4A" accent="#5FB892" accent2="#E2C37C" justify="center">
         <Txt s={s} size={30} opacity={grow(t, 0.1)} lineHeight={34}>
@@ -616,7 +582,7 @@ const summary: SlideDef = {
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 * s, width: '100%', justifyContent: 'space-between', marginTop: 8 * s }}>
           <StatTile ctx={ctx} value={String(review.booksFinished)} label={ctx.tr('yir.summary.books')} delay={0.3} />
           <StatTile ctx={ctx} value={spaced(review.pagesRead)} label={ctx.tr('yir.summary.pages')} delay={0.45} />
-          <StatTile ctx={ctx} value={hours ?? String(review.activeDays)} label={hours ? ctx.tr('yir.summary.hours') : ctx.tr('yir.summary.days')} delay={0.6} />
+          <StatTile ctx={ctx} value={String(review.activeDays)} label={ctx.tr('yir.summary.days')} delay={0.6} />
           <StatTile ctx={ctx} value={PERSONA_EMOJI[review.persona]} label={ctx.tr(`yir.persona.${review.persona}`)} delay={0.75} />
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 * s, marginTop: 14 * s, opacity: grow(t, 1.0) }}>
@@ -665,7 +631,6 @@ function ActionButton({ ctx, label, onPress, primary, quiet }: { ctx: SlideCtx; 
 /** The slides that have something to show for this year, in story order. */
 export function buildSlides(review: YearReview): SlideDef[] {
   const list: SlideDef[] = [intro, books, pages];
-  if (review.minutes > 0) list.push(time);
   if (review.bestMonth) list.push(months);
   if (review.activeDays > 0) list.push(days);
   if (review.categories.length > 0) list.push(genres);
