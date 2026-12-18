@@ -116,7 +116,10 @@ export default function ReadingTrackerScreen() {
                 <CoInviteCards />
                 <ReadingTabRow count={inProgress.length} />
                 <ReadingCarousel entries={inProgress} onUpdate={setActiveEntry} />
-                <DailyGoalCard />
+                {/* Extra space above, so the book and its buttons read as one block apart from the goals. */}
+                <View style={{ marginTop: theme.spacing.lg }}>
+                  <DailyGoalCard />
+                </View>
                 <YearGoalCard done={finishedThisYear} />
                 <FinishedShelf entries={finished} />
                 <FriendsNow />
