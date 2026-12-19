@@ -18,7 +18,8 @@ import { goToTab } from '@/features/tabs/activeTab';
 import { scrollTopReporter } from '@/features/refresh/appRefresh';
 import { useMinutesLog } from '@/features/reading/readingMinutes';
 import { useDailyGoal, setDailyGoal } from '@/features/reading/readingGoal';
-import { minutesStreak, minutesToday } from '@/features/reading/readingMinutesCalc';
+import { minutesToday } from '@/features/reading/readingMinutesCalc';
+import { useStreak } from '@/features/reading/useStreak';
 import { remainingSeconds, useNow, useReadingSession } from '@/features/reading/readingTimer';
 import { formatAuthors } from '@/lib/format';
 import { useI18n } from '@/lib/i18n';
@@ -387,7 +388,7 @@ function effectivePercent(entry: LibraryEntry): number | null {
 function StreakPill() {
   const theme = useTheme();
   const { t } = useI18n();
-  const streak = minutesStreak(useMinutesLog());
+  const { current: streak } = useStreak();
   if (streak <= 0) return null;
   return (
     <View style={[styles.streak, { backgroundColor: theme.colors.accentSoft, borderRadius: theme.radius.pill, paddingVertical: 6, paddingHorizontal: 11 }]}>

@@ -363,7 +363,7 @@ export function useUpdateReadingProgress() {
         supabase
           .from('reading_activity')
           .upsert(
-            { user_id: userId, activity_date: new Date().toISOString().slice(0, 10) },
+            { user_id: userId, activity_date: localDateKey() },
             { onConflict: 'user_id,activity_date', ignoreDuplicates: true }
           )
       ).catch(() => {});

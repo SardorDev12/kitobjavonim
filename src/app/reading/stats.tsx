@@ -9,6 +9,7 @@ import { DonutRing } from '@/components/DonutRing';
 import { BackHeader, Card, LoadingState, Rating, Sheet, Text } from '@/components/ui';
 import { formatAuthors, formatDate, formatMonthShort, formatMonthYear, formatWeekRange, formatWeekdayNarrow } from '@/lib/format';
 import { useMinutesLog } from '@/features/reading/readingMinutes';
+import { useStreak } from '@/features/reading/useStreak';
 import { useDailyGoal } from '@/features/reading/readingGoal';
 import { dayKey, minutesInRange, splitMinutes } from '@/features/reading/readingMinutesCalc';
 import { YearBanner } from '@/components/YearBanner';
@@ -16,12 +17,11 @@ import { reviewYearToOffer } from '@/lib/yearInReview';
 import { useI18n } from '@/lib/i18n';
 import { useLibraryCategoryCounts } from '@/lib/queries/categories';
 import { useLibrary } from '@/lib/queries/library';
-import { useReadingActivity, useReadingPagesLog } from '@/lib/queries/readingActivity';
+import { useReadingPagesLog } from '@/lib/queries/readingActivity';
 import { useCategoryOptions } from '@/lib/queries/reference';
 import {
   computePeriodStats,
   computeReadingStats,
-  computeStreak,
   percentChange,
   shiftPeriod,
   type BookCard,
@@ -83,9 +83,8 @@ export default function ReadingStatsScreen() {
   const { data: library, isPending } = useLibrary();
   const stats = useMemo(() => computeReadingStats(library ?? []), [library]);
 
-  const { data: activityDates } = useReadingActivity();
   const { data: pagesLog } = useReadingPagesLog();
-  const streak = useMemo(() => computeStreak(activityDates ?? []), [activityDates]);
+  const streak = useStreak();
 
   const [period, setPeriod] = useState<PeriodType>('week');
   const [refDate, setRefDate] = useState(() => new Date());

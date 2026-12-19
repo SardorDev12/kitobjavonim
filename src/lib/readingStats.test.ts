@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { computePeriodStats, computeReadingStats, percentChange, shiftPeriod } from './readingStats';
+import { computePeriodStats, computeReadingStats, computeStreak, percentChange, shiftPeriod } from './readingStats';
 import type { LibraryEntry } from '@/types/database';
 
 let nextId = 0;
@@ -280,5 +280,23 @@ describe('computePeriodStats "all"', () => {
   it('does not move when shifted', () => {
     const date = new Date('2026-06-01T12:00:00');
     expect(shiftPeriod('all', date, -1)).toBe(date);
+  });
+});
+
+describe('computeStreak', () => {
+  const now = new Date(2026, 11, 19, 1, 30); // 19 Dec 2026, 01:30 local
+
+  it('counts consecutive days back from today, by the local calendar day', () => {
+    expect(computeStreak(['2026-12-19', '2026-12-18', '2026-12-17', '2026-12-15'], now)).toEqual({ current: 3, longest: 3 });
+  });
+
+  it('keeps the streak alive when today has not happened yet, and breaks it after a skipped day', () => {
+    expect(computeStreak(['2026-12-18', '2026-12-17'], now).current).toBe(2);
+    expect(computeStreak(['2026-12-17', '2026-12-16'], now).current).toBe(0);
+  });
+
+  it('finds the longest run and ignores repeated days', () => {
+    const days = ['2026-01-01', '2026-01-02', '2026-01-02', '2026-01-03', '2026-02-10', '2026-02-11'];
+    expect(computeStreak(days, now)).toEqual({ current: 0, longest: 3 });
   });
 });

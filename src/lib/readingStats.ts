@@ -292,41 +292,39 @@ export function computePeriodStats(
 export type Streak = { current: number; longest: number };
 
 /**
- * Current and longest consecutive-day streaks from reading_activity's own
- * date rows (see readingActivity.ts) — "current" counts backward from
- * today, but doesn't reset to 0 just because today hasn't happened yet:
- * finishing yesterday and not having opened the app *yet* today is still
- * an active streak, the same way Duolingo's own streak doesn't lapse at
- * midnight, only once a full day is skipped.
+ * Current and longest consecutive-day streaks from a list of days ("YYYY-MM-DD",
+ * local dates) on which the person read: a day counts when they updated their
+ * progress or read with the timer (see useStreak). "Current" counts backward
+ * from today, but doesn't reset to 0 just because today hasn't happened yet:
+ * reading yesterday and not having opened the app *yet* today is still an
+ * active streak, the same way Duolingo's own streak doesn't lapse at midnight,
+ * only once a full day is skipped.
  */
-export function computeStreak(activityDates: string[]): Streak {
+export function computeStreak(activityDates: string[], now: Date = new Date()): Streak {
   const days = new Set(activityDates.map((d) => d.slice(0, 10)));
   if (days.size === 0) return { current: 0, longest: 0 };
 
-  const toKey = (d: Date) => d.toISOString().slice(0, 10);
-  const addDays = (d: Date, n: number) => new Date(d.getTime() + n * 86_400_000);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  // Today as the reader's own calendar day, not the UTC one.
+  const todayKey = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+  // Plain date arithmetic on the keys themselves, so time zones never shift a day.
+  const shiftKey = (key: string, n: number) => new Date(Date.parse(`${key}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
 
   let current = 0;
-  const today = new Date();
-  let cursor = days.has(toKey(today)) ? today : addDays(today, -1);
-  while (days.has(toKey(cursor))) {
+  let cursor = days.has(todayKey) ? todayKey : shiftKey(todayKey, -1);
+  while (days.has(cursor)) {
     current += 1;
-    cursor = addDays(cursor, -1);
+    cursor = shiftKey(cursor, -1);
   }
 
   const sorted = [...days].sort();
   let longest = 0;
   let run = 0;
-  let previous: Date | null = null;
+  let previous: string | null = null;
   for (const key of sorted) {
-    const date = new Date(`${key}T00:00:00.000Z`);
-    if (previous && addDays(previous, 1).toISOString().slice(0, 10) === key) {
-      run += 1;
-    } else {
-      run = 1;
-    }
+    run = previous && shiftKey(previous, 1) === key ? run + 1 : 1;
     longest = Math.max(longest, run);
-    previous = date;
+    previous = key;
   }
 
   return { current, longest };

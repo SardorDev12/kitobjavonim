@@ -12,7 +12,8 @@ import { Button, Text } from '@/components/ui';
 import { confirmDialog } from '@/features/dialog/dialog';
 import { useDailyGoal } from '@/features/reading/readingGoal';
 import { recordReadingMinutes, useMinutesLog } from '@/features/reading/readingMinutes';
-import { minutesStreak, minutesToday } from '@/features/reading/readingMinutesCalc';
+import { minutesToday } from '@/features/reading/readingMinutesCalc';
+import { useStreak } from '@/features/reading/useStreak';
 import {
   clearSession,
   elapsedSeconds,
@@ -338,7 +339,7 @@ function DoneView({ entry, entryTitle, minutes }: { entry: import('@/types/datab
     }
   }
 
-  const streak = minutesStreak(log);
+  const { current: streak } = useStreak();
   const goal = useDailyGoal();
   const today = minutesToday(log);
   const percent = total ? Math.min(100, Math.round((clamped / total) * 100)) : null;
